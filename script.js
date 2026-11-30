@@ -790,7 +790,7 @@ function AUTO_STATS() {
     const arr = presets[c.className] || [15, 14, 13, 12, 10, 8];
     c.baseStr = arr[0]; c.baseDex = arr[1]; c.baseCon = arr[2];
     c.baseInt = arr[3]; c.baseWis = arr[4]; c.baseCha = arr[5];
-    c._statBudgetTotal = Math.max(72, c._statBudgetTotal || 72); /* auto */
+    c._statBudgetTotal = 72 + (c._raceStatBonusAdded || 0); /* auto */
     c._asiModeActive = false;
     AB(c); SC(cs); RMC(); ROS();
 }
@@ -802,7 +802,7 @@ function RESET_STATS_TO_8() {
     if (c.statsLocked || c._asiModeActive) return;
     c.baseStr = 8; c.baseDex = 8; c.baseCon = 8;
     c.baseInt = 8; c.baseWis = 8; c.baseCha = 8;
-    c._statBudgetTotal = Math.max(72, c._statBudgetTotal || 72); /* rst */
+    c._statBudgetTotal = 72 + (c._raceStatBonusAdded || 0); /* rst */
     AB(c); SC(cs); RMC(); ROS();
 }
 
@@ -921,6 +921,7 @@ function LKR() {
             const fCs = GC(); const fC = fCs[PI];
             selected.forEach(s => { const k = codeByRus[s]; if (k) fC[k] = (fC[k] || 10) + 1; });
             fC._statBudgetTotal = (fC._statBudgetTotal || 72) + selected.length;
+            fC._raceStatBonusAdded = (fC._raceStatBonusAdded || 0) + gained; // в script.js для Варианта человека это selected.length
             AB(fC); SC(fCs); RMC(); ROS();
         });
         return;

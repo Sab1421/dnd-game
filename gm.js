@@ -4540,23 +4540,66 @@ function RENDER_LOBBY_HTML() {
         const dbPresenceRef = dbRootRef.child('presence');
         const myPresenceRef = dbPresenceRef.child(MY_CLIENT_ID);
 
-        function GET_MY_PRESENCE_LABEL() {
+        function GET_MY_PRESENCE_INFO() {
             const sess = GET_SESSION();
             const authUser = (typeof GET_CURRENT_USER === 'function') ? GET_CURRENT_USER() : null;
+            const login = (authUser && authUser.login) ? String(authUser.login).toLowerCase().trim() : '';
+            let label = '👤 Гость (экран входа)';
             if (sess && sess.role === 'gm') {
-                return `👑 ${GET_GM_NAME()} (Мастер • #${sess.roomCode || '1001'})`;
-            }
-            if (sess && sess.role === 'player') {
+                label = `👑 ${GET_GM_NAME()} (Мастер • #${sess.roomCode || '1001'})`;
+            } else if (sess && sess.role === 'player') {
                 const cs = GC();
                 const ch = cs[sess.playerIdx || PI];
                 const heroName = (ch && ch.name) ? ch.name : (authUser?.displayName || 'Игрок');
-                return `⚔️ ${heroName} (Комната #${sess.roomCode || '1001'})`;
+                label = `⚔️ ${heroName} (Комната #${sess.roomCode || '1001'})`;
+            } else if (authUser && authUser.displayName) {
+                label = `👤 ${authUser.displayName} (в Лобби)`;
             }
-            if (authUser && authUser.displayName) {
-                return `👤 ${authUser.displayName} (в Лобби)`;
-            }
-            return '👤 Гость (экран входа)';
+            return { login, label };
         }
+
+        window.UPDATE_ONLINE_PRESENCE = function() {
+            if (!_isCloudOnline) return;
+            const info = GET_MY_PRESENCE_INFO();
+            myPresenceRef.update({
+                login: info.login,
+                label: info.label,
+                ts: firebase.database.ServerValue.TIMESTAMP
+            }).catch(() => {});
+        };
+
+        window.addEventListener('beforeunload', () => {
+            try { myPresenceRef.remove(); } catch (e) {}
+        });
+
+        firebase.database().ref('.info/connected').on('value', (snap) => {
+            if (snap.val() === true) {
+                _isCloudOnline = true;
+                const info = GET_MY_PRESENCE_INFO();
+                myPresenceRef.onDisconnect().remove().then(() => {
+                    myPresenceRef.set({
+                        login: info.login,
+                        label: info.label,
+                        ts: firebase.database.ServerValue.TIMESTAMP
+                    });
+                });
+            } else {
+                _isCloudOnline = false;
+            }
+            UPDATE_CLOUD_BADGE_UI();
+        });
+
+        dbPresenceRef.on('value', (snap) => {
+            const val = snap.val() || {};
+            const byUser = new Map();
+            Object.entries(val).forEach(([cid, entry]) => {
+                if (!entry) return;
+                const key = entry.login ? ('u:' + entry.login) : ('g:' + cid);
+                byUser.set(key, entry.label || '👤 Участник');
+            });
+            _onlineUsersList = Array.from(byUser.values());
+            UPDATE_CLOUD_BADGE_UI();
+        });
 
         window.UPDATE_ONLINE_PRESENCE = function() {
             if (!_isCloudOnline) return;

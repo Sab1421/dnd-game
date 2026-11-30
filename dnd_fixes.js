@@ -274,6 +274,7 @@
                     if (k && (fC[k] || 10) < 20) { fC[k] = (fC[k] || 10) + 1; gained++; }
                 });
                 fC._statBudgetTotal = (fC._statBudgetTotal || 72) + gained;
+                fC._raceStatBonusAdded = (fC._raceStatBonusAdded || 0) + gained; // в script.js для Варианта человека это selected.length
                 AB(fC); SC(fCs); RMC(); ROS();
             });
             return;

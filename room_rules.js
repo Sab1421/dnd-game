@@ -1116,14 +1116,6 @@
             btnWrap.appendChild(scBtn);
         }
 
-        if (!btnWrap.querySelector('#gm-party-tasks-btn')) {
-            const tBtn = document.createElement('button');
-            tBtn.id = 'gm-party-tasks-btn';
-            tBtn.textContent = '📋 Задачи партии';
-            tBtn.onclick = () => window.OPEN_GM_TASKS_MODAL();
-            btnWrap.appendChild(tBtn);
-        }
-
         if (!btnWrap.querySelector('#gm-room-settings-btn')) {
             const sBtn = document.createElement('button');
             sBtn.id = 'gm-room-settings-btn';
