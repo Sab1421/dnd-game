@@ -905,7 +905,8 @@
         const cs = GC();
         const c = cs[PI];
         const cnt = window.GET_INSPIRATION_COUNT(c);
-        if (cnt <= 0) return;
+        const isBg3Insp = (typeof GET_ROOM_META === 'function' && GET_ROOM_META().settings?.inspMode === 'bg3');
+        if (cnt <= 0 || isBg3Insp) return;
 
         let inspRow = popup.querySelector('[data-insp-skill-row]');
         if (!inspRow) {
@@ -1105,6 +1106,7 @@
         const rc = CUR_ROOM();
         const poll = GET_REST_POLL();
         if (!poll || !poll.active) return;
+        if (!poll.votes) poll.votes = {};
         poll.votes[PI] = voteVal;
         SAVE_REST_POLL(poll);
         const activeIdx = window.GET_ACTIVE_PARTY_INDICES(rc);
@@ -1211,7 +1213,10 @@
         } while (
             loops < st.tokens.length &&
             (st.tokens[to.currentIdx].hp <= 0 ||
-             (st.tokens[to.currentIdx].isPlayer && window.IS_HERO_INACTIVE_IN_ROOM(st.tokens[to.currentIdx].charIdx)))
+             (st.tokens[to.currentIdx].isPlayer && (
+                 window.IS_HERO_INACTIVE_IN_ROOM(st.tokens[to.currentIdx].charIdx) ||
+                 ((typeof GET_CHAR_FOR_ROOM === 'function' ? GET_CHAR_FOR_ROOM(GC()[st.tokens[to.currentIdx].charIdx], CUR_ROOM()) : GC()[st.tokens[to.currentIdx].charIdx])?.inCombat === false)
+             )))
         );
 
         RESET_ACTIONS_FOR_CURRENT_FIGHTER(st);
@@ -1224,26 +1229,8 @@
     const _ORIG_ENEMY_AI_SESS = window.BG3_EXECUTE_ENEMY_AI_TURN;
     if (typeof _ORIG_ENEMY_AI_SESS === 'function') {
         window.BG3_EXECUTE_ENEMY_AI_TURN = function() {
+            /* clean pause-only wrapper */
             if (window.IS_ROOM_PAUSED()) return;
-            const st = GET_MAP_STATE();
-            const cs = GC();
-            // Временно скрываем Офф/АФК игроков от выбора цели врагом
-            const savedHps = [];
-            (st.tokens || []).forEach(t => {
-                if (t.isPlayer && window.IS_HERO_INACTIVE_IN_ROOM(t.charIdx) && cs[t.charIdx]) {
-                    savedHps.push({ idx: t.charIdx, hp: cs[t.charIdx].hp });
-                    cs[t.charIdx].hp = 0;
-                }
-            });
-            if (savedHps.length) {
-                SC(cs);
-                _ORIG_ENEMY_AI_SESS();
-                const fresh = GC();
-                savedHps.forEach(s => { if (fresh[s.idx]) fresh[s.idx].hp = s.hp; });
-                SC(fresh);
-                RPL();
-                return;
-            }
             return _ORIG_ENEMY_AI_SESS();
         };
     }
@@ -1461,7 +1448,8 @@
             }
 
             const cnt = window.GET_INSPIRATION_COUNT(c);
-            if (cnt > 0) {
+            const isBg3Insp = (typeof GET_ROOM_META === 'function' && GET_ROOM_META().settings?.inspMode === 'bg3');
+            if (cnt > 0 && !isBg3Insp) {
                 const headerBtns = hud.querySelector('button[onclick="GM_NEXT_TURN()"]')?.parentElement;
                 if (headerBtns && !headerBtns.querySelector('[data-hud-insp]')) {
                     const b = document.createElement('button');

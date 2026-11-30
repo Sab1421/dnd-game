@@ -53,6 +53,14 @@
         return (u && u.login) ? String(u.login).toLowerCase().trim() : '';
     }
 
+    function SAFE_REFRESH_LOBBY_META() {
+        if (CUR_ROOM() || typeof RENDER_LOBBY_HTML !== 'function') return;
+        const tag = document.activeElement ? document.activeElement.tagName : '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+        if (window._hubEditingProfile || window._hubMainTab === 'home') return;
+        RENDER_LOBBY_HTML();
+    }
+
     function DEFAULT_ROOM_SETTINGS() {
         return {
             inspMode: 'dnd5e',     // 'dnd5e' | 'bg3'
@@ -131,7 +139,7 @@
         }
 
         APPLY_TASKS_PERMISSION_UI();
-        if (!CUR_ROOM() && typeof RENDER_LOBBY_HTML === 'function') RENDER_LOBBY_HTML();
+        SAFE_REFRESH_LOBBY_META();
     };
 
     window.CAN_USER_GM_ROOM = function(roomCode) {
@@ -170,7 +178,7 @@
                 if (data && typeof data === 'object') {
                     window._roomsMetaCloud = Object.assign({}, window._roomsMetaCloud, data);
                     APPLY_TASKS_PERMISSION_UI();
-                    if (!CUR_ROOM() && typeof RENDER_LOBBY_HTML === 'function') RENDER_LOBBY_HTML();
+                    SAFE_REFRESH_LOBBY_META();
                 }
             })
             .catch(() => {});
@@ -183,7 +191,7 @@
                     if (val && typeof val === 'object') {
                         window._roomsMetaCloud = val;
                         APPLY_TASKS_PERMISSION_UI();
-                        if (!CUR_ROOM() && typeof RENDER_LOBBY_HTML === 'function') RENDER_LOBBY_HTML();
+                        SAFE_REFRESH_LOBBY_META();
                     }
                 });
                 return true;
@@ -484,7 +492,7 @@
         }
     }
 
-    ['editTasks', 'ET'].forEach(fnName => {
+    ['editTasks', 'EDT'].forEach(fnName => {
         const orig = window[fnName];
         if (typeof orig !== 'function') return;
         window[fnName] = function(...args) {
@@ -521,6 +529,7 @@
         const val = (document.getElementById('rr-gm-tasks-area')?.value || '').trim();
         localStorage.setItem('dnd_tasks', val);
         if (typeof LDT === 'function') LDT();
+        if (typeof RENDER_GM_LEFT_COLUMN === 'function') RENDER_GM_LEFT_COLUMN();
         CM('gm-tool-modal');
         LOG_COMBAT_TO_CHAT('📋 Гейм-Мастер обновил список задач отряда.');
     };
@@ -836,15 +845,19 @@
     function CAPTURE_CURRENT_MAP_SNAPSHOT() {
         const st = GET_MAP_STATE();
         return {
-            bg: st.bg || '',
+            img: st.img || '',
+            bg: st.img || '',
             title: st.title || '',
             desc: st.desc || '',
+            grid: st.grid !== undefined ? !!st.grid : true,
             gridSize: st.gridSize || 48,
+            gridColor: st.gridColor || 'rgba(201, 169, 110, 0.25)',
             mapCols: st.mapCols || 0,
             mapRows: st.mapRows || 0,
             collisionMask: st.collisionMask || '',
+            fog: (st.fogMode && st.fogMode !== 'none') ? true : false,
             fogMode: st.fogMode || 'none',
-            fogZones: JSON.parse(JSON.stringify(st.fogZones || [])),
+            revealedAreas: JSON.parse(JSON.stringify(st.revealedAreas || [])),
             pins: JSON.parse(JSON.stringify(st.pins || [])),
             weather: st.weather || 'none',
             tokens: JSON.parse(JSON.stringify(st.tokens || []))
@@ -900,7 +913,11 @@
 
         const keepParty = !!document.getElementById('rr-scene-keep-party')?.checked;
         const curSt = GET_MAP_STATE();
-        const nextSt = Object.assign({}, curSt, JSON.parse(JSON.stringify(scene.mapData)));
+        const rawData = JSON.parse(JSON.stringify(scene.mapData));
+        if (rawData.img === undefined && rawData.bg !== undefined) rawData.img = rawData.bg;
+        if (rawData.revealedAreas === undefined && Array.isArray(rawData.fogZones)) rawData.revealedAreas = rawData.fogZones;
+        if (rawData.fog === undefined) rawData.fog = (rawData.fogMode && rawData.fogMode !== 'none') ? true : false;
+        const nextSt = Object.assign({}, curSt, rawData);
 
         if (keepParty) {
             const curPlayers = (curSt.tokens || []).filter(t => t.isPlayer);
@@ -942,7 +959,8 @@
 
         const cards = list.map(sc => {
             const md = sc.mapData || {};
-            const hasBg = !!md.bg;
+            const sceneImg = md.img || md.bg || '';
+            const hasBg = !!sceneImg;
             const enemyCnt = (md.tokens || []).filter(t => !t.isPlayer).length;
             const pinCnt = (md.pins || []).length;
             const dateStr = sc.savedAt ? new Date(sc.savedAt).toLocaleDateString('ru-RU') : '';
@@ -950,7 +968,7 @@
                 <div style="background:var(--ui-panel2, #181715); border:1px solid var(--ui-border, #3e372f); border-radius:10px; padding:11px; display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:9px; flex-wrap:wrap; text-align:left;">
                     <div style="display:flex; align-items:center; gap:11px; flex:1; min-width:220px;">
                         ${hasBg
-                            ? `<img src="${md.bg}" style="width:68px; height:46px; object-fit:cover; border-radius:6px; border:1px solid var(--ui-border-strong, #695c4c); flex-shrink:0;">`
+                            ? `<img src="${sceneImg}" style="width:68px; height:46px; object-fit:cover; border-radius:6px; border:1px solid var(--ui-border-strong, #695c4c); flex-shrink:0;">`
                             : `<div style="width:68px; height:46px; border-radius:6px; background:var(--ui-panel, #221f1c); border:1px dashed var(--ui-border, #444); display:flex; align-items:center; justify-content:center; font-size:1.3rem; flex-shrink:0;">🗺️</div>`}
                         <div>
                             <div style="font-weight:bold; color:var(--ui-accent, #e6c88c); font-size:0.98rem;">${ESC(sc.name)}</div>

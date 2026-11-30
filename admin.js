@@ -98,7 +98,9 @@
             return;
         }
         if (!sess) {
-            if (typeof RENDER_LOBBY_HTML === 'function') RENDER_LOBBY_HTML();
+            const tag = document.activeElement ? document.activeElement.tagName : '';
+            const busy = (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || window._hubEditingProfile);
+            if (!busy && typeof RENDER_LOBBY_HTML === 'function') RENDER_LOBBY_HTML();
         } else {
             INJECT_ROOM_TOPBAR_BUTTONS();
         }
@@ -366,6 +368,10 @@
 
     window.ADMIN_MOD_ACTION = function(action) {
         if (!window.IS_REAL_ADMIN()) return;
+        if (['clear_chat', 'clear_sys', 'clear_npc_log', 'reset_popups'].includes(action) && !(typeof GET_SESSION === 'function' && GET_SESSION())) {
+            showMessage('Войдите в комнату', 'Очистка чата и сброс окон работают внутри открытой комнаты.');
+            return;
+        }
         if (action === 'clear_chat') {
             if (!confirm('Очистить весь чат игроков?')) return;
             SMS([]); RCH();
@@ -606,6 +612,10 @@
         const cs = GC();
         const c = cs[PI];
         if (!c) return;
+        if (typeof window.OPEN_LEVEL_UP_MODAL === 'function' && typeof window.CAN_HERO_LEVEL_UP === 'function' && window.CAN_HERO_LEVEL_UP(c)) {
+            window.OPEN_LEVEL_UP_MODAL();
+            return;
+        }
         const nextLv = (c.level || 1) + 1;
         if (nextLv > 20 || (c.xp || 0) < XPL(nextLv)) {
             showMessage('🔒 Недостаточно опыта', `Для ${nextLv}-го уровня нужно ${XPL(nextLv)} XP (у вас ${c.xp || 0} XP).`);
@@ -655,7 +665,8 @@
     // 7.3. Задачи отряда (игрок только читает)
     const _ORIG_EDT = window.EDT;
     window.EDT = function() {
-        if (!CAN_EDIT_GAME_VALUES()) return;
+        const allowRoomTasks = (typeof GET_ROOM_META === 'function') && (GET_ROOM_META().settings?.tasksMode === 'all');
+        if (!CAN_EDIT_GAME_VALUES() && !allowRoomTasks) return;
         return _ORIG_EDT();
     };
 

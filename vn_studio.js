@@ -52,7 +52,7 @@
     const ESC_JS = s => String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     const CUR_ROOM = () => { const s = (typeof GET_SESSION === 'function') ? GET_SESSION() : null; return (s && s.roomCode) ? String(s.roomCode) : null; };
     const IS_GM = () => { const s = (typeof GET_SESSION === 'function') ? GET_SESSION() : null; return !!(s && s.role === 'gm'); };
-    const MY_PIDX = () => { const s = (typeof GET_SESSION === 'function') ? GET_SESSION() : null; return (s && s.role === 'player') ? (s.playerIdx || PI || 0) : -1; };
+    const MY_PIDX = () => { const s = (typeof GET_SESSION === 'function') ? GET_SESSION() : null; return (s && s.role === 'player') ? (s.playerIdx !== undefined ? s.playerIdx : (PI || 0)) : -1; };
     const GET_EMO = id => EMOTIONS.find(e => e.id === id) || EMOTIONS[0];
     const GET_ATT = id => ATTITUDES.find(a => a.id === id) || ATTITUDES[1];
 
@@ -298,7 +298,7 @@
         const clean = NORMALIZE_NPCS(list);
         window._vnNpcsCache[code] = clean;
 
-        const obj = {};
+        const obj = { _init: true };
         clean.forEach(n => { obj[n.id] = n; });
         if (window.firebase && firebase.apps && firebase.apps.length) {
             firebase.database().ref(`campaign_v2/rooms/${code}/vn_studio/npcs`).set(obj).catch(() => {});

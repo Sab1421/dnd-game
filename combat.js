@@ -106,15 +106,21 @@ function BG3_EXECUTE_ENEMY_AI_TURN() {
         return;
     }
 
+    const rc = (typeof GET_ACTIVE_ROOM_CODE === 'function') ? GET_ACTIVE_ROOM_CODE() : null;
     const cs = GC();
-    const alivePlayers = st.tokens.filter(t => t.isPlayer && cs[t.charIdx] && (cs[t.charIdx].hp ?? 10) > 0);
+    const alivePlayers = st.tokens.filter(t => {
+        if (!t.isPlayer || !cs[t.charIdx]) return false;
+        if (typeof IS_HERO_INACTIVE_IN_ROOM === 'function' && IS_HERO_INACTIVE_IN_ROOM(t.charIdx, rc)) return false;
+        const view = (typeof GET_CHAR_FOR_ROOM === 'function') ? GET_CHAR_FOR_ROOM(cs[t.charIdx], rc) : cs[t.charIdx];
+        return view && (view.hp ?? 10) > 0 && view.inCombat !== false;
+    });
     if (alivePlayers.length === 0) {
         GM_NEXT_TURN();
         return;
     }
 
     const targetTok = alivePlayers[Math.floor(Math.random() * alivePlayers.length)];
-    const targetChar = cs[targetTok.charIdx];
+    const targetChar = (typeof GET_CHAR_FOR_ROOM === 'function') ? GET_CHAR_FOR_ROOM(cs[targetTok.charIdx], rc) : cs[targetTok.charIdx];
     const targetAC = CAC(targetChar);
 
     const d20 = Math.floor(Math.random() * 20) + 1;
@@ -126,8 +132,15 @@ function BG3_EXECUTE_ENEMY_AI_TURN() {
     if (isHit) {
         let dmg = Math.max(1, ROLL(enemyTok.dmgFormula || '1к6+2'));
         if (isCrit) dmg *= 2;
-        targetChar.hp = Math.max(0, (targetChar.hp ?? 10) - dmg);
-        targetTok.hp = targetChar.hp;
+        const applyDmg = (ch) => {
+            if (typeof APPLY_DAMAGE_WITH_TEMP_HP === 'function') APPLY_DAMAGE_WITH_TEMP_HP(ch, dmg);
+            else ch.hp = Math.max(0, (ch.hp ?? 10) - dmg);
+            targetChar.hp = ch.hp;
+            targetChar.tempHP = ch.tempHP;
+            targetTok.hp = ch.hp;
+        };
+        if (typeof MUTATE_HERO_IN_ROOM === 'function') MUTATE_HERO_IN_ROOM(cs[targetTok.charIdx], rc, applyDmg);
+        else applyDmg(cs[targetTok.charIdx]);
         SC(cs);
         SAVE_MAP_STATE(st);
 
@@ -388,10 +401,18 @@ function BG3_APPLY_DAMAGE_TO_SELECTED_TOKEN(dmg, atkTotal, isCrit, actionTitle) 
     const isHit = isCrit || (atkTotal >= targetAC);
 
     if (isHit) {
-        targetTok.hp = Math.max(0, (targetTok.hp || 0) - dmg);
         if (targetTok.isPlayer && cs[targetTok.charIdx]) {
-            cs[targetTok.charIdx].hp = targetTok.hp;
+            const rc = (typeof GET_ACTIVE_ROOM_CODE === 'function') ? GET_ACTIVE_ROOM_CODE() : null;
+            const fn = (ch) => {
+                if (typeof APPLY_DAMAGE_WITH_TEMP_HP === 'function') APPLY_DAMAGE_WITH_TEMP_HP(ch, dmg);
+                else ch.hp = Math.max(0, (ch.hp ?? 10) - dmg);
+                targetTok.hp = ch.hp;
+            };
+            if (typeof MUTATE_HERO_IN_ROOM === 'function') MUTATE_HERO_IN_ROOM(cs[targetTok.charIdx], rc, fn);
+            else fn(cs[targetTok.charIdx]);
             SC(cs);
+        } else {
+            targetTok.hp = Math.max(0, (targetTok.hp || 0) - dmg);
         }
         SAVE_MAP_STATE(st);
         const deadNote = targetTok.hp <= 0 ? ' 💀 <b>ЦЕЛЬ ПОВЕРЖЕНА!</b>' : ` (Осталось ${targetTok.hp}/${targetTok.maxHp} ХП)`;
@@ -485,6 +506,8 @@ function BG3_PLAYER_CAST_SPELL(spellName) {
 }
 
 function BG3_PLAYER_DRINK_POTION(invIdx) {
+    if (typeof IS_ROOM_PAUSED === 'function' && IS_ROOM_PAUSED()) return; /* potion */
+    if (typeof IS_HERO_INACTIVE_IN_ROOM === 'function' && IS_HERO_INACTIVE_IN_ROOM(PI)) return;
     const st = GET_MAP_STATE();
     const to = ENSURE_TURN_STATE(st);
     if (to.bonusLeft <= 0) return;
@@ -528,6 +551,16 @@ function OPEN_AMBUSH_MODAL() {
     let ambushTargetsHTML = '';
 
     // 1. Активный собеседник-NPC (если игрок сейчас ведёт с ним диалог)
+    const rcAmb = (typeof GET_ACTIVE_ROOM_CODE === 'function') ? GET_ACTIVE_ROOM_CODE() : null;
+    const vnSt = (rcAmb && window._vnSceneCache) ? window._vnSceneCache[rcAmb] : null;
+    if (vnSt && vnSt.active && !(vnSt.leftPlayers || []).includes(PI)) {
+        const stNpcs = (window._vnNpcsCache && window._vnNpcsCache[rcAmb]) ? window._vnNpcsCache[rcAmb] : [];
+        const activeSlot = (vnSt.activeSlot === 'right' && vnSt.rightSlot) ? vnSt.rightSlot : vnSt.leftSlot;
+        const vnNpcObj = activeSlot ? stNpcs.find(n => n.id === activeSlot.npcId) : null;
+        if (vnNpcObj && vnNpcObj.name) {
+            ambushTargetsHTML += `<button class="btn-danger" style="width:100%; padding:12px; text-align:left; margin-bottom:8px;" onclick="START_PLAYER_AMBUSH('${vnNpcObj.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}', '🎭', 35, 14)">🗡️ Напасть на собеседника: <b>${vnNpcObj.name}</b> (${vnNpcObj.role || 'NPC'})</button>`;
+        }
+    }
     const playerLeftVN = (vn && vn.leftPlayers && vn.leftPlayers.includes(PI));
     if (vn && vn.active && vn.name && !playerLeftVN) {
         ambushTargetsHTML += `
@@ -553,6 +586,7 @@ function OPEN_AMBUSH_MODAL() {
     tokens.forEach((tok, tIdx) => {
         if (!tok.isPlayer || tok.charIdx === PI) return;
         if ((tok.hp ?? 1) <= 0) return;
+        if (typeof IS_HERO_INACTIVE_IN_ROOM === 'function' && IS_HERO_INACTIVE_IN_ROOM(tok.charIdx, rcAmb)) return;
         if (!IS_MAP_POINT_VISIBLE_FOR_PLAYER(st, tok.x, tok.y)) return;
 
         ambushTargetsHTML += `
@@ -617,6 +651,7 @@ function START_PLAYER_AMBUSH_TOKEN(targetTokIdx) {
     SC(cs);
 
     SAVE_ACTIVE_VN_DIALOG(null);
+    if (typeof VN_PLAYER_LEAVE === 'function') VN_PLAYER_LEAVE();
     const st = GET_MAP_STATE();
     if (!st.tokens || !st.tokens[targetTokIdx]) return;
 
@@ -648,6 +683,7 @@ function START_PLAYER_AMBUSH(enemyName, icon, hp, ac) {
     SC(cs);
 
     SAVE_ACTIVE_VN_DIALOG(null);
+    if (typeof VN_PLAYER_LEAVE === 'function') VN_PLAYER_LEAVE();
     const st = GET_MAP_STATE();
     const myTokIdx = ENSURE_ATTACKER_TOKEN_ON_MAP(st, cs);
 
@@ -694,7 +730,7 @@ function ENSURE_ALL_CHARS_VALID() {
     let fixed = false;
     cs.forEach((c, idx) => {
         if (!c) return;
-        if (!c.id) { c.id = 'hero_' + idx + '_' + (c.name || 'char'); fixed = true; }
+        if (!c.id) { c.id = 'hero_' + idx + '_' + String(c.name || 'char').replace(/[.#$\[\]\/]/g, '_'); fixed = true; }
         if (!c.usedSpellSlots) { c.usedSpellSlots = {1:0,2:0,3:0,4:0,5:0,6:0,7:0,8:0,9:0}; fixed = true; }
         if (!c.usedSpells) { c.usedSpells = {}; fixed = true; }
         if (!c.chosenSkills) { c.chosenSkills = []; fixed = true; }

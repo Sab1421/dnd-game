@@ -885,7 +885,7 @@
         const level = spell.level || 0;
 
         const isPeacefulAllowed = /леч|восстановлен|починк|маскировк|дружб|сообщен|тауматург|чудотворств|доспех|тёмное зрение|обнаружен|невидимост|пол[её]т|свет|указан|фокус|поиск|хожден|подмог|защита от смерти|скороход|бесследн|святилищ|благословен/i.test(spellName);
-        if (!c.inCombat && !isPeacefulAllowed) {
+        if (!c.inCombat && !isPeacefulAllowed && !window._allowOutOfCombatCast) {
             SET_COMBAT_BANNER('⚠️ Вы сейчас вне боя', `Боевое заклинание «<b>${spellName}</b>» требует режима боя.`, '#c97e2e');
             if (document.getElementById('attacks-modal')?.classList.contains('active')) OAT();
             return false;
@@ -893,7 +893,7 @@
 
         const pb = GPB(c.level || 1);
         const castStatMap = { 'Волшебник': 'intl', 'Жрец': 'wis', 'Друид': 'wis', 'Следопыт': 'wis', 'Бард': 'cha', 'Паладин': 'cha', 'Колдун': 'cha', 'Чародей': 'cha' };
-        const statKey = castStatMap[c.className] || 'intl';
+        const statKey = castStatMap[c.className] || c._magicInitiateStat || 'intl';
         const mod = GM(c[statKey] || 10);
         const spellDC = 8 + pb + mod;
         const spellAtkRoll = Math.floor(Math.random() * 20) + 1;

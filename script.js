@@ -757,7 +757,7 @@ function GET_STAT_POOL_INFO(c) {
     const currentSum = keys.reduce((acc, k) => acc + (parseInt(c[k]) || 10), 0);
     const remaining = c._statBudgetTotal - currentSum;
     const isAsiMode = !!c._asiModeActive;
-    const maxCap = isAsiMode ? 20 : 15; // На 1 уровне при создании потолок базы = 15, при прокачке уровня = 20
+    const maxCap = isAsiMode ? 20 : ((c._statBudgetTotal || 72) > 72 ? 16 : 15); // На 1 уровне при создании потолок базы = 15, при прокачке уровня = 20
     return {
         budget: c._statBudgetTotal,
         currentSum: currentSum,
@@ -790,7 +790,7 @@ function AUTO_STATS() {
     const arr = presets[c.className] || [15, 14, 13, 12, 10, 8];
     c.baseStr = arr[0]; c.baseDex = arr[1]; c.baseCon = arr[2];
     c.baseInt = arr[3]; c.baseWis = arr[4]; c.baseCha = arr[5];
-    c._statBudgetTotal = 72;
+    c._statBudgetTotal = Math.max(72, c._statBudgetTotal || 72); /* auto */
     c._asiModeActive = false;
     AB(c); SC(cs); RMC(); ROS();
 }
@@ -802,7 +802,7 @@ function RESET_STATS_TO_8() {
     if (c.statsLocked || c._asiModeActive) return;
     c.baseStr = 8; c.baseDex = 8; c.baseCon = 8;
     c.baseInt = 8; c.baseWis = 8; c.baseCha = 8;
-    c._statBudgetTotal = 72;
+    c._statBudgetTotal = Math.max(72, c._statBudgetTotal || 72); /* rst */
     AB(c); SC(cs); RMC(); ROS();
 }
 
@@ -1182,7 +1182,7 @@ function ROS() {
     if (cont) cont.scrollTop = savedScroll;
 }
 function CCS(){CM('char-sheet-modal');RMC();}
-function UCF(f,v){const cs=GC();if(!cs.length)return;if(f==='race')cs[PI].subrace='';cs[PI][f]=v;SC(cs);}
+function UCF(f,v){const cs=GC();if(!cs.length)return;if(f==='race')cs[PI].subrace='';cs[PI][f]=v;if(['race','subrace','className'].includes(f))AB(cs[PI]);SC(cs);}
 
 function GET_KNOWN_SPELLS_DEFICIT(c) {
     if (!c.className || !gameData.knownSpellsTable || !gameData.knownSpellsTable[c.className]) return 0;
@@ -1719,7 +1719,8 @@ function OCS() {
     const pb = GPB(c.level||1);
     const str=c.str||10,sm=GM(str); const dex=c.dex||10,dm=GM(dex); const con=c.con||10,cm=GM(con);
     const intl=c.intl||10,im=GM(intl); const wis=c.wis||10,wm=GM(wis); const cha=c.cha||10,hm=GM(cha);
-    const rl=c.raceLocked||false,cl=c.classLocked||false,bl=c.bgLocked||false,sv=(c.level||1)>=3,ns=sv&&!c.subclass&&cl,sl=c.subclassLocked||false;
+    const subMinLv = (['Жрец','Колдун','Чародей'].includes(c.className)) ? 1 : ((['Друид','Волшебник'].includes(c.className)) ? 2 : 3);
+    const rl=c.raceLocked||false,cl=c.classLocked||false,bl=c.bgLocked||false,sv=(c.level||1)>=subMinLv,ns=sv&&!c.subclass&&cl,sl=c.subclassLocked||false;
 
     let ro='<option value="">— Выберите расу —</option>'; for(const rn in gameData.races) ro+='<option value="'+rn+'"'+(c.race===rn?' selected':'')+'>'+rn+'</option>';
     let so='<option value="">— Выберите подрасу —</option>'; if(c.race&&gameData.races[c.race]&&gameData.races[c.race].sub) for(const sn in gameData.races[c.race].sub) so+='<option value="'+sn+'"'+(c.subrace===sn?' selected':'')+'>'+sn+'</option>';
@@ -2199,7 +2200,7 @@ function CSP(sn) {
     const spObj = gameData.spells.find(x => x.name === lookupName);
 
     const isPeaceful = cleanName.includes('Леч') || cleanName.includes('Чудотворство') || cleanName.includes('Тауматургия') || cleanName.includes('Починка') || cleanName.includes('Маскировка') || cleanName.includes(' огоньки') || cleanName.includes('Обнаружение');
-    if (!c.inCombat && !isPeaceful) {
+    if (!c.inCombat && !isPeaceful && !window._allowOutOfCombatCast) {
         SET_COMBAT_BANNER('⚠️ Вы сейчас вне боя', 'Включите тумблер <b>«⚔️ В БОЮ»</b> в правом верхнем углу окна, чтобы использовать боевые способности.', '#c97e2e');
         OAT();
         return;
@@ -2522,7 +2523,8 @@ function OAT() {
             sListHTML += `<div style="color:#c9a96e; font-size:0.85em; font-weight:bold; margin:6px 0 4px 0;">Врождённые (от расы):</div>`;
             rs.forEach((s, rIdx) => {
                 const cleanName = s.replace(' (1/день)', '');
-                const spObj = gameData.spells.find(x => x.name === cleanName);
+                const spAlias = { 'Танцующие огоньки': 'Пляшущие огоньки', 'Пламенные ладони': 'Огненные ладони', 'Палящая ладонь': 'Огненные ладони', 'Сон': 'Усыпление' };
+                const spObj = gameData.spells.find(x => x.name === (spAlias[cleanName] || cleanName));
                 const descId = 'racial_desc_' + rIdx;
                 sListHTML += `
                     <div class="spell-item" style="flex-direction:column; align-items:stretch; padding:7px 10px;">

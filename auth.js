@@ -41,7 +41,7 @@ function SAVE_ACCOUNTS(accObj) {
     const str = JSON.stringify(accObj);
     localStorage.setItem('dnd_users_accounts', str);
     fetch(`${AUTH_FIREBASE_URL}/users_accounts.json`, {
-        method: 'PUT',
+        method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: str
     }).catch(() => {});
@@ -219,13 +219,9 @@ async function SUBMIT_AUTH_FORM() {
             existingAcc.passHash = newHash;
             accounts[loginKey] = existingAcc;
         } else {
-            // Если это твой старый аккаунт, который ещё не попал в облако — автоматически создаём и привязываем его в облаке!
-            accounts[loginKey] = {
-                login: rawLogin,
-                displayName: displayName,
-                passHash: newHash,
-                createdAt: new Date().toLocaleDateString()
-            };
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '🚪 Войти в аккаунт'; }
+            showErr('Аккаунт не найден! Проверьте логин или перейдите на вкладку «Регистрация».');
+            return;
         }
     }
 
@@ -285,7 +281,7 @@ function RENDER_AUTH_SCREEN() {
                 <button class="btn-small" style="flex:1; padding:10px; background:${!isReg ? '#c9a96e' : '#181715'}; color:${!isReg ? '#181510' : '#ccc'}; border-color:${!isReg ? '#e0c58e' : '#3d3830'};" onclick="SET_AUTH_MODE('login')">
                     🔑 Вход
                 </button>
-                <button class="btn-small" style="flex:1; padding:10px; background:${isReg ? '#c9a96e' : '#181715'}; color:${isReg ? '#181510' : '#ccc'}; border-color:${!isReg ? '#e0c58e' : '#3d3830'};" onclick="SET_AUTH_MODE('register')">
+                <button class="btn-small" style="flex:1; padding:10px; background:${isReg ? '#c9a96e' : '#181715'}; color:${isReg ? '#181510' : '#ccc'}; border-color:${isReg ? '#e0c58e' : '#3d3830'};" onclick="SET_AUTH_MODE('register')">
                     ✨ Регистрация
                 </button>
             </div>
@@ -403,14 +399,15 @@ function CREATE_CLEAN_LEVEL1_SNAPSHOT(c) {
     temp.baseWis = Math.min(15, c._initStats ? c._initStats[4] : (c.baseWis || 10));
     temp.baseCha = Math.min(15, c._initStats ? c._initStats[5] : (c.baseCha || 10));
 
-    temp.chosenSkills = c._initSkills ? [...c._initSkills] : [...(c.chosenSkills || []).slice(0, 4)];
+    const maxSk1 = Math.max(4, (typeof GSC === 'function' ? GSC(c) : 4));
+    temp.chosenSkills = c._initSkills ? [...c._initSkills] : [...((c.level || 1) === 1 ? (c.chosenSkills || []) : (c.chosenSkills || []).slice(0, maxSk1))];
     temp.chosenLanguages = c.chosenLanguages ? JSON.parse(JSON.stringify(c.chosenLanguages)) : {};
     temp.knownSpells = c._initSpells ? [...c._initSpells] : [...(c.knownSpells || []).filter(s => {
         const sp = gameData.spells.find(x => x.name === s);
         return sp && sp.level <= 1;
     })];
     temp.inventory = c._initInventory ? JSON.parse(JSON.stringify(c._initInventory)) : (c.inventory || []).filter(it => !(it.desc || '').includes('Награда'));
-    temp.money = { gp: 15, sp: 0, cp: 0 };
+    temp.money = ((c.level || 1) === 1 && c._startingGearDone && c.money) ? { gp: Math.min(250, Math.max(0, parseInt(c.money.gp, 10) || 0)), sp: Math.max(0, parseInt(c.money.sp, 10) || 0), cp: Math.max(0, parseInt(c.money.cp, 10) || 0) } : { gp: 15, sp: 0, cp: 0 };
 
     temp.raceLocked = !!c.raceLocked;
     temp.classLocked = !!c.classLocked;
@@ -525,6 +522,7 @@ window.CONFIRM_SHARE_CHAR_TEMPLATE = function(charIdx) {
         authorName: hideAuthor ? 'Анонимный автор' : (user ? user.displayName : 'Игрок'),
         hideAuthor: !!hideAuthor,
         createdAt: new Date().toLocaleDateString(),
+        ts: Date.now(),
         charSnapshot: cleanSnap
     };
 
@@ -769,6 +767,15 @@ function PLAYER_EDIT_HERO_SHEET_IN_LOBBY(heroId) {
     const cs = GC();
     const idx = cs.findIndex(c => c && c.id === heroId);
     if (idx === -1) return;
+    if (cs[idx]._baseSnapshot && (cs[idx].level || 1) > 1) {
+        if (cs[idx]._activeRoomCode) {
+            if (!cs[idx].roomProgress) cs[idx].roomProgress = {};
+            cs[idx].roomProgress[cs[idx]._activeRoomCode] = EXTRACT_PROGRESS_SNAPSHOT(cs[idx]);
+        }
+        APPLY_PROGRESS_SNAPSHOT(cs[idx], cs[idx]._baseSnapshot);
+        cs[idx]._activeRoomCode = '';
+        SC(cs);
+    }
     PI = idx;
     window._selectedBaseHeroId = heroId;
     window._editingHeroInLobby = true;

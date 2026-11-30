@@ -376,8 +376,13 @@
         } else {
             LOG_COMBAT_TO_CHAT('🕊️ Гейм-Мастер завершил бой. Отряд переходит в мирный режим.');
         }
+        if (!targetState) {
+            const st = GET_MAP_STATE();
+            if (st && st.turnOrder) { st.turnOrder.active = false; SAVE_MAP_STATE(st); }
+        }
         RENDER_GM_LEFT_COLUMN();
         RPL();
+        if (typeof RENDER_MAP_AREA === 'function') RENDER_MAP_AREA();
     };
 
     const _ORIG_EXEC_GM_OPEN = window.EXECUTE_GM_OPEN_TARGET;
@@ -606,7 +611,8 @@
             if (isCrit) dmg += Math.max(1, ROLL(tok.dmgFormula || '1к6'));
             let leftHp = 0, maxHp = targetView.maxHp || 10;
             MUTATE_HERO_IN_ROOM(cs[charIdx], rc, (ch) => {
-                ch.hp = Math.max(0, (ch.hp ?? 10) - dmg);
+                if (typeof APPLY_DAMAGE_WITH_TEMP_HP === 'function') APPLY_DAMAGE_WITH_TEMP_HP(ch, dmg);
+                else ch.hp = Math.max(0, (ch.hp ?? 10) - dmg);
                 leftHp = ch.hp;
                 maxHp = ch.maxHp || 10;
             });

@@ -280,9 +280,8 @@ OPEN_GM_MAP_BUILDER = function() {
         window._mbSelectedStamp = uniqueStamps[0].id;
     }
     const cont = document.getElementById('gm-tool-modal-content');
-    cont.style.maxWidth = '96vw';
-    cont.style.width = '1560px';
-    cont.style.padding = '12px 16px';
+    cont.style.maxWidth = 'min(1560px, 96vw)';
+    cont.style.width = '96%';
     RENDER_GM_MAP_BUILDER_UI();
     OM('gm-tool-modal');
 };
@@ -322,8 +321,8 @@ MB_BUILD_STAMP_BUTTONS_HTML = function() {
 RENDER_GM_MAP_BUILDER_UI = function() {
     const cont = document.getElementById('gm-tool-modal-content');
     if (!cont) return;
-    cont.style.maxWidth = '96vw';
-    cont.style.width = '1560px';
+    cont.style.maxWidth = 'min(1560px, 96vw)';
+    cont.style.width = '96%'; /* mb */
 
     const data = window._mbData || GET_MB_DATA();
     const cols = data.cols, rows = data.rows;

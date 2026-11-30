@@ -355,9 +355,10 @@
         const box = document.getElementById('pt-skills-list-body');
         const cs = GC();
         const c = cs[PI];
-        if (box && c) box.innerHTML = BUILD_SKILLS_LIST_HTML(c);
+        if (box && c) { box.innerHTML = BUILD_SKILLS_LIST_HTML(c); if (typeof window._ENHANCE_ROLL_DRAWER_NATIVE === 'function') window._ENHANCE_ROLL_DRAWER_NATIVE(); }
     };
 
+    window.RENDER_ROLL_DRAWER = RENDER_ROLL_DRAWER;
     function RENDER_ROLL_DRAWER() {
         const el = ENSURE_ROLL_DRAWER();
         const sess = GET_SESSION();
@@ -487,7 +488,8 @@
             `;
         }
 
-        const inspStrip = inspCnt > 0 ? `
+        const isBg3Insp = (typeof GET_ROOM_META === 'function' && GET_ROOM_META().settings?.inspMode === 'bg3');
+        const inspStrip = (inspCnt > 0 && !isBg3Insp) ? `
             <button class="btn-small ${window._inspArmed ? 'btn-save' : ''}" style="width:100%; margin-top:6px; padding:5px 8px; font-size:0.78rem;"
                 onclick="if(typeof TOGGLE_ARM_INSPIRATION==='function') TOGGLE_ARM_INSPIRATION(); RENDER_ROLL_DRAWER();">
                 ${window._inspArmed ? '⭐ Вдохновение АКТИВНО (2к20) — отменить' : `⭐ Потратить Вдохновение (${inspCnt}) для 2к20`}

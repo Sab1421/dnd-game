@@ -196,7 +196,7 @@
         svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
 
         const mapSt = GET_MAP_STATE();
-        const pxPerCell = Math.max(20, mapSt.gridSize || 48);
+        const pxPerCell = (mapSt.mapCols && mapSt.mapCols > 0) ? (w / mapSt.mapCols) : Math.max(20, mapSt.gridSize || 48);
         const pxPerFt = pxPerCell / 5;
 
         let parts = [];
@@ -250,14 +250,16 @@
         if (window._tacRuler) {
             const rl = window._tacRuler;
             const x1 = rl.x1 * w, y1 = rl.y1 * h, x2 = rl.x2 * w, y2 = rl.y2 * h;
-            const distPx = Math.hypot(x2 - x1, y2 - y1);
-            const cells = Math.round((distPx / pxPerCell) * 10) / 10;
-            const feet = Math.round((distPx / pxPerCell) * 5);
+            const cellsX = (mapSt.mapCols && mapSt.mapCols > 0) ? ((rl.x2 - rl.x1) * mapSt.mapCols) : ((x2 - x1) / pxPerCell);
+            const cellsY = (mapSt.mapRows && mapSt.mapRows > 0) ? ((rl.y2 - rl.y1) * mapSt.mapRows) : ((y2 - y1) / pxPerCell);
+            const rawCells = Math.hypot(cellsX, cellsY);
+            const cells = Math.round(rawCells * 10) / 10;
+            const feet = Math.round(rawCells * 5);
             const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
             parts.push(`
                 <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#38bdf8" stroke-width="3" stroke-dasharray="8 4"/>
                 <circle cx="${x1}" cy="${y1}" r="5" fill="#38bdf8" stroke="#0c0b0a" stroke-width="1.5"/>
-                <circle cx="${x2}" cy="${x2 ? y2 : y1}" r="5" fill="#facc15" stroke="#0c0b0a" stroke-width="1.5"/>
+                <circle cx="${x2}" cy="${y2}" r="5" fill="#facc15" stroke="#0c0b0a" stroke-width="1.5"/>
                 <rect x="${mx - 62}" y="${my - 26}" width="124" height="22" rx="6" fill="rgba(10,14,22,0.92)" stroke="#38bdf8" stroke-width="1.2"/>
                 <text x="${mx}" y="${my - 11}" text-anchor="middle" fill="#e0f2fe" font-size="12" font-weight="bold">📏 ${feet} фт (${cells} кл.)</text>
             `);
@@ -295,6 +297,7 @@
         UPDATE_TACTICS_TOOLBAR();
     };
 
+    window.UPDATE_TACTICS_TOOLBAR = UPDATE_TACTICS_TOOLBAR;
     function UPDATE_TACTICS_TOOLBAR() {
         const bar = document.getElementById('tactics-map-toolbar');
         if (!bar) return;
@@ -467,7 +470,9 @@
         if (condId === 'conc' && has && tok.isPlayer) {
             const cs = GC();
             if (cs[tok.charIdx]) {
-                cs[tok.charIdx].concentratingSpell = '';
+                const rc = CUR_ROOM();
+                if (typeof MUTATE_HERO_IN_ROOM === 'function') MUTATE_HERO_IN_ROOM(cs[tok.charIdx], rc, ch => { ch.concentratingSpell = ''; });
+                else cs[tok.charIdx].concentratingSpell = '';
                 SC(cs);
             }
         }
@@ -550,7 +555,8 @@
         const beforeChar = beforeCs[PI];
         const prevConc = beforeChar ? beforeChar.concentratingSpell : '';
 
-        _ORIG_CAST_SPELL_TAC(spellName);
+        const castRes = _ORIG_CAST_SPELL_TAC(spellName);
+        if (castRes === false || window._lastCastSucceeded === false) return castRes;
 
         if (sp && /конц/i.test(sp.duration || '')) {
             const cs = GC();
@@ -624,8 +630,15 @@
 
         const hasWarCaster = !!(c.chosenFeats && c.chosenFeats.includes('Боевой заклинатель'));
         const bonus = GET_CHAR_CHECK_BONUS(c, 'Спасбросок: Телосложение');
+        let usedInsp = false;
+        if (window._inspArmed && typeof GET_INSPIRATION_COUNT === 'function' && GET_INSPIRATION_COUNT(c) > 0) {
+            c.inspiration = GET_INSPIRATION_COUNT(c) - 1;
+            window._inspArmed = false;
+            SC(cs); RMC();
+            usedInsp = true;
+        }
         const r1 = Math.floor(Math.random() * 20) + 1;
-        const r2 = hasWarCaster ? (Math.floor(Math.random() * 20) + 1) : r1;
+        const r2 = (hasWarCaster || usedInsp) ? (Math.floor(Math.random() * 20) + 1) : r1;
         const best = Math.max(r1, r2);
         const total = best + bonus;
         const ok = total >= chk.dc;
@@ -633,7 +646,7 @@
         window._tacConcCheck = null;
         RENDER_CONCENTRATION_POPUP();
 
-        const rollStr = hasWarCaster ? `макс(${r1}, ${r2})=${best}` : `${best}`;
+        const rollStr = (hasWarCaster || usedInsp) ? `макс(${r1}, ${r2})=${best}` : `${best}`;
         if (ok) {
             LOG_COMBAT_TO_CHAT(`🔮 Концентрация на «${chk.spell}» УДЕРЖАНА! (${rollStr}${MS(bonus)} = ${total} против Сл ${chk.dc})`);
             showMessage('🔮 Концентрация удержана!', `Бросок Телосложения: <b>${rollStr}${MS(bonus)} = ${total}</b> (нужно ${chk.dc}).<br>Заклинание «<b>${ESC(chk.spell)}</b>» продолжает действовать!`);
@@ -828,6 +841,8 @@
         const cs = GC();
         const c = cs[PI];
         if (!c) return;
+        if (typeof IS_ROOM_PAUSED === 'function' && IS_ROOM_PAUSED()) return; /* basic */
+        if (typeof IS_HERO_INACTIVE_IN_ROOM === 'function' && IS_HERO_INACTIVE_IN_ROOM(PI)) return;
         const st = GET_MAP_STATE();
         const to = ENSURE_TURN_STATE(st);
         const isCunning = (c.className === 'Плут' && (c.level || 1) >= 2) && ['dash', 'disengage', 'hide'].includes(actId);
@@ -876,6 +891,8 @@
         const cs = GC();
         const c = cs[PI];
         if (!c) return;
+        if (typeof IS_ROOM_PAUSED === 'function' && IS_ROOM_PAUSED()) return; /* class */
+        if (typeof IS_HERO_INACTIVE_IN_ROOM === 'function' && IS_HERO_INACTIVE_IN_ROOM(PI)) return;
         const list = GET_CLASS_ABILITIES_LIST(c);
         const ab = list.find(x => x.key === abKey);
         if (!ab) return;
@@ -890,6 +907,19 @@
         if (!c.classResUsed) c.classResUsed = {};
         if (ab.max < 99 && ((c.classResUsed[rKey] || 0) + step) > ab.max) return;
 
+        let smiteSlotLv = 0;
+        if (ab.key === 'smite') {
+            const maxS = (typeof GET_SPELL_SLOTS === 'function') ? GET_SPELL_SLOTS(c) : {};
+            if (!c.usedSpellSlots) c.usedSpellSlots = {1:0,2:0,3:0,4:0,5:0,6:0,7:0,8:0,9:0};
+            for (let sl = 1; sl <= 5; sl++) {
+                if ((maxS[sl] || 0) - (c.usedSpellSlots[sl] || 0) > 0) { smiteSlotLv = sl; break; }
+            }
+            if (!smiteSlotLv) {
+                showMessage('Нет ячеек', 'Для Божественной кары нужна свободная ячейка заклинаний.');
+                return;
+            }
+            c.usedSpellSlots[smiteSlotLv] = (c.usedSpellSlots[smiteSlotLv] || 0) + 1;
+        }
         if (ab.cost === 'action') { to.actionsLeft = 0; to.attacksLeft = 0; }
         if (ab.cost === 'bonus') to.bonusLeft = Math.max(0, to.bonusLeft - 1);
         if (ab.extraAction) {
@@ -904,11 +934,22 @@
             c.hp = Math.min(c.maxHp || 10, (c.hp ?? 10) + heal);
             info = `${ab.icon} <b>${ab.name}</b>: восстановлено <b style="color:#4cd964;">+${heal} ХП</b> (теперь ${c.hp}/${c.maxHp}).`;
         } else if (ab.dmgFormula) {
-            const dmg = Math.max(1, ROLL(ab.dmgFormula));
+            const formulaToUse = smiteSlotLv > 0 ? (Math.min(5, 1 + smiteSlotLv) + 'к8') : ab.dmgFormula;
+            const dmg = Math.max(1, ROLL(formulaToUse));
             const targetTok = st.tokens && st.tokens[window._bg3SelectedTargetIdx];
             if (targetTok && targetTok.hp > 0) {
-                targetTok.hp = Math.max(0, targetTok.hp - dmg);
-                if (targetTok.isPlayer && cs[targetTok.charIdx]) cs[targetTok.charIdx].hp = targetTok.hp;
+                if (targetTok.isPlayer && cs[targetTok.charIdx]) {
+                    const rc = CUR_ROOM();
+                    const fn = (ch) => {
+                        if (typeof APPLY_DAMAGE_WITH_TEMP_HP === 'function') APPLY_DAMAGE_WITH_TEMP_HP(ch, dmg);
+                        else ch.hp = Math.max(0, (ch.hp ?? 10) - dmg);
+                        targetTok.hp = ch.hp;
+                    };
+                    if (typeof MUTATE_HERO_IN_ROOM === 'function') MUTATE_HERO_IN_ROOM(cs[targetTok.charIdx], rc, fn);
+                    else fn(cs[targetTok.charIdx]);
+                } else {
+                    targetTok.hp = Math.max(0, targetTok.hp - dmg);
+                }
                 info = `${ab.icon} <b>${ab.name}</b> по «<b>${ESC(targetTok.name)}</b>»: доп. урон <b style="color:#facc15;">+${dmg}</b> (осталось ${targetTok.hp}/${targetTok.maxHp} ХП).`;
             } else {
                 info = `${ab.icon} <b>${ab.name}</b>: бросок доп. урона <b style="color:#facc15;">+${dmg}</b> (${ab.dmgFormula}).`;
@@ -988,7 +1029,9 @@
         const isGM = sess && sess.role === 'gm';
         const isFullFog = (st.fogMode === 'full' && !isGM);
         const myIdx = (sess && sess.role === 'player') ? (sess.playerIdx || 0) : -1;
-        const showVN = !!(vn && vn.active && (isGM || !(vn.leftPlayers || []).includes(myIdx)));
+        const vnStudio = (window._vnSceneCache && CUR_ROOM()) ? window._vnSceneCache[CUR_ROOM()] : null;
+        const showVN = !!(vn && vn.active && (isGM || !(vn.leftPlayers || []).includes(myIdx)))
+            || !!(vnStudio && vnStudio.active && !window._vnUi?.minimized && (isGM || !(vnStudio.leftPlayers || []).includes(myIdx)));
 
         if (mapArea && sess && !isFullFog && !showVN) {
             let bar = document.getElementById('tactics-map-toolbar');

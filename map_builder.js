@@ -2439,6 +2439,7 @@ function MB_APPLY_TO_GAME_MAP() {
     st.title = newTitle;
     st.grid = false;
     st.fog = false;
+    st.fogMode = 'none';
     st.revealedAreas = [];
     SAVE_MAP_STATE(st);
 

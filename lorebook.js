@@ -257,7 +257,7 @@
         try { localStorage.setItem(LS_LORE_KEY(code), JSON.stringify(clean)); } catch (e) {}
 
         // Храним объектом по id для надёжной синхронизации в Firebase
-        const obj = {};
+        const obj = { _init: true };
         clean.forEach(e => { obj[e.id] = e; });
         if (window.firebase && firebase.apps && firebase.apps.length) {
             firebase.database().ref(`campaign_v2/rooms/${code}/lore_v2`).set(obj).catch(() => {});

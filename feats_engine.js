@@ -31,9 +31,11 @@
                 '_magicInitiateLvl1', '_magicInitiateStat', 'abilities',
                 'pendingChoices', '_completedChoices', '_statBudgetTotal'
             ];
-            keep.forEach(k => {
-                if (c[k] !== undefined) snap[k] = JSON.parse(JSON.stringify(c[k]));
-            });
+            if ((c.level || 1) === 1) {
+                keep.forEach(k => {
+                    if (c[k] !== undefined) snap[k] = JSON.parse(JSON.stringify(c[k]));
+                });
+            }
             ['baseStr', 'baseDex', 'baseCon', 'baseInt', 'baseWis', 'baseCha'].forEach(sk => {
                 if (c[sk] !== undefined && (c.level || 1) === 1) snap[sk] = Math.min(20, c[sk]);
             });
@@ -585,6 +587,13 @@
         if (costMode === 'action' && to.attacksLeft <= 0) return;
         if (costMode === 'bonus' && to.bonusLeft <= 0) return;
         if (costMode === 'reaction' && !HAS_REACTION(st)) return;
+        if (typeof IS_ROOM_PAUSED === 'function' && IS_ROOM_PAUSED()) return;
+        if (typeof IS_HERO_INACTIVE_IN_ROOM === 'function' && IS_HERO_INACTIVE_IN_ROOM(PI)) return;
+        if (costMode !== 'action' && typeof window._CR_CHECK_ATTACK_REACH === 'function' && typeof window._CR_GET_WEAPON_RANGE_FT === 'function') {
+            const rng = opts.overrideDamage ? { max: 10 } : window._CR_GET_WEAPON_RANGE_FT(item);
+            const chk = window._CR_CHECK_ATTACK_REACH(rng.max, opts.label || item.name);
+            if (!chk.ok) { showMessage('Цель вне досягаемости', chk.reason); return; }
+        }
 
         let forceAdv = !!opts.forceAdv;
         if (window._featForceAdvFromInsp && typeof GET_INSPIRATION_COUNT === 'function' && GET_INSPIRATION_COUNT(c) > 0) {
@@ -882,8 +891,19 @@
             };
 
             if (isHit) {
-                targetTok.hp = Math.max(0, prevHp - dmg);
-                if (targetTok.isPlayer && freshCs[targetTok.charIdx]) { freshCs[targetTok.charIdx].hp = targetTok.hp; SC(freshCs); }
+                if (targetTok.isPlayer && freshCs[targetTok.charIdx]) {
+                    const rc = CUR_ROOM();
+                    const fn = (ch) => {
+                        if (typeof APPLY_DAMAGE_WITH_TEMP_HP === 'function') APPLY_DAMAGE_WITH_TEMP_HP(ch, dmg);
+                        else ch.hp = Math.max(0, (ch.hp ?? 10) - dmg);
+                        targetTok.hp = ch.hp;
+                    };
+                    if (typeof MUTATE_HERO_IN_ROOM === 'function') MUTATE_HERO_IN_ROOM(freshCs[targetTok.charIdx], rc, fn);
+                    else fn(freshCs[targetTok.charIdx]);
+                    SC(freshCs);
+                } else {
+                    targetTok.hp = Math.max(0, prevHp - dmg);
+                }
                 SAVE_MAP_STATE(freshSt);
                 const deadNote = targetTok.hp <= 0 ? ' 💀 <b>ЦЕЛЬ ПОВЕРЖЕНА!</b>' : ` (Осталось ${targetTok.hp}/${targetTok.maxHp} ХП)`;
                 const hitInfo = isAutoOrSave ? `Сл: <b>${meta.spellDC}</b>` : `Атака: <b>${spellAtkTotal}</b>${rollObj.note ? ` (${rollObj.note})` : ''} vs КБ ${targetAC}${isCrit ? ' 💥 <b>КРИТ!</b>' : ''}`;
@@ -906,6 +926,16 @@
     };
 
     // Обёртки для удвоения дальности заклинаний и передачи Вдохновения в Эльфийскую точность
+    const _ORIG_UNARM_OUTER = window.BG3_PLAYER_UNARMED;
+    if (typeof _ORIG_UNARM_OUTER === 'function') {
+        window.BG3_PLAYER_UNARMED = function() {
+            const hadInsp = !!window._inspArmed;
+            if (hadInsp) { window._featForceAdvFromInsp = true; window._inspArmed = false; }
+            try { return _ORIG_UNARM_OUTER(); }
+            finally { if (window._featForceAdvFromInsp) { window._featForceAdvFromInsp = false; if (hadInsp) window._inspArmed = true; } }
+        };
+    }
+
     const _ORIG_WEP_OUTER = window.BG3_PLAYER_USE_WEAPON;
     if (typeof _ORIG_WEP_OUTER === 'function') {
         window.BG3_PLAYER_USE_WEAPON = function(invIdx) {
@@ -1345,6 +1375,7 @@
         };
     }
 
+    window._ENHANCE_ROLL_DRAWER_NATIVE = ENHANCE_ROLL_DRAWER_NATIVE;
     function ENHANCE_ROLL_DRAWER_NATIVE() {
         const drawer = document.getElementById('pt-roll-drawer');
         if (!drawer || drawer.style.display === 'none') return;
@@ -1776,34 +1807,19 @@
     const _ORIG_CSP_FREE = window.CSP;
     if (typeof _ORIG_CSP_FREE === 'function') {
         window.CSP = function(sn) {
-            const cs = GC(), c = cs[PI];
-            if (!c) return;
-            const wasInCombat = !!c.inCombat;
-            if (!wasInCombat) { c.inCombat = true; SC(cs); }
+            window._allowOutOfCombatCast = true;
             try { return _ORIG_CSP_FREE(sn); }
-            finally {
-                if (!wasInCombat) {
-                    const fCs = GC();
-                    if (fCs[PI]) { fCs[PI].inCombat = false; SC(fCs); }
-                }
-            }
+            finally { window._allowOutOfCombatCast = false; }
         };
     }
 
     const _ORIG_CAST_FREE = window.CAST_SPELL;
     if (typeof _ORIG_CAST_FREE === 'function') {
         window.CAST_SPELL = function(spellName) {
-            const cs = GC(), c = cs[PI];
-            if (!c || window._castingFromBg3Hud) return _ORIG_CAST_FREE(spellName);
-            const wasInCombat = !!c.inCombat;
-            if (!wasInCombat) { c.inCombat = true; SC(cs); }
+            if (window._castingFromBg3Hud) return _ORIG_CAST_FREE(spellName);
+            window._allowOutOfCombatCast = true;
             try { return _ORIG_CAST_FREE(spellName); }
-            finally {
-                if (!wasInCombat) {
-                    const fCs = GC();
-                    if (fCs[PI]) { fCs[PI].inCombat = false; SC(fCs); }
-                }
-            }
+            finally { window._allowOutOfCombatCast = false; }
         };
     }
 

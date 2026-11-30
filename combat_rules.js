@@ -727,6 +727,8 @@
         }
         return { ok: true, distFt };
     }
+    window._CR_CHECK_ATTACK_REACH = CHECK_ATTACK_REACH;
+    window._CR_GET_WEAPON_RANGE_FT = GET_WEAPON_RANGE_FT;
 
     const _ORIG_USE_WEP = window.BG3_PLAYER_USE_WEAPON;
     if (typeof _ORIG_USE_WEP === 'function') {
@@ -742,11 +744,11 @@
                     return;
                 }
             }
+            const beforeAtk = window.ENSURE_TURN_STATE(GET_MAP_STATE()).attacksLeft;
             const res = _ORIG_USE_WEP(invIdx);
             const st = GET_MAP_STATE();
             const to = window.ENSURE_TURN_STATE(st);
-            to.hasActed = true;
-            SAVE_MAP_STATE(st);
+            if (to.attacksLeft < beforeAtk) { to.hasActed = true; SAVE_MAP_STATE(st); }
             return res;
         };
     }
@@ -760,11 +762,11 @@
                 showMessage('📏 Цель вне досягаемости', chk.reason);
                 return;
             }
+            const beforeAtkU = window.ENSURE_TURN_STATE(GET_MAP_STATE()).attacksLeft;
             const res = _ORIG_UNARMED();
             const st = GET_MAP_STATE();
             const to = window.ENSURE_TURN_STATE(st);
-            to.hasActed = true;
-            SAVE_MAP_STATE(st);
+            if (to.attacksLeft < beforeAtkU) { to.hasActed = true; SAVE_MAP_STATE(st); }
             return res;
         };
     }
@@ -785,8 +787,7 @@
             const res = _ORIG_CAST_BG3(spellName);
             const st = GET_MAP_STATE();
             const to = window.ENSURE_TURN_STATE(st);
-            to.hasActed = true;
-            SAVE_MAP_STATE(st);
+            if (window._lastCastSucceeded) { to.hasActed = true; SAVE_MAP_STATE(st); }
             return res;
         };
     }
@@ -1216,7 +1217,7 @@
         }, true);
 
         window.addEventListener('contextmenu', (e) => {
-            if (dragInfo && window._draggingMapObj) {
+            if ((dragInfo && window._draggingMapObj) || (window._gmWallBrushMode && e.target && e.target.closest && e.target.closest('#map-area'))) {
                 e.preventDefault();
                 e.stopPropagation();
             }

@@ -843,6 +843,7 @@
         if (listEl) listEl.innerHTML = BUILD_DM_PEERS_LIST_HTML();
     };
 
+    window.RENDER_USER_DM_MODAL = RENDER_USER_DM_MODAL;
     function RENDER_USER_DM_MODAL() {
         const cont = document.getElementById('hub-user-dm-content');
         if (!cont) return;
@@ -1114,6 +1115,9 @@
     function RENDER_FEED_ITEMS_ONLY() {
         const box = document.getElementById('hub-feed-stream');
         if (!box) return;
+        const savedCmtDrafts = {};
+        const focusedCmtId = (document.activeElement && document.activeElement.id && document.activeElement.id.startsWith('hub-fp-cmt-')) ? document.activeElement.id : '';
+        box.querySelectorAll('input[id^="hub-fp-cmt-"]').forEach(el => { if (el.value) savedCmtDrafts[el.id] = el.value; });
         const filter = window._hubFeedFilter || 'all', myKey = CUR_LOGIN_KEY();
         const isAdm = (typeof window.IS_ADMIN === 'function') && window.IS_ADMIN();
 
@@ -1121,7 +1125,7 @@
         if (filter === 'all' || filter === 'posts') (window._hubFeedPosts || []).forEach(p => items.push({ kind: 'post', ts: p.ts || 0, data: p }));
         if (filter === 'all' || filter === 'templates') {
             const tpls = (typeof GET_SHARED_TEMPLATES === 'function') ? GET_SHARED_TEMPLATES() : [];
-            tpls.slice(-6).forEach((t, idx) => items.push({ kind: 'template', ts: Number(t.createdAtTs || t.ts || (idx + 1)), data: t }));
+            tpls.slice(-6).forEach((t, idx) => { const mTs = String(t.templateId || '').match(/^tpl_(\d+)/); items.push({ kind: 'template', ts: Number(t.createdAtTs || t.ts || (mTs ? mTs[1] : (idx + 1))), data: t }); });
         }
         if (filter === 'all' || filter === 'updates') {
             const upds = (typeof window.GET_SITE_UPDATES === 'function') ? window.GET_SITE_UPDATES().slice(0, 3) : [];
@@ -1152,7 +1156,7 @@
 
                 const imgsHTML = imgs.length ? `
                     <div class="hub-post-imgs-grid">
-                        ${imgs.map(src => `<img src="${src}" class="hub-post-img-item" onclick="HUB_OPEN_IMG_LIGHTBOX('${ESC_JS(src)}')" alt="Вложение">`).join('')}
+                        ${imgs.map(src => `<img src="${src}" class="hub-post-img-item" onclick="HUB_OPEN_IMG_LIGHTBOX(this.src)" alt="Вложение">`).join('')}
                     </div>` : '';
 
                 const cmtsHTML = cmtOpen ? `
@@ -1231,6 +1235,8 @@
                     <div style="font-size:0.86rem; color:var(--ui-muted,#aaa); white-space:pre-wrap; max-height:74px; overflow:hidden;">${ESC(u.body)}</div>
                 </div>`;
         }).join('');
+        Object.entries(savedCmtDrafts).forEach(([cid, val]) => { const el = document.getElementById(cid); if (el) el.value = val; });
+        if (focusedCmtId) { const fel = document.getElementById(focusedCmtId); if (fel) { fel.focus(); fel.setSelectionRange(fel.value.length, fel.value.length); } }
     }
 
     // --- 5. ОБЩИЙ ЧАТ ТАВЕРНЫ (ПРАВАЯ КОЛОНКА) ---

@@ -406,6 +406,7 @@
         RENDER_GM_SECRET_QUESTS_MODAL();
     };
 
+    window.RENDER_GM_SECRET_QUESTS_MODAL = RENDER_GM_SECRET_QUESTS_MODAL;
     function RENDER_GM_SECRET_QUESTS_MODAL() {
         const cont = document.getElementById('gm-tool-modal-content');
         if (!cont) return;

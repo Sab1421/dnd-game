@@ -7,6 +7,21 @@ window._gmLastDiceResult = 'Нажмите на кубик для броска';
 window._gmPinPlacementMode = false;
 window._draggingMapObj = null;
 
+window.APPLY_DAMAGE_WITH_TEMP_HP = function(ch, rawDmg) {
+    if (!ch) return 0;
+    let dmg = Math.max(0, parseInt(rawDmg, 10) || 0);
+    const thp = Math.max(0, parseInt(ch.tempHP, 10) || 0);
+    if (thp > 0) {
+        const absorbed = Math.min(thp, dmg);
+        ch.tempHP = thp - absorbed;
+        dmg -= absorbed;
+    }
+    if (dmg > 0) {
+        ch.hp = Math.max(0, (ch.hp ?? 10) - dmg);
+    }
+    return dmg;
+};
+
 // --- 1. ХРАНИЛИЩА ДАННЫХ КАМПАНИИ ---
 function GET_ROOMS() {
     const d = localStorage.getItem('dnd_rooms');
@@ -988,8 +1003,7 @@ if (!window._mapKeyboardBound) {
     window.addEventListener('mouseup', function() {
         if (window._isErasingFog) {
             window._isErasingFog = false;
-            const st = GET_MAP_STATE();
-            SAVE_MAP_STATE(st);
+            if (window._fogStrokeState) { SAVE_MAP_STATE(window._fogStrokeState); window._fogStrokeState = null; } /* win */
         }
     });
     // Клик вне карты автоматически отцепляет карту, если она была захвачена двойным кликом
@@ -1095,7 +1109,8 @@ function RENDER_MAP_AREA() {
         const rect = vp.getBoundingClientRect();
         const xPct = Math.round(((e.clientX - rect.left) / rect.width) * 1000) / 10;
         const yPct = Math.round(((e.clientY - rect.top) / rect.height) * 1000) / 10;
-        const curSt = GET_MAP_STATE();
+        if (!window._fogStrokeState) window._fogStrokeState = GET_MAP_STATE();
+        const curSt = window._fogStrokeState;
         if (!curSt.revealedAreas) curSt.revealedAreas = [];
 
         const brushR = window._gmFogBrushRadius || 9;
@@ -1116,7 +1131,7 @@ function RENDER_MAP_AREA() {
 
         if (!window._eraseThrottle) {
             window._eraseThrottle = setTimeout(() => {
-                SAVE_MAP_STATE(curSt);
+                if (window._fogStrokeState) SAVE_MAP_STATE(window._fogStrokeState);
                 window._eraseThrottle = null;
             }, 180);
         }
@@ -1181,13 +1196,13 @@ function RENDER_MAP_AREA() {
     mapArea.onmouseup = function() {
         if (window._isErasingFog) {
             window._isErasingFog = false;
-            const curSt = GET_MAP_STATE();
-            SAVE_MAP_STATE(curSt);
+            if (window._fogStrokeState) { SAVE_MAP_STATE(window._fogStrokeState); window._fogStrokeState = null; } /* map */
         }
         if (!window._draggingMapObj) return;
         const drag = window._draggingMapObj;
         window._draggingMapObj = null;
         if (!drag.moved) return;
+        window._justFinishedDragTs = Date.now();
         const curSt = GET_MAP_STATE();
         if (drag.type === 'token' && curSt.tokens[drag.index]) {
             curSt.tokens[drag.index].x = drag.lastX;
@@ -1302,7 +1317,8 @@ function RENDER_MAP_AREA() {
         st.tokens.forEach((tok, tIdx) => {
             let hp = tok.hp ?? 10, maxHp = tok.maxHp || 10, avatar = tok.avatar || '', name = tok.name;
             if (tok.isPlayer && cs[tok.charIdx]) {
-                const ch = cs[tok.charIdx];
+                const rcNow = (typeof GET_ACTIVE_ROOM_CODE === 'function') ? GET_ACTIVE_ROOM_CODE() : null;
+                const ch = (typeof GET_CHAR_FOR_ROOM === 'function') ? GET_CHAR_FOR_ROOM(cs[tok.charIdx], rcNow) : cs[tok.charIdx];
                 hp = ch.hp ?? 10;
                 maxHp = ch.maxHp || 10;
                 avatar = ch.avatar || '';
@@ -1966,6 +1982,7 @@ function GM_SEND_REWARD() {
 // 6. ФИШКИ НА КАРТЕ, БЕСТИАРИЙ И АТАКИ МОНСТРОВ
 // ================================================================
 function CLICK_MAP_TOKEN(tIdx) {
+    if (window._justFinishedDragTs && Date.now() - window._justFinishedDragTs < 250) return; /* tok */
     const st = GET_MAP_STATE();
     const tok = st.tokens && st.tokens[tIdx];
     if (!tok) return;
@@ -2103,6 +2120,7 @@ function GM_START_INITIATIVE() {
     const freshSt = GET_MAP_STATE();
     freshSt.tokens.sort((a, b) => (b.init || 10) - (a.init || 10));
     freshSt.turnOrder = { active: true, round: 1, currentIdx: 0 };
+    if (typeof RESET_ACTIONS_FOR_CURRENT_FIGHTER === 'function') RESET_ACTIONS_FOR_CURRENT_FIGHTER(freshSt);
     SAVE_MAP_STATE(freshSt);
     RENDER_MAP_AREA();
     const first = freshSt.tokens[0];
@@ -2388,6 +2406,7 @@ function GM_IMPORT_CAMPAIGN() {
 // 7. ИНТЕРАКТИВНЫЕ ЗНАЧКИ НА КАРТЕ, КАРТА И ВИЗУАЛЬНАЯ НОВЕЛЛА
 // ================================================================
 function INTERACT_WITH_MAP_PIN(pinIdx) {
+    if (window._justFinishedDragTs && Date.now() - window._justFinishedDragTs < 250) return; /* pin */
     const st = GET_MAP_STATE();
     const pin = st.pins && st.pins[pinIdx];
     if (!pin) return;
@@ -3671,7 +3690,7 @@ function GM_UPLOAD_MAP_FILE() {
         const r = new FileReader();
         r.onload = function(ev) {
             const st = GET_MAP_STATE();
-            st.img = ev.target.result;
+            st.img = ev.target.result; st.collisionMask = ''; st.mapCols = 0; st.mapRows = 0;
             SAVE_MAP_STATE(st);
             RENDER_MAP_AREA();
             OPEN_GM_MAP_MODAL();
@@ -3684,7 +3703,8 @@ function GM_UPLOAD_MAP_FILE() {
 function GM_CLEAR_MAP_IMG() {
     const st = GET_MAP_STATE();
     localStorage.removeItem('dnd_map_bg_img');
-    st.img = '';
+    st.img = ''; st.collisionMask = ''; st.mapCols = 0; st.mapRows = 0;
+    if (typeof window._CLEAR_ROOM_MAP_MEDIA === 'function') window._CLEAR_ROOM_MAP_MEDIA();
     SAVE_MAP_STATE(st);
     RENDER_MAP_AREA();
     OPEN_GM_MAP_MODAL();
@@ -3702,7 +3722,7 @@ function GM_SAVE_MAP() {
     st.title = document.getElementById('gm-map-title')?.value.trim() || 'Неизвестная область';
     st.desc = document.getElementById('gm-map-desc')?.value.trim() || '';
     const urlVal = document.getElementById('gm-map-url')?.value.trim();
-    if (urlVal) st.img = urlVal;
+    if (urlVal && urlVal !== st.img) { st.img = urlVal; st.collisionMask = ''; st.mapCols = 0; st.mapRows = 0; }
     st.weather = document.getElementById('gm-map-weather')?.value || 'none';
     st.grid = !!document.getElementById('gm-map-grid')?.checked;
     st.gridSize = Math.max(20, Math.min(120, parseInt(document.getElementById('gm-map-grid-size')?.value) || 48));
@@ -3730,7 +3750,7 @@ function GM_SET_PRESET_SCENE(sceneIdxOrTitle, desc, imgUrl) {
         if (imgUrl) st.img = imgUrl;
     }
     st.fog = false;
-    st.fogMode = 'none';
+    st.fogMode = 'none'; st.collisionMask = ''; st.mapCols = 0; st.mapRows = 0; st.revealedAreas = [];
     SAVE_MAP_STATE(st);
     RENDER_MAP_AREA();
     CM('gm-tool-modal');
@@ -4087,6 +4107,13 @@ function RENDER_LOBBY_HTML() {
     let pendingRoomCode = null;
     let roomSwitchToken = 0;
 
+    window._CLEAR_ROOM_MAP_MEDIA = function() {
+        const rc = window.GET_ACTIVE_ROOM_CODE();
+        if (!rc) return;
+        if (roomMediaCache[rc]) delete roomMediaCache[rc]['map_img'];
+        if (dbRootRef) dbRootRef.child('rooms').child(rc).child('media').child('map_img').remove().catch(() => {});
+    };
+
     const origSetItem = localStorage.setItem.bind(localStorage);
     const origGetItem = localStorage.getItem.bind(localStorage);
     const origRemoveItem = localStorage.removeItem.bind(localStorage);
@@ -4131,12 +4158,13 @@ function RENDER_LOBBY_HTML() {
                 const cs = JSON.parse(rawVal);
                 cs.forEach((c, idx) => {
                     if (c && c.avatar && c.avatar.startsWith('data:')) {
-                        const mKey = 'char_av_' + (c.id || idx);
+                        const safeCid = String(c.id || idx).replace(/[.#$\[\]\/]/g, '_');
+                        const mKey = 'char_av_' + safeCid;
                         if (globalMediaCache[mKey] !== c.avatar) {
                             globalMediaCache[mKey] = c.avatar;
                             if (dbGlobalMediaRef) dbGlobalMediaRef.child(mKey).set(c.avatar);
                         }
-                        c.avatar = '__CACHED_AV_' + (c.id || idx) + '__';
+                        c.avatar = '__CACHED_AV_' + safeCid + '__';
                     }
                 });
                 return JSON.stringify(cs);
@@ -4381,6 +4409,11 @@ function RENDER_LOBBY_HTML() {
         // 2. Первичная загрузка всех данных этой комнаты
         rStateRef.once('value', async (snap) => {
             if (myToken !== roomSwitchToken) return;
+            try {
+                const mSnap = await rMediaRef.once('value');
+                if (myToken !== roomSwitchToken) return;
+                roomMediaCache[nextCode] = mSnap.val() || {};
+            } catch (e) {}
             let remoteState = snap.val();
 
             // Однократная авто-миграция старых данных в комнату #1001, чтобы ничего не пропало
@@ -4565,7 +4598,11 @@ function RENDER_LOBBY_HTML() {
         });
 
         // Первичная загрузка глобальных ключей (аккаунты, комнаты, герои, шаблоны)
-        dbGlobalStateRef.once('value', (snap) => {
+        dbGlobalStateRef.once('value', async (snap) => {
+            try {
+                const gmSnap = await dbGlobalMediaRef.once('value');
+                if (gmSnap && gmSnap.val()) globalMediaCache = gmSnap.val();
+            } catch (e) {}
             const allRemote = snap.val();
             if (!allRemote) {
                 initialGlobalLoaded = true;
@@ -4643,7 +4680,11 @@ function RENDER_LOBBY_HTML() {
                     const isTyping = (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT');
 
                     if (!sess) {
-                        RENDER_LOBBY_HTML();
+                        const onHubHome = (window._hubMainTab === 'home');
+                        const editingProf = !!window._hubEditingProfile;
+                        if (!isTyping && !editingProf && !(onHubHome && key === 'dnd_characters')) {
+                            RENDER_LOBBY_HTML();
+                        }
                     } else if (key === 'dnd_characters') {
                         RMC();
                         RPL();
