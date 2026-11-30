@@ -124,18 +124,18 @@
             }
             .vnl-pose-thumb-btn img {
                 width: 100%; height: 100%;
-                object-fit: cover;
-                object-position: top center;
+                object-fit: contain;
+                object-position: center center;
                 border-radius: 4px;
                 display: block;
                 pointer-events: none;
             }
 
-            /* Мягкое растворение обрезанных краёв у PNG/WebP-спрайтов */
+            /* Без обрезки и затирания боковых краёв у PNG/WebP-спрайтов */
             .vn-actor-img.vnl-feathered-sprite {
-                border-radius: 0 !important;
-                -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
-                mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+                border-radius: 8px !important;
+                -webkit-mask-image: none !important;
+                mask-image: none !important;
             }
 
             /* Аккуратная RPG-рамка для непрозрачных JPG-портретов */

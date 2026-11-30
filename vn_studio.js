@@ -117,21 +117,24 @@
             .vn-glass-btn.is-danger { background: rgba(118, 44, 44, 0.92) !important; border-color: #b85c5c !important; color: #fff !important; }
 
             .vn-actors {
-                flex: 1; min-height: 160px;
+                flex: 1; min-height: 0; width: 100%; box-sizing: border-box;
                 display: flex; align-items: flex-end; justify-content: center;
-                gap: 28px; padding: 44px 24px 0 24px;
+                gap: 20px; padding: 40px 16px 0 16px;
                 pointer-events: none;
             }
-            .vn-actors.two { justify-content: space-between; padding: 44px 10% 0 10%; }
+            .vn-actors.two { justify-content: space-evenly; padding: 40px 14px 0 14px; gap: 12px; }
             .vn-actor {
                 display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-                position: relative; max-width: 44%; pointer-events: auto;
+                position: relative; max-width: 92%; max-height: 100%; height: 100%; min-width: 0;
+                pointer-events: auto;
                 transition: transform 0.22s ease, filter 0.22s ease, opacity 0.22s ease;
             }
+            .vn-actors.two .vn-actor { flex: 0 1 47%; max-width: 47%; }
             .vn-actor.speaking { transform: translateY(-2px) scale(1.03); opacity: 1; filter: brightness(1.04); z-index: 2; }
             .vn-actor.listening { transform: translateY(8px) scale(0.93); opacity: 0.82; filter: brightness(0.55) saturate(0.75); z-index: 1; }
             .vn-actor-img {
-                max-height: 255px; max-width: 260px; object-fit: contain;
+                max-height: min(255px, 100%); max-width: 100%; width: auto; height: auto;
+                object-fit: contain;
                 filter: drop-shadow(0 10px 24px rgba(0,0,0,0.9));
                 border-radius: 8px; user-select: none;
             }
@@ -250,8 +253,8 @@
                 .vns-layout { grid-template-columns: 1fr !important; height: auto; }
                 .vns-sidebar { max-height: 220px; }
                 .vns-emo-grid { grid-template-columns: repeat(2, 1fr); }
-                .vn-actor-img { max-height: 170px; max-width: 155px; }
-                .vn-actors.two { padding: 40px 10px 0 10px; }
+                .vn-actor-img { max-height: min(170px, 100%); max-width: 100%; }
+                .vn-actors.two { padding: 36px 8px 0 8px; gap: 8px; }
             }
         `;
     }
