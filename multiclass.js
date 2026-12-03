@@ -1093,6 +1093,9 @@
         const cs = GC(), c = cs[PI];
         if (!c) return;
 
+        const canEditLv = (typeof window.CAN_EDIT_GAME_VALUES === 'function') ? window.CAN_EDIT_GAME_VALUES() : IS_GM();
+if (!canEditLv) { showMessage('🔒 Защита уровня', 'Повышать уровень и брать мультикласс можно через накопленный опыт (XP) или с помощью Мастера.'); return; }
+
         const chk = window.CHECK_MC_ELIGIBILITY(c, clsName);
         if (!chk.ok) { showMessage('🔒 Требования не выполнены', chk.reason); return; }
 
@@ -1121,6 +1124,10 @@
     window.MC_SHEET_STEP_CLASS_LV = function(clsIdx, delta) {
         const cs = GC(), c = cs[PI];
         if (!c) return;
+
+        const canEditLv = (typeof window.CAN_EDIT_GAME_VALUES === 'function') ? window.CAN_EDIT_GAME_VALUES() : IS_GM();
+        if (!canEditLv) { showMessage('🔒 Защита уровня', 'Повышать уровень и брать мультикласс можно через накопленный опыт (XP) или с помощью Мастера.'); return; }
+        
         const classes = SYNC_CHAR_CLASSES(c);
         const cl = classes[clsIdx];
         if (!cl) return;
@@ -1201,23 +1208,26 @@
                     return `<option value="${ESC(cn)}" ${!chk.ok ? 'disabled' : ''}>${ESC(cn)} (1к${CLASS_HD_SIDES(cn)})${!chk.ok ? ' — ' + ESC(chk.reason) : ''}</option>`;
                 }).join('');
 
+            const canEditLv = (typeof window.CAN_EDIT_GAME_VALUES === 'function') ? window.CAN_EDIT_GAME_VALUES() : IS_GM();
+
             const rowsHTML = classes.map((cl, idx) => `
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:4px 8px; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:6px; margin-bottom:4px; font-size:0.86rem;">
                     <span><b>${ESC(cl.name)}</b> <small style="color:var(--ui-accent,#d2b278);">ур. ${cl.level}</small>${cl.subclass ? ` <small style="color:var(--ui-muted,#aaa);">(${ESC(cl.subclass)})</small>` : ''}</span>
-                    <div style="display:inline-flex; gap:4px; align-items:center;">
-                        <button class="btn-small" style="padding:1px 7px;" ${(idx === 0 && cl.level <= 1) ? 'disabled' : ''} title="Убрать 1 уровень этого класса" onclick="MC_SHEET_STEP_CLASS_LV(${idx}, -1)">−</button>
-                        <button class="btn-small btn-save" style="padding:1px 7px;" ${(c.level || 1) >= 20 ? 'disabled' : ''} title="Добавить 1 уровень этого класса" onclick="MC_SHEET_STEP_CLASS_LV(${idx}, 1)">+</button>
-                    </div>
-                </div>`).join('');
+                    ${canEditLv ? `<div style="display:inline-flex; gap:4px; align-items:center;">
+                    <button class="btn-small" style="padding:1px 7px;" ${(idx === 0 && cl.level <= 1) ? 'disabled' : ''} title="Убрать 1 уровень этого класса" onclick="MC_SHEET_STEP_CLASS_LV(${idx}, -1)">−</button>
+                   <button class="btn-small btn-save" style="padding:1px 7px;" ${(c.level || 1) >= 20 ? 'disabled' : ''} title="Добавить 1 уровень этого класса" onclick="MC_SHEET_STEP_CLASS_LV(${idx}, 1)">+</button>
+               </div>` : ''}
+            </div>`).join('');
 
-            const addRowHTML = (mcMode !== 'off' && (c.level || 1) < 20 && otherOpts) ? `
-                <div style="display:flex; gap:5px; margin-top:5px;">
-                    <select id="mc-sheet-add-select" style="flex:1; padding:4px 7px; font-size:0.8rem; text-align:left;">
-                        <option value="">🎭 + Добавить мультикласс...</option>
-                        ${otherOpts}
-                    </select>
-                    <button class="btn-small btn-save" style="padding:4px 9px; font-size:0.8rem;" onclick="MC_SHEET_ADD_CLASS_MANUAL()">+ Взять</button>
-                </div>` : '';
+const addRowHTML = (canEditLv && mcMode !== 'off' && (c.level || 1) < 20 && otherOpts) ? `
+    <div style="display:flex; gap:5px; margin-top:5px;">
+        <select id="mc-sheet-add-select" style="flex:1; padding:4px 7px; font-size:0.8rem; text-align:left;">
+            <option value="">🎭 + Добавить мультикласс...</option>
+            ${otherOpts}
+        </select>
+        <button class="btn-small btn-save" style="padding:4px 9px; font-size:0.8rem;" onclick="MC_SHEET_ADD_CLASS_MANUAL()">+ Взять</button>
+    </div>` : '';    
+
 
             clsValTd.innerHTML = `<div style="text-align:left;">${rowsHTML}${addRowHTML}</div>`;
 

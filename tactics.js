@@ -772,12 +772,17 @@
     // 6. КЛАССОВЫЕ РЕСУРСЫ И БАЗОВЫЕ ДЕЙСТВИЯ В БОЕВОМ HUD
     // ================================================================
     function GET_CLASS_ABILITIES_LIST(c) {
-        if (!c || !c.className) return [];
-        const lv = c.level || 1;
-        const cls = c.className;
-        const chaM = Math.max(1, GM(c.cha || 10));
-        const used = c.classResUsed || {};
-        const out = [];
+    if (!c || !c.className) return [];
+    const classes = (typeof window.GET_CHAR_CLASSES === 'function')
+        ? window.GET_CHAR_CLASSES(c)
+        : [{ name: c.className, level: c.level || 1 }];
+    const chaM = Math.max(1, GM(c.cha || 10));
+    const used = c.classResUsed || {};
+    const out = [];
+
+    classes.forEach(cl => {
+        const cls = cl.name;
+        const lv = Math.max(1, parseInt(cl.level, 10) || 1);
 
         if (cls === 'Варвар') {
             const max = lv >= 20 ? 99 : (lv >= 17 ? 6 : (lv >= 12 ? 5 : (lv >= 6 ? 4 : (lv >= 3 ? 3 : 2))));
@@ -822,8 +827,10 @@
         if (cls === 'Следопыт') {
             out.push({ key: 'hunter_mark', icon: '🏹', name: 'Урон метки (+1к6)', max: 99, used: 0, cost: 'free', rest: 'none', desc: 'Доп. 1к6 урона по отмеченной цели', dmgFormula: '1к6' });
         }
-        return out;
-    }
+    });
+
+    return out;
+}
 
     function ADD_COND_TO_MY_TOKEN(condId) {
         const st = GET_MAP_STATE();
@@ -845,7 +852,7 @@
         if (typeof IS_HERO_INACTIVE_IN_ROOM === 'function' && IS_HERO_INACTIVE_IN_ROOM(PI)) return;
         const st = GET_MAP_STATE();
         const to = ENSURE_TURN_STATE(st);
-        const isCunning = (c.className === 'Плут' && (c.level || 1) >= 2) && ['dash', 'disengage', 'hide'].includes(actId);
+        const isCunning = (typeof window.GET_CLASS_LEVEL === 'function' ? window.GET_CLASS_LEVEL(c, 'Плут') : (c.className === 'Плут' ? (c.level || 1) : 0)) >= 2 && ['dash', 'disengage', 'hide'].includes(actId);
 
         if (isCunning && to.bonusLeft > 0) {
             to.bonusLeft = Math.max(0, to.bonusLeft - 1);
@@ -1108,7 +1115,7 @@
             const isMyTurn = !tokens.length || (activeTok && activeTok.isPlayer && activeTok.charIdx === PI);
 
             if (cat === 'actions') {
-                const isCunning = (c.className === 'Плут' && (c.level || 1) >= 2);
+                const isCunning = (typeof window.GET_CLASS_LEVEL === 'function' ? window.GET_CLASS_LEVEL(c, 'Плут') : (c.className === 'Плут' ? (c.level || 1) : 0)) >= 2;
                 const acts = [
                     { id: 'dash',      icon: '🏃', name: 'Рывок',     sub: isCunning ? '🔶 Бонус / 🟢 Действ.' : '🟢 Действие', cunning: true },
                     { id: 'dodge',     icon: '🛡️', name: 'Уклонение', sub: '🟢 Действие (помеха врагам)', cunning: false },
