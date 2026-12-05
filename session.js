@@ -987,6 +987,7 @@
                 return _ORIG_DEATH_SAVE();
             }
             if (!c.deathSaves) c.deathSaves = { ok: 0, fail: 0, stable: false };
+            if (c.deathSaves.stable || c.deathSaves.fail >= 3) return;
             const r1 = Math.floor(Math.random() * 20) + 1;
             const r2 = Math.floor(Math.random() * 20) + 1;
             const d20 = Math.max(r1, r2);

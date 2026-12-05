@@ -389,6 +389,8 @@
     window.SD_SET_HERO_FIELD = function(fieldId, val) {
         const cs = GC(), c = cs[PI];
         if (!c) return;
+        const field = GET_SHEET_DESIGN().customFields.find(f => f.id === fieldId);
+        if (!field || (!IS_GM() && field.playerEditable === false)) return;
         if (!c.customSheetFields || typeof c.customSheetFields !== 'object') c.customSheetFields = {};
         c.customSheetFields[fieldId] = val;
         SC(cs);
@@ -401,7 +403,7 @@
         const cfg = GET_SHEET_DESIGN();
         const f = cfg.customFields.find(x => x.id === fieldId);
         if (!f) return;
-        if (!IS_GM() && !f.playerEditable) return;
+        if (!IS_GM() && f.playerEditable === false) return;
         if (!c.customSheetFields || typeof c.customSheetFields !== 'object') c.customSheetFields = {};
         const cur = Number(GET_HERO_CF_VAL(c, f)) || 0;
         const max = Math.max(1, Number(maxVal || f.maxVal) || 100);

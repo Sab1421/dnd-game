@@ -963,7 +963,13 @@
             }
         }
 
-        if (ab.cond) ADD_COND_TO_MY_TOKEN(ab.cond);
+        if (ab.cond) {
+            const myToken = (st.tokens || []).find(t => t.isPlayer && t.charIdx === PI);
+            if (myToken) {
+                if (!Array.isArray(myToken.conditions)) myToken.conditions = [];
+                if (!myToken.conditions.includes(ab.cond)) myToken.conditions.push(ab.cond);
+            }
+        }
 
         SC(cs);
         SAVE_MAP_STATE(st);
@@ -994,10 +1000,13 @@
     const _ORIG_LONG_REST_TAC = window.EXECUTE_LONG_REST_FOR_PARTY;
     if (typeof _ORIG_LONG_REST_TAC === 'function') {
         window.EXECUTE_LONG_REST_FOR_PARTY = function() {
-            _ORIG_LONG_REST_TAC();
             const rc = CUR_ROOM();
+            const before = GC();
+            const party = (typeof GET_ROOM_PARTY_INDICES === 'function') ? GET_ROOM_PARTY_INDICES(rc) : before.map((_, i) => i);
+            if (party.some(i => (typeof GET_CHAR_FOR_ROOM === 'function' ? GET_CHAR_FOR_ROOM(before[i], rc) : before[i])?.inCombat)) return;
+            _ORIG_LONG_REST_TAC();
             const cs = GC();
-            const idxs = (typeof GET_ROOM_PARTY_INDICES === 'function') ? GET_ROOM_PARTY_INDICES(rc) : cs.map((_, i) => i);
+            const idxs = party;
             idxs.forEach(i => {
                 if (!cs[i]) return;
                 const clearFn = (ch) => {
