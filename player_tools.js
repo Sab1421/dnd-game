@@ -687,14 +687,16 @@
         const cs = GC();
         const me = cs[PI];
         const target = cs[targetIdx];
-        if (!me || !target || isNaN(itemIdx) || itemIdx < 0 || !me.inventory || !me.inventory[itemIdx]) return;
+        if (!me || !target || targetIdx === PI || !Number.isInteger(itemIdx) || itemIdx < 0 || !Array.isArray(me.inventory) || !me.inventory[itemIdx]) return;
+        if (typeof GET_ROOM_PARTY_INDICES === 'function' && !GET_ROOM_PARTY_INDICES(rc).includes(targetIdx)) return;
 
         const srcItem = me.inventory[itemIdx];
         if (srcItem.equipped) {
             showMessage('⚠️ Предмет надет', 'Сначала снимите экипировку, чтобы передать её союзнику.');
             return;
         }
-        const haveQty = parseInt(srcItem.qty, 10) || 1;
+        const haveQty = Math.max(0, parseInt(srcItem.qty ?? 1, 10) || 0);
+        if (!haveQty) return;
         const sendQty = Math.min(haveQty, reqQty);
         const cloned = JSON.parse(JSON.stringify(srcItem));
         cloned.equipped = false;
@@ -706,8 +708,12 @@
 
         const norm = (s) => (s || '').toLowerCase().replace(/ё/g, 'е').trim();
         const giveFn = (ch) => {
-            if (!ch.inventory) ch.inventory = [];
-            const ex = ch.inventory.find(it => !it.equipped && norm(it.name) === norm(cloned.name));
+            if (!Array.isArray(ch.inventory)) ch.inventory = [];
+            const signature = it => JSON.stringify(Object.keys(it).sort().reduce((out, key) => {
+                if (key !== 'qty' && key !== 'equipped') out[key] = it[key];
+                return out;
+            }, {}));
+            const ex = ch.inventory.find(it => it && !it.equipped && signature(it) === signature(cloned));
             if (ex) ex.qty = String((parseInt(ex.qty, 10) || 1) + sendQty);
             else ch.inventory.push(cloned);
         };
@@ -749,7 +755,8 @@
         const cs = GC();
         const me = cs[PI];
         const target = cs[targetIdx];
-        if (!me || !target) return;
+        if (!me || !target || targetIdx === PI) return;
+        if (typeof GET_ROOM_PARTY_INDICES === 'function' && !GET_ROOM_PARTY_INDICES(rc).includes(targetIdx)) return;
         if (!me.money) me.money = { gp: 0, sp: 0, cp: 0 };
 
         if (gp > (me.money.gp || 0) || sp > (me.money.sp || 0) || cp > (me.money.cp || 0)) {

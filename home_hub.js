@@ -400,7 +400,11 @@
         };
         const ref = firebase.database().ref(`campaign_v2/hub_presence/${MY_HUB_CLIENT_ID}`);
         hubPresenceRef = ref;
-        ref.onDisconnect().remove().then(() => ref.set(payload).catch(() => {})).catch(() => ref.set(payload).catch(() => {}));
+        const publish = () => {
+            if (hubPresenceRef !== ref || CUR_LOGIN_KEY() !== SAFE_KEY(u.login)) return;
+            ref.set(payload).catch(() => {});
+        };
+        ref.onDisconnect().remove().then(publish).catch(publish);
     }
 
     function REMOVE_HUB_PRESENCE() {
@@ -418,6 +422,7 @@
             fetch(`${FB_ROOT}/global_tavern_chat.json`).then(r => r.ok ? r.json() : null).catch(() => null),
             fetch(`${FB_ROOT}/hub_feed.json`).then(r => r.ok ? r.json() : null).catch(() => null)
         ]).then(([profs, chat, feed]) => {
+            if (hubCloudBound) return;
             if (profs && typeof profs === 'object') {
                 window._hubProfilesCache = Object.assign({}, window._hubProfilesCache, profs);
                 try { localStorage.setItem('dnd_hub_profiles_v1', JSON.stringify(window._hubProfilesCache)); } catch (e) {}
@@ -444,12 +449,10 @@
                 });
 
                 root.child('user_profiles').on('value', (snap) => {
-                    const val = snap.val();
-                    if (val && typeof val === 'object') {
-                        window._hubProfilesCache = val;
-                        try { localStorage.setItem('dnd_hub_profiles_v1', JSON.stringify(val)); } catch (e) {}
-                        REFRESH_HUB_DYNAMIC();
-                    }
+                    const val = snap.val() || {};
+                    window._hubProfilesCache = val;
+                    try { localStorage.setItem('dnd_hub_profiles_v1', JSON.stringify(val)); } catch (e) {}
+                    REFRESH_HUB_DYNAMIC();
                 });
 
                 root.child('hub_presence').on('value', (snap) => {
@@ -539,7 +542,7 @@
         fetch(`${FB_ROOT}/user_dm_inbox/${encodeURIComponent(myKey)}.json`)
             .then(r => r.ok ? r.json() : null)
             .then(data => {
-                if (dmInboxOwner !== myKey) return;
+                if (dmInboxOwner !== myKey || dmInboxRef) return;
                 window._hubDmInbox = (data && typeof data === 'object') ? data : {};
                 UPDATE_USER_DM_BADGE();
                 if (document.getElementById('hub-user-dm-modal')?.classList.contains('active')) RENDER_USER_DM_MODAL();
@@ -547,7 +550,7 @@
             .catch(() => {});
 
         const attach = () => {
-            if (dmInboxOwner !== myKey) return true;
+            if (dmInboxOwner !== myKey || dmInboxRef) return true;
             if (window.firebase && firebase.apps && firebase.apps.length) {
                 dmInboxRef = firebase.database().ref(`campaign_v2/user_dm_inbox/${myKey}`);
                 dmInboxRef.on('value', (snap) => {
@@ -593,7 +596,7 @@
         fetch(`${FB_ROOT}/user_dms/${encodeURIComponent(tid)}.json`)
             .then(r => r.ok ? r.json() : null)
             .then(data => {
-                if (dmThreadIdActive !== tid) return;
+                if (dmThreadIdActive !== tid || dmThreadRef) return;
                 window._hubDmMessages = NORMALIZE_BY_TS(data, 120, false);
                 SET_DM_READ(tid, Date.now());
                 UPDATE_USER_DM_BADGE();

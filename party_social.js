@@ -80,7 +80,7 @@
         const u = CUR_USER();
         const cs = (typeof GC === 'function') ? GC() : [];
         if (!u) return [];
-        return cs.filter(c => typeof IS_MY_HERO === 'function' ? IS_MY_HERO(c, u) : (c && SAFE_KEY(c.owner) === CUR_LOGIN()));
+        return cs.filter(c => c && (typeof IS_MY_HERO === 'function' ? IS_MY_HERO(c, u) : SAFE_KEY(c.owner) === CUR_LOGIN()));
     }
 
     function COUNT_SOCIAL_BADGES() {
@@ -135,8 +135,8 @@
             fetch(`${FB_ROOT}/lfg_board.json`)
                 .then(r => r.ok ? r.json() : null)
                 .then(val => {
-                    if (val && typeof val === 'object') {
-                        window._psLfgPosts = Object.values(val).filter(x => x && x.id).sort((a, b) => (b.ts || 0) - (a.ts || 0));
+                    if (!lfgBound) {
+                        window._psLfgPosts = Object.values(val || {}).filter(x => x && x.id).sort((a, b) => (b.ts || 0) - (a.ts || 0));
                         REFRESH_SOCIAL_UI_SAFE();
                     }
                 }).catch(() => {});
@@ -185,14 +185,14 @@
             fetch(`${FB_ROOT}/room_invites/${encodeURIComponent(myKey)}.json`).then(r => r.ok ? r.json() : null).catch(() => null)
         ]).then(([frData, invData]) => {
             if (boundOwnerKey !== myKey) return;
-            window._psFriends = (frData && typeof frData === 'object') ? frData : {};
-            window._psInvites = (invData && typeof invData === 'object') ? invData : {};
+            if (!friendsRef) window._psFriends = (frData && typeof frData === 'object') ? frData : {};
+            if (!invitesRef) window._psInvites = (invData && typeof invData === 'object') ? invData : {};
             UPDATE_SOCIAL_BADGES();
             REFRESH_SOCIAL_UI_SAFE();
         });
 
         const attachPersonal = () => {
-            if (boundOwnerKey !== myKey) return true;
+            if (boundOwnerKey !== myKey || (friendsRef && invitesRef)) return true;
             if (window.firebase && firebase.apps && firebase.apps.length) {
                 const root = firebase.database().ref('campaign_v2');
 
@@ -412,8 +412,7 @@
         const heroSel = document.getElementById(`ps-inv-hero-${invId}`);
         const chosenHeroId = heroSel ? heroSel.value : '';
 
-        // Удаляем приглашение после принятия
-        window.PS_DECLINE_ROOM_INVITE(invId, true);
+        if (!rc) return;
 
         const modal = document.getElementById('party-social-modal');
         if (modal) modal.classList.remove('active');
@@ -421,6 +420,10 @@
         // Если пригласили как со-мастера и есть права ГМ на комнату
         if (inv.roleHint === 'gm' && typeof window.CAN_USER_GM_ROOM === 'function' && window.CAN_USER_GM_ROOM(rc) && typeof ENTER_ROOM_AS_GM === 'function') {
             ENTER_ROOM_AS_GM(rc);
+            const session = typeof GET_SESSION === 'function' ? GET_SESSION() : null;
+            if (session?.role === 'gm' && String(session.roomCode) === rc) {
+                window.PS_DECLINE_ROOM_INVITE(invId, true);
+            }
             return;
         }
 
@@ -440,6 +443,11 @@
         window._openSheetAfterJoin = false;
         if (typeof PLAYER_JOIN_SELECTED_ROOM === 'function') {
             PLAYER_JOIN_SELECTED_ROOM(rc);
+            const session = typeof GET_SESSION === 'function' ? GET_SESSION() : null;
+            if (session?.role === 'player' && String(session.roomCode) === rc &&
+                String(session.heroId) === String(hero.id)) {
+                window.PS_DECLINE_ROOM_INVITE(invId, true);
+            }
         }
     };
 

@@ -11,6 +11,7 @@
     'dnd_accounts',
     'dnd_site_admins',
     'dnd_chars',
+    'dnd_characters',
     'dnd_active_player_idx',
     'dnd_rooms',
     'dnd_user_ui_prefs_v2',
@@ -55,13 +56,13 @@
         heavyKeys.push({ key: k, size });
       }
 
-      if (k === 'dnd_chars') {
+      if (k === 'dnd_characters' || k === 'dnd_chars') {
         charsBytes += size;
       } else if (/chat|sys_messages|dialog_log|undo/i.test(k)) {
         logsBytes += size;
       } else if (
         !PROTECTED_KEYS.has(k) &&
-        (/_v1$|_old$|_tmp$|_cache$|^debug_|firebase:previous|rest_poll|skill_check|edit_request|gm_event|vn_dialog/i.test(k))
+        (/^debug_|^dnd_.*_(?:old|tmp)$/.test(k))
       ) {
         staleBytes += size;
         staleKeys.push(k);
@@ -249,12 +250,8 @@
         localStorage.removeItem(k);
         removedKeysCount++;
       });
-      ['dnd_rest_poll', 'dnd_gm_skill_check', 'dnd_gm_edit_request', 'dnd_gm_event', 'dnd_vn_dialog'].forEach(k => {
-        if (localStorage.getItem(k) !== null) {
-          localStorage.removeItem(k);
-          removedKeysCount++;
-        }
-      });
+      // Активные опросы, события и диалоги не являются кэшем:
+      // их удаление нарушает синхронизацию текущей игры.
     }
 
     // 4.2. Обрезка раздутых историй чата, системного лога и диалогов NPC
@@ -292,7 +289,9 @@
               }
             }
             if (changed) {
-              localStorage.setItem('dnd_chars', JSON.stringify(chars));
+              if (localStorage.getItem('dnd_chars') === rawChars) {
+                localStorage.setItem('dnd_chars', JSON.stringify(chars));
+              }
             }
           }
         }
@@ -306,7 +305,9 @@
             const nextBg = await COMPRESS_DATA_URL(st.bgImage, 1280, 0.82);
             if (nextBg.length < st.bgImage.length) {
               st.bgImage = nextBg;
-              localStorage.setItem('dnd_map_state', JSON.stringify(st));
+              if (localStorage.getItem('dnd_map_state') === rawMap) {
+                localStorage.setItem('dnd_map_state', JSON.stringify(st));
+              }
             }
           }
         }

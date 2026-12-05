@@ -116,7 +116,7 @@
 
     function CLASS_HD_SIDES(clsName) {
         const hdStr = (clsName && gameData.classes && gameData.classes[clsName]?.hd) || '1к8';
-        return parseInt(String(hdStr).replace(/\D/g, ''), 10) || 8;
+        return parseInt(String(hdStr).match(/[кkd]\s*(\d+)/i)?.[1], 10) || 8;
     }
 
     function CHECK_SINGLE_CLASS_PREREQ(c, clsName) {
@@ -138,9 +138,10 @@
 
     window.CHECK_MC_ELIGIBILITY = function(c, targetClass) {
         const mode = GET_MC_ROOM_MODE();
-        if (mode === 'off') return { ok: false, reason: 'Мультиклассы отключены Мастером в этой комнате' };
+        if (!c || !gameData.classes[targetClass]) return { ok: false, reason: 'Неизвестный класс' };
         const list = window.GET_CHAR_CLASSES(c);
         if (list.some(cl => cl.name === targetClass)) return { ok: true, reason: '' };
+        if (mode === 'off') return { ok: false, reason: 'Мультиклассы отключены Мастером в этой комнате' };
         if (mode === 'free') return { ok: true, reason: 'Свободный мультикласс (правило комнаты)' };
 
         // По PHB D&D 5e нужно соответствовать требованиям текущего стартового класса И нового класса
@@ -206,8 +207,10 @@
                 c.subclass = c.classes[0].subclass || '';
                 c.subclassLocked = !!c.classes[0].subclassLocked;
             }
-            // Убираем пустые
-            c.classes = c.classes.filter(cl => cl && cl.name && (parseInt(cl.level, 10) || 0) > 0);
+            // Нормализуем числа до сложения уровней.
+            c.classes = c.classes
+                .filter(cl => cl && gameData.classes[cl.name] && (parseInt(cl.level, 10) || 0) > 0)
+                .map(cl => Object.assign({}, cl, { level: parseInt(cl.level, 10) }));
             if (!c.classes.length) {
                 c.classes = [{ name: c.className, level: totalLv, subclass: c.subclass || '', subclassLocked: !!c.subclassLocked }];
             }
@@ -236,7 +239,7 @@
         const assignedCounts = {};
         for (let lv = 1; lv <= totalLv; lv++) {
             const cn = c._levelClasses[lv];
-            if (cn && c.classes.some(cl => cl.name === cn)) {
+            if (cn && c.classes.some(cl => cl.name === cn && (assignedCounts[cn] || 0) < cl.level)) {
                 assignedCounts[cn] = (assignedCounts[cn] || 0) + 1;
             } else {
                 c._levelClasses[lv] = null;
@@ -281,7 +284,10 @@
     function GRANT_MULTICLASS_PROFICIENCIES(c, newClsName) {
         const p = MC_PROFS[newClsName];
         if (!p) return;
-        if (!c.multiclassProficiencies) c.multiclassProficiencies = { armor: [], weapons: [], tools: [] };
+        if (!c.multiclassProficiencies) c.multiclassProficiencies = {};
+        ['armor', 'weapons', 'tools'].forEach(key => {
+            if (!Array.isArray(c.multiclassProficiencies[key])) c.multiclassProficiencies[key] = [];
+        });
         if (!c._mcSkillGranted) c._mcSkillGranted = [];
 
         (p.armor || []).forEach(a => { if (!c.multiclassProficiencies.armor.includes(a)) c.multiclassProficiencies.armor.push(a); });
@@ -445,7 +451,7 @@
         const classes = window.GET_CHAR_CLASSES(c);
         if (!classes.length) return { reg, pact, total: Object.assign({}, reg), casterClasses: [], isMultiCaster: false };
 
-        const spellcastingClasses = classes.filter(cl => FULL_CASTERS.includes(cl.name) || HALF_CASTERS.includes(cl.name));
+        const spellcastingClasses = classes.filter(cl => FULL_CASTERS.includes(cl.name) || (HALF_CASTERS.includes(cl.name) && cl.level >= 2));
         const warlock = classes.find(cl => cl.name === 'Колдун');
 
         if (spellcastingClasses.length === 1) {
@@ -980,8 +986,10 @@
     window.ROLL_LEVEL_UP_HP_DIE = function() {
         const cs = GC(), c = cs[PI];
         if (!c || !window.CAN_HERO_LEVEL_UP(c)) return;
-        const nextLv = (c.level || 1) + 1;
+        const nextLv = Math.max(1, parseInt(c.level, 10) || 1) + 1;
         const chosenCls = window._mcUi.lvlTargetClass || c.className;
+        if (!window.CHECK_MC_ELIGIBILITY(c, chosenCls).ok) return;
+        if (c._pendingHpRollFor === nextLv && c._pendingHpRollCls === chosenCls && c._pendingHpRollVal) return;
         const hd = CLASS_HD_SIDES(chosenCls);
         c._pendingHpRollFor = nextLv;
         c._pendingHpRollCls = chosenCls;
@@ -998,6 +1006,8 @@
         const curLv = Math.max(1, parseInt(c.level, 10) || 1);
         const nextLv = curLv + 1;
         const chosenCls = window._mcUi.lvlTargetClass || classes[0].name;
+        const eligibility = window.CHECK_MC_ELIGIBILITY(c, chosenCls);
+        if (!eligibility.ok) { showMessage('🔒 Недоступно', eligibility.reason); return; }
         const hd = CLASS_HD_SIDES(chosenCls);
 
         const chosenDie = (mode === 'roll' && c._pendingHpRollFor === nextLv && c._pendingHpRollCls === chosenCls && c._pendingHpRollVal)

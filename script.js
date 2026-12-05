@@ -921,7 +921,7 @@ function LKR() {
             const fCs = GC(); const fC = fCs[PI];
             selected.forEach(s => { const k = codeByRus[s]; if (k) fC[k] = (fC[k] || 10) + 1; });
             fC._statBudgetTotal = (fC._statBudgetTotal || 72) + selected.length;
-            fC._raceStatBonusAdded = (fC._raceStatBonusAdded || 0) + gained; // в script.js для Варианта человека это selected.length
+            fC._raceStatBonusAdded = (fC._raceStatBonusAdded || 0) + selected.length;
             AB(fC); SC(fCs); RMC(); ROS();
         });
         return;

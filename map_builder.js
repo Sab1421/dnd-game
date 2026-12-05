@@ -302,7 +302,15 @@ function MB_FIND_STAMP_OBJ(stampVal) {
 }
 
 // --- ХРАНИЛИЩЕ И UNDO ---
+function MB_GET_GRID_SIZE(cols = window._mbCols, rows = window._mbRows) {
+    return {
+        cols: Math.max(8, Math.min(50, Math.floor(Number(cols)) || 24)),
+        rows: Math.max(6, Math.min(40, Math.floor(Number(rows)) || 15))
+    };
+}
+
 function CREATE_EMPTY_MB_DATA(baseTile = 'grass', cols = window._mbCols, rows = window._mbRows) {
+    ({ cols, rows } = MB_GET_GRID_SIZE(cols, rows));
     const cells = [];
     for (let i = 0; i < rows * cols; i++) cells.push({ t: baseTile });
     return { cols, rows, lighting: window._mbLighting || 'day', cells, objects: [] };
@@ -313,13 +321,23 @@ function GET_MB_DATA() {
     if (raw) {
         try {
             const parsed = JSON.parse(raw);
-            if (parsed && parsed.cols && parsed.rows && Array.isArray(parsed.cells) && parsed.cells.length === parsed.cols * parsed.rows) {
+            if (parsed && Number.isInteger(parsed.cols) && parsed.cols >= 8 && parsed.cols <= 50 &&
+                Number.isInteger(parsed.rows) && parsed.rows >= 6 && parsed.rows <= 40 &&
+                Array.isArray(parsed.cells) && parsed.cells.length === parsed.cols * parsed.rows) {
+                const tiles = GET_MB_TILES();
+                parsed.cells = parsed.cells.map(cell => ({
+                    t: cell && typeof cell.t === 'string' && Object.hasOwn(tiles, cell.t) ? cell.t : 'grass'
+                }));
                 window._mbCols = parsed.cols;
                 window._mbRows = parsed.rows;
                 if (parsed.lighting) window._mbLighting = parsed.lighting;
                 if (!Array.isArray(parsed.objects)) parsed.objects = [];
                 // Авто-очистка старых битых macOS-ссылок из уже сохранённой карты
-                parsed.objects = parsed.objects.filter(o => o && MB_FIND_STAMP_OBJ(o.id));
+                parsed.objects = parsed.objects.filter(o => o && MB_FIND_STAMP_OBJ(o.id) &&
+                    Number.isFinite(o.x) && Number.isFinite(o.y) &&
+                    o.x >= 0 && o.x < parsed.cols && o.y >= 0 && o.y < parsed.rows &&
+                    (o.scale === undefined || (Number.isFinite(o.scale) && o.scale > 0)) &&
+                    (o.rot === undefined || Number.isFinite(o.rot)));
                 return parsed;
             }
         } catch (e) {}
@@ -367,7 +385,8 @@ function MB_RESIZE_GRID(newCols, newRows, clearWithTile = null) {
                 nextData.cells[r * cols + c] = { t: oldData.cells[r * oldData.cols + c].t };
             }
         }
-        nextData.objects = (oldData.objects || []).filter(o => o.x >= 0 && o.x <= cols && o.y >= 0 && o.y <= rows);
+        nextData.objects = (oldData.objects || []).filter(o => o && Number.isFinite(o.x) && Number.isFinite(o.y) &&
+            o.x >= 0 && o.x < cols && o.y >= 0 && o.y < rows);
     }
 
     window._mbCols = cols;
@@ -778,7 +797,7 @@ function MB_GENERATE_RANDOM(biome) {
     const allBiomes = ['tavern', 'city', 'battlefield', 'forest', 'dungeon', 'mansion', 'dwarven', 'pirate', 'desert', 'fey', 'eastern', 'warcamp', 'snow'];
     const picked = (biome === 'random' || !biome) ? MB_PICK_NEXT_VARIANT('_global', allBiomes) : biome;
 
-    const cols = window._mbCols, rows = window._mbRows;
+    const { cols, rows } = MB_GET_GRID_SIZE();
 
     // Разнообразные наборы текстур пола/стен для этого клика из твоих 64 текстур
     const T = {

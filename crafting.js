@@ -403,43 +403,63 @@
         return true;
     }
 
+    function ITEM_QTY(it) {
+        return it ? Math.max(0, parseInt(it.qty ?? 1, 10) || 0) : 0;
+    }
+
     function COUNT_ITEM(c, itemName) {
         const target = NORM(itemName);
-        return (c.inventory || []).reduce((sum, it) => (!it.equipped && NORM(it.name) === target) ? sum + (parseInt(it.qty, 10) || 1) : sum, 0);
+        return (Array.isArray(c?.inventory) ? c.inventory : []).reduce((sum, it) =>
+            (it && !it.equipped && NORM(it.name) === target) ? sum + ITEM_QTY(it) : sum, 0);
     }
 
     function CONSUME_ITEM(c, itemName, qtyNeed) {
         let left = Math.max(0, parseInt(qtyNeed, 10) || 0);
         const target = NORM(itemName);
+        if (COUNT_ITEM(c, itemName) < left) return false;
         for (let i = (c.inventory || []).length - 1; i >= 0 && left > 0; i--) {
             const it = c.inventory[i];
-            if (it.equipped || NORM(it.name) !== target) continue;
-            const have = parseInt(it.qty, 10) || 1;
+            if (!it || it.equipped || NORM(it.name) !== target) continue;
+            const have = ITEM_QTY(it);
             if (have > left) { it.qty = String(have - left); left = 0; }
             else { left -= have; c.inventory.splice(i, 1); }
         }
     }
 
     function ADD_ITEM_STACK(c, obj) {
-        if (!c.inventory) c.inventory = [];
-        const addQ = Math.max(1, parseInt(obj.qty, 10) || 1);
-        const ex = c.inventory.find(it => !it.equipped && NORM(it.name) === NORM(obj.name) && !it.enchant && !it.upgradeLevel && !obj.enchant && !obj.upgradeLevel);
+        if (!c || !obj || !obj.name) return;
+        if (!Array.isArray(c.inventory)) c.inventory = [];
+        const addQ = ITEM_QTY(obj);
+        if (!addQ) return;
+        const signature = it => JSON.stringify(Object.keys(it).sort().reduce((out, key) => {
+            if (key !== 'qty' && key !== 'equipped') out[key] = it[key];
+            return out;
+        }, {}));
+        const ex = c.inventory.find(it => it && !it.equipped && signature(it) === signature(obj));
         if (ex) {
-            ex.qty = String((parseInt(ex.qty, 10) || 1) + addQ);
+            ex.qty = String(ITEM_QTY(ex) + addQ);
         } else {
-            c.inventory.push(Object.assign({ equipped: false, qty: String(addQ) }, obj));
+            c.inventory.push(Object.assign({}, JSON.parse(JSON.stringify(obj)), { equipped: false, qty: String(addQ) }));
         }
     }
 
     function CHECK_INGREDIENTS(c, ingList, requireMats) {
         if (!requireMats || !Array.isArray(ingList) || !ingList.length) return true;
-        return ingList.every(ing => COUNT_ITEM(c, ing.name) >= (ing.qty || 1));
+        const totals = new Map();
+        for (const ing of ingList) {
+            if (!ing || !ing.name) return false;
+            const qty = Number(ing.qty ?? 1);
+            if (!Number.isInteger(qty) || qty <= 0) return false;
+            const key = NORM(ing.name);
+            totals.set(key, (totals.get(key) || 0) + qty);
+        }
+        return [...totals].every(([name, qty]) => COUNT_ITEM(c, name) >= qty);
     }
 
     function GET_CRAFT_BONUS(c, skillName, toolName) {
         const baseSkill = (typeof GET_CHAR_CHECK_BONUS === 'function') ? GET_CHAR_CHECK_BONUS(c, skillName) : GM(c.intl || 10);
         const hasToolProf = Array.isArray(c.toolProficiencies) && toolName && c.toolProficiencies.some(t => NORM(t) === NORM(toolName));
-        const hasToolItem = toolName && (c.inventory || []).some(it => NORM(it.name) === NORM(toolName));
+        const hasToolItem = toolName && (c.inventory || []).some(it => it && ITEM_QTY(it) > 0 && NORM(it.name) === NORM(toolName));
         const toolBonus = (hasToolProf || hasToolItem) ? GPB(c.level || 1) : 0;
         const adv = !!(hasToolProf && hasToolItem);
         return { bonus: baseSkill + toolBonus, adv, hasTool: hasToolProf || hasToolItem };
@@ -603,7 +623,7 @@
 
             const finalTitle = extraNotes.length ? `${actionTitle} [${extraNotes.join(', ')}]` : actionTitle;
             const stBefore = GET_MAP_STATE();
-            const tBefore = stBefore.tokens && stBefore.tokens[window._bg3SelectedTargetIdx];
+            const tBefore = stBefore?.tokens && stBefore.tokens[window._bg3SelectedTargetIdx];
             const hitCheck = adjCrit || (atkTotal !== 1 && adjAtk >= (tBefore ? (tBefore.ac || 12) : 12));
 
             _ORIG_APPLY_DMG_CR(adjDmg, adjAtk, adjCrit, finalTitle);
@@ -663,11 +683,16 @@
     window.CRAFT_USE_BOMB_IN_COMBAT = function(invIdx) {
         const cs = GC(), c = cs[PI];
         const item = c && c.inventory && c.inventory[invIdx];
-        if (!item || !item.craftEffect || item.craftEffect.kind !== 'bomb') return;
-        const st = GET_MAP_STATE(), to = ENSURE_TURN_STATE(st);
-        if (c.inCombat && to.actionsLeft <= 0) { showMessage('⚡ Нет Действия', 'Бросок алхимической бомбы требует Действия.'); return; }
-
+        if (!item || !item.craftEffect || item.craftEffect.kind !== 'bomb' || ITEM_QTY(item) <= 0) return;
+        const st = GET_MAP_STATE();
+        if (!st) return;
         const tok = st.tokens && st.tokens[window._bg3SelectedTargetIdx];
+        if (!tok || tok.isPlayer || Number(tok.hp) <= 0) {
+            showMessage('🎯 Выберите цель', 'Выберите живого противника перед броском бомбы.');
+            return;
+        }
+        const to = ENSURE_TURN_STATE(st);
+        if (c.inCombat && (!to || to.actionsLeft <= 0)) { showMessage('⚡ Нет Действия', 'Бросок алхимической бомбы требует Действия.'); return; }
         const dmg = Math.max(1, window.ROLL(item.craftEffect.dice || '2к6'));
         USE_ITEM_QUANTITY(c, invIdx);
         if (c.inCombat) { to.actionsLeft = 0; to.attacksLeft = 0; }
@@ -892,7 +917,8 @@
         const cfg = GET_ROOM_CRAFT();
         const allRecs = ALL_RECIPES_BY_CAT('alchemy').concat(ALL_RECIPES_BY_CAT('forge'));
         const rec = allRecs.find(r => r.id === recipeId);
-        if (!rec) return;
+        if (!rec || !rec.result || !rec.result.name) return;
+        if (!Number.isFinite(Number(rec.gold || 0)) || Number(rec.gold || 0) < 0) return;
 
         const reqMats = cfg.settings.requireMaterials !== false;
         if (!HAS_GOLD(c, rec.gold || 0)) { showMessage('🪙 Недостаточно золота', `Нужно ${rec.gold} зм.`); return; }
@@ -933,9 +959,12 @@
         if (!item) return;
 
         const curLv = parseInt(item.upgradeLevel, 10) || 0;
+        if (curLv < 0 || !['weapon', 'armor', 'shield'].includes(GET_ITEM_TYPE(item))) return;
         if (curLv >= 3) { showMessage('⭐ Максимум', 'Предмет уже улучшен до легендарного +3!'); return; }
+        if (ITEM_QTY(item) !== 1) { showMessage('📦 Разделите стопку', 'Улучшать можно только один предмет за раз.'); return; }
 
         const tier = UPGRADE_TIERS[curLv];
+        if (!tier) return;
         const isWep = GET_ITEM_TYPE(item) === 'weapon';
         const ings = isWep ? tier.weaponIng : tier.armorIng;
         const cfg = GET_ROOM_CRAFT();
@@ -963,7 +992,7 @@
 
             AB(c); RHP(c); SC(cs);
             const st = GET_MAP_STATE();
-            const tok = (st.tokens || []).find(t => t.isPlayer && t.charIdx === PI);
+            const tok = (st?.tokens || []).find(t => t && t.isPlayer && t.charIdx === PI);
             if (tok) { tok.ac = CAC(c); tok.maxHp = c.maxHp; SAVE_MAP_STATE(st); }
 
             const msg = `⚒️ <b>Успешная закалка!</b> «<b>${ESC(item.name)}</b>» (${isWep ? tier.descWeapon : tier.descArmor}) — ${roll.text}.${roll.crit ? ' 🌟 Крит: скидка 50% золота!' : ''}`;
@@ -985,6 +1014,8 @@
         const item = c && c.inventory && c.inventory[invIdx];
         const ench = ENCHANTMENTS.find(e => e.id === enchId);
         if (!item || !ench) return;
+        if (!['weapon', 'armor', 'shield', 'accessory'].includes(GET_ITEM_TYPE(item))) return;
+        if (ITEM_QTY(item) !== 1) { showMessage('📦 Разделите стопку', 'Зачаровывать можно только один предмет за раз.'); return; }
 
         const cfg = GET_ROOM_CRAFT();
         if (cfg.settings.allowEnchant === false) { showMessage('🔒 Зачарование закрыто', 'Мастер временно отключил зачарование в этой комнате.'); return; }
@@ -1016,7 +1047,7 @@
 
             AB(c); RHP(c); SC(cs);
             const st = GET_MAP_STATE();
-            const tok = (st.tokens || []).find(t => t.isPlayer && t.charIdx === PI);
+            const tok = (st?.tokens || []).find(t => t && t.isPlayer && t.charIdx === PI);
             if (tok) { tok.ac = CAC(c); tok.maxHp = c.maxHp; tok.hp = c.hp; SAVE_MAP_STATE(st); }
 
             const msg = `✨ <b>Зачарование удалось!</b> «<b>${ESC(item.name)}</b>» — ${ench.desc} (${roll.text}).`;

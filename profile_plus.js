@@ -665,9 +665,11 @@
                     const scale = Math.max(cw / img.width, ch / img.height);
                     const sw = cw / scale, sh = ch / scale;
                     c.getContext('2d').drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, cw, ch);
-                    data.equipped.customBannerImg = c.toDataURL('image/jpeg', 0.8);
-                    data.equipped.banner = 'bn_custom';
-                    SAVE_MY_PP(data);
+                    if (CUR_LOGIN() !== key) return;
+                    const freshData = GET_PP(key);
+                    freshData.equipped.customBannerImg = c.toDataURL('image/jpeg', 0.8);
+                    freshData.equipped.banner = 'bn_custom';
+                    SAVE_MY_PP(freshData);
                     RENDER_LOBBY_HTML();
                 };
                 img.src = ev.target.result;
@@ -808,6 +810,7 @@
     }
 
     window.PP_START_TEST = function(kind) {
+        if (!CUR_LOGIN() || !['class', 'align'].includes(kind)) return;
         window._ppUi.activeTest = kind;
         window._ppUi.testStep = 0;
         window._ppUi.testScores = (kind === 'class') ? {} : { l: 0, g: 0 };
@@ -865,7 +868,7 @@
 
     window.PP_TOGGLE_TEST_BADGES = function() {
         const data = GET_PP(CUR_LOGIN());
-        data.tests.showBadges = !data.tests.showBadges;
+        data.tests.showBadges = data.tests.showBadges === false;
         SAVE_MY_PP(data);
         RENDER_LOBBY_HTML();
     };
@@ -874,12 +877,14 @@
     // 8. ИНТЕРФЕЙС ВКЛАДОК ВНУТРИ «👤 ПРОФИЛЬ»
     // ================================================================
     window.PP_SET_SUBTAB = function(tab) {
+        if (!['overview', 'customize', 'gacha', 'tests'].includes(tab)) return;
         window._ppUi.subTab = tab;
         window._ppUi.activeTest = null;
         RENDER_LOBBY_HTML();
     };
 
     window.PP_SET_CUST_CAT = function(cat) {
+        if (!['banner', 'frame', 'chat', 'title'].includes(cat)) return;
         window._ppUi.custCat = cat;
         RENDER_LOBBY_HTML();
     };

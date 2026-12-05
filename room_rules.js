@@ -7,11 +7,18 @@
     const UNLOCK_LS_KEY = 'dnd_unlocked_rooms_v1';
 
     window._roomsMetaCloud = {};    // { [roomCode]: { ownerLogin, ownerName, coMasters, passHash, hasPassword, settings } }
+    try {
+        window._roomsMetaCloud = JSON.parse(localStorage.getItem('dnd_rooms_meta_v1') || '{}') || {};
+    } catch (e) {}
+    function CACHE_ROOM_META() {
+        try { localStorage.setItem('dnd_rooms_meta_v1', JSON.stringify(window._roomsMetaCloud)); } catch (e) {}
+    }
     window._roomScenesCache = {};   // { [roomCode]: [scene, ...] }
     window._bg3LastRollCtx = null;  // Контекст последнего броска для переброса за Вдохновение (BG3)
 
     let activeSceneRoom = null;
     let activeSceneRef = null;
+    let sceneSyncVersion = 0;
     let metaRef = null;
 
     function ESC(s) {
@@ -82,8 +89,8 @@
             cloud.settings || {}
         );
 
-        const coMasters = Array.isArray(cloud.coMasters)
-            ? cloud.coMasters
+        const coMasters = Object.prototype.hasOwnProperty.call(window._roomsMetaCloud, rc)
+            ? (Array.isArray(cloud.coMasters) ? cloud.coMasters : [])
             : (Array.isArray(roomObj.coMasters) ? roomObj.coMasters : []);
 
         const passHash = cloud.passHash !== undefined ? cloud.passHash : (roomObj.passHash || '');
@@ -112,6 +119,7 @@
         };
 
         window._roomsMetaCloud[rc] = clean;
+        CACHE_ROOM_META();
 
         // Дублируем в dnd_rooms для локального офлайн-доступа
         if (typeof GET_ROOMS === 'function' && typeof SAVE_ROOMS === 'function') {
@@ -173,26 +181,28 @@
 
     function SYNC_ROOMS_META_CLOUD() {
         fetch(`${FB_ROOT}/rooms_meta.json`)
-            .then(r => r.ok ? r.json() : null)
+            .then(r => {
+                if (!r.ok) throw new Error(`Room meta: HTTP ${r.status}`);
+                return r.json();
+            })
             .then(data => {
-                if (data && typeof data === 'object') {
-                    window._roomsMetaCloud = Object.assign({}, window._roomsMetaCloud, data);
-                    APPLY_TASKS_PERMISSION_UI();
-                    SAFE_REFRESH_LOBBY_META();
-                }
+                if (metaRef) return;
+                window._roomsMetaCloud = data || {};
+                CACHE_ROOM_META();
+                APPLY_TASKS_PERMISSION_UI();
+                SAFE_REFRESH_LOBBY_META();
             })
             .catch(() => {});
 
         const attach = () => {
+            if (metaRef) return true;
             if (window.firebase && firebase.apps && firebase.apps.length) {
                 metaRef = firebase.database().ref('campaign_v2/rooms_meta');
                 metaRef.on('value', (snap) => {
-                    const val = snap.val();
-                    if (val && typeof val === 'object') {
-                        window._roomsMetaCloud = val;
-                        APPLY_TASKS_PERMISSION_UI();
-                        SAFE_REFRESH_LOBBY_META();
-                    }
+                    window._roomsMetaCloud = snap.val() || {};
+                    CACHE_ROOM_META();
+                    APPLY_TASKS_PERMISSION_UI();
+                    SAFE_REFRESH_LOBBY_META();
                 });
                 return true;
             }
@@ -213,6 +223,7 @@
             prevCodes.forEach(code => {
                 if (!nextCodes.includes(code)) {
                     delete window._roomsMetaCloud[code];
+                    CACHE_ROOM_META();
                     fetch(`${FB_ROOT}/rooms_meta/${encodeURIComponent(code)}.json`, { method: 'DELETE' }).catch(() => {});
                 }
             });
@@ -810,26 +821,36 @@
         if (nextRc === activeSceneRoom && (nextRc === null || activeSceneRef)) return;
         if (activeSceneRef) { activeSceneRef.off(); activeSceneRef = null; }
         activeSceneRoom = nextRc;
+        const version = ++sceneSyncVersion;
         if (!nextRc) return;
+        GET_ROOM_SCENES(nextRc);
+        const cachedAtRequest = window._roomScenesCache[nextRc];
 
         fetch(`${FB_ROOT}/rooms/${encodeURIComponent(nextRc)}/scenes.json`)
-            .then(r => r.ok ? r.json() : null)
+            .then(r => {
+                if (!r.ok) throw new Error(`Scenes: HTTP ${r.status}`);
+                return r.json();
+            })
             .then(data => {
-                if (activeSceneRoom !== nextRc || !data) return;
-                window._roomScenesCache[nextRc] = Object.values(data).filter(Boolean).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+                if (version !== sceneSyncVersion || activeSceneRoom !== nextRc || activeSceneRef ||
+                    window._roomScenesCache[nextRc] !== cachedAtRequest) return;
+                window._roomScenesCache[nextRc] = Object.values(data || {}).filter(Boolean).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+                try { localStorage.setItem(LS_SCENES_KEY(nextRc), JSON.stringify(window._roomScenesCache[nextRc])); } catch (e) {}
             })
             .catch(() => {});
 
         const attach = () => {
-            if (activeSceneRoom !== nextRc) return true;
+            if (version !== sceneSyncVersion || activeSceneRoom !== nextRc || activeSceneRef) return true;
             if (window.firebase && firebase.apps && firebase.apps.length) {
-                activeSceneRef = firebase.database().ref(`campaign_v2/rooms/${nextRc}/scenes`);
-                activeSceneRef.on('value', (snap) => {
-                    if (activeSceneRoom !== nextRc) return;
+                const ref = firebase.database().ref(`campaign_v2/rooms/${nextRc}/scenes`);
+                activeSceneRef = ref;
+                ref.on('value', (snap) => {
+                    if (version !== sceneSyncVersion || activeSceneRoom !== nextRc || activeSceneRef !== ref) return;
                     const val = snap.val();
                     window._roomScenesCache[nextRc] = val
                         ? Object.values(val).filter(Boolean).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))
                         : [];
+                    try { localStorage.setItem(LS_SCENES_KEY(nextRc), JSON.stringify(window._roomScenesCache[nextRc])); } catch (e) {}
                     if (document.getElementById('rr-scenes-modal-marker')) RENDER_GM_SCENES_MODAL();
                 });
                 return true;

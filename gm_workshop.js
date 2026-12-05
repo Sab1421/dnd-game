@@ -225,7 +225,8 @@
     function MERGE_WORKSHOP(raw) {
         const d = DEFAULT_WORKSHOP();
         if (!raw || typeof raw !== 'object') return d;
-        const asArr = v => Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
+        const asArr = v => (Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []))
+            .filter(x => x && typeof x === 'object' && !Array.isArray(x));
         return {
             tier: raw.tier || d.tier,
             theme: Object.assign({}, d.theme, raw.theme || {}, {
@@ -1459,7 +1460,25 @@
         window.RENDER_GM_WORKSHOP_MODAL();
     };
 
-    window.GWS_USE_ASSET_AS_NPC = function(assetId) {
+    async function SAVE_WORKSHOP_NPC(npc, rc) {
+        try {
+            if (window.firebase?.apps?.length) {
+                await window.firebase.database().ref(`campaign_v2/rooms/${rc}/vn_studio/npcs/${npc.id}`).set(npc);
+            } else {
+                const response = await fetch(`${FB_ROOT}/rooms/${encodeURIComponent(rc)}/vn_studio/npcs/${encodeURIComponent(npc.id)}.json`, {
+                    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(npc)
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            }
+            return true;
+        } catch (err) {
+            showMessage('⚠️ NPC не сохранён', 'Не удалось сохранить NPC в облаке. Повторите попытку.');
+            return false;
+        }
+    }
+
+    window.GWS_USE_ASSET_AS_NPC = async function(assetId) {
+        if (!IS_GM()) return;
         const ws = GET_WORKSHOP(), a = (ws.assets.portraits || []).find(x => x.id === assetId);
         const rc = CUR_ROOM(); if (!a || !rc) return;
         const npc = {
@@ -1469,10 +1488,8 @@
         };
         if (!window._vnNpcsCache) window._vnNpcsCache = {};
         const list = Array.isArray(window._vnNpcsCache[rc]) ? window._vnNpcsCache[rc].slice() : [];
+        if (!await SAVE_WORKSHOP_NPC(npc, rc)) return;
         list.unshift(npc); window._vnNpcsCache[rc] = list;
-        if (window.firebase && firebase.apps && firebase.apps.length) {
-            firebase.database().ref(`campaign_v2/rooms/${rc}/vn_studio/npcs/${npc.id}`).set(npc).catch(() => {});
-        }
         showMessage('🎭 NPC создан', `«<b>${ESC(a.name)}</b>» добавлен в «🎭 Персонажи NPC»!`);
     };
 
@@ -1499,6 +1516,8 @@
         const st = GET_MAP_STATE();
         st.img = a.img;
         st.title = a.name;
+        st.collisionMask = ''; st.mapCols = 0; st.mapRows = 0;
+        st.revealedAreas = [];
         SAVE_MAP_STATE(st);
         CM('gm-tool-modal');
         RENDER_MAP_AREA();
@@ -1635,7 +1654,11 @@
         const ws = GET_WORKSHOP();
         if (window._gmWsUi.editingChapterId) {
             const ex = ws.chapters.find(c => c.id === window._gmWsUi.editingChapterId);
-            if (ex) Object.assign(ex, obj);
+            if (!ex) {
+                showMessage('⚠️ Глава удалена', 'Редактируемая глава больше не существует. Обновите список глав.');
+                return;
+            }
+            Object.assign(ex, obj);
             window._gmWsUi.editingChapterId = null;
         } else {
             ws.chapters.push(Object.assign({ id: 'ch_' + Date.now() }, obj));
@@ -1684,7 +1707,7 @@
         window.RENDER_GM_WORKSHOP_MODAL();
     };
 
-    window.GWS_ADD_GEN_NPC_TO_STUDIO = function() {
+    window.GWS_ADD_GEN_NPC_TO_STUDIO = async function() {
         if (!IS_GM() || !window._gmWsUi.genNpc) return;
         const g = window._gmWsUi.genNpc, rc = CUR_ROOM(); if (!rc) return;
         const npc = {
@@ -1696,10 +1719,8 @@
         };
         if (!window._vnNpcsCache) window._vnNpcsCache = {};
         const list = Array.isArray(window._vnNpcsCache[rc]) ? window._vnNpcsCache[rc].slice() : [];
+        if (!await SAVE_WORKSHOP_NPC(npc, rc)) return;
         list.unshift(npc); window._vnNpcsCache[rc] = list;
-        if (window.firebase && firebase.apps && firebase.apps.length) {
-            firebase.database().ref(`campaign_v2/rooms/${rc}/vn_studio/npcs/${npc.id}`).set(npc).catch(() => {});
-        }
         showMessage('✅ Добавлен в «🎭 Персонажи NPC»', `«<b>${ESC(g.name)}</b>» сохранён в комнату!`);
     };
 

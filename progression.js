@@ -397,7 +397,7 @@
 
     function GET_HIT_DIE_SIDES(c) {
         const hdStr = (c && c.className && gameData.classes[c.className]?.hd) || c?.hitDice || '1к8';
-        return parseInt(String(hdStr).replace(/\D/g, ''), 10) || 8;
+        return parseInt(String(hdStr).match(/[кkd]\s*(\d+)/i)?.[1], 10) || 8;
     }
 
     function GET_LEVEL_UNLOCKS_PREVIEW(c, nextLv) {
@@ -439,7 +439,7 @@
     }
 
     function SHOW_LEVEL_UP_TOAST(c) {
-        const nextLv = (c.level || 1) + 1;
+        const nextLv = Math.max(1, parseInt(c.level, 10) || 1) + 1;
         let box = document.getElementById('prog-lvlup-toast');
         if (!box) {
             box = document.createElement('div');
@@ -523,7 +523,8 @@
         const cs = GC();
         const c = cs[PI];
         if (!c || !window.CAN_HERO_LEVEL_UP(c)) return;
-        const nextLv = (c.level || 1) + 1;
+        const nextLv = Math.max(1, parseInt(c.level, 10) || 1) + 1;
+        if (c._pendingHpRollFor === nextLv && c._pendingHpRollVal) return;
         const hd = GET_HIT_DIE_SIDES(c);
         c._pendingHpRollFor = nextLv;
         c._pendingHpRollVal = Math.floor(Math.random() * hd) + 1;

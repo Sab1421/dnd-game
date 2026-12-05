@@ -2034,8 +2034,8 @@ function GM_SPAWN_MONSTER_FROM_BESTIARY(bIdx) {
     const m = bestiary[bIdx];
     if (!m) return;
     const st = GET_MAP_STATE();
-    if (!st.tokens) st.tokens = [];
-    const countSame = st.tokens.filter(t => !t.isPlayer && t.name.startsWith(m.name)).length;
+    if (!Array.isArray(st.tokens)) st.tokens = [];
+    const countSame = st.tokens.filter(t => t && !t.isPlayer && String(t.name || '').startsWith(String(m.name || ''))).length;
     const finalName = countSame > 0 ? `${m.name} #${countSame + 1}` : m.name;
 
     st.tokens.push({
@@ -3589,7 +3589,8 @@ function OPEN_GM_TASKS_MODAL() {
 function OPEN_GM_LORE_MODAL() {
     RENDER_CUSTOM_LORE();
     const loreModal = document.getElementById('lorebook-modal');
-    const modalContent = loreModal.querySelector('.modal-content');
+    const modalContent = loreModal?.querySelector('.modal-content');
+    if (!modalContent) return;
     let gmAddBox = document.getElementById('gm-lore-editor-form');
     if (!gmAddBox) {
         gmAddBox = document.createElement('div');
@@ -3739,7 +3740,8 @@ function GM_SAVE_MAP() {
 
 function GM_SET_PRESET_SCENE(sceneIdxOrTitle, desc, imgUrl) {
     const st = GET_MAP_STATE();
-    if (typeof sceneIdxOrTitle === 'number' && window.SITE_ASSETS && window.SITE_ASSETS.mapScenes[sceneIdxOrTitle]) {
+    if (typeof sceneIdxOrTitle === 'number' && !window.SITE_ASSETS?.mapScenes?.[sceneIdxOrTitle]) return;
+    if (typeof sceneIdxOrTitle === 'number') {
         const sc = window.SITE_ASSETS.mapScenes[sceneIdxOrTitle];
         st.title = sc.title;
         st.desc = sc.desc || '';

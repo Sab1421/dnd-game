@@ -130,7 +130,10 @@
     }
 
     function GET_SORC_POINTS(c) {
-        const base = (c && c.className === 'Чародей' && (c.level || 1) >= 2) ? (c.level || 2) : 0;
+        const sorcLevel = typeof window.GET_CLASS_LEVEL === 'function'
+            ? window.GET_CLASS_LEVEL(c, 'Чародей')
+            : (c?.className === 'Чародей' ? (parseInt(c.level, 10) || 1) : 0);
+        const base = sorcLevel >= 2 ? sorcLevel : 0;
         const featPts = HAS_FEAT(c, 'Двойник-заклинатель') ? 2 : 0;
         const max = base + featPts;
         const used = (c && c.classResUsed && c.classResUsed.sorc_pts) ? Number(c.classResUsed.sorc_pts) : 0;

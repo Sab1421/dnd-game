@@ -192,8 +192,9 @@
     const modal = document.getElementById('bug-report-modal');
     if (modal) modal.style.visibility = 'hidden';
 
+    let stream = null;
     try {
-      const stream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'always' }, audio: false });
+      stream = await navigator.mediaDevices.getDisplayMedia({ video: { cursor: 'always' }, audio: false });
       const video = document.createElement('video');
       video.srcObject = stream;
       await video.play();
@@ -208,8 +209,9 @@
       const dataUrl = RESIZE_AND_COMPRESS_CANVAS(cv, 1280, 0.80);
       ADD_SCREENSHOT_TO_DRAFT(dataUrl);
     } catch (e) {
-      // Пользователь отменил выбор экрана
+      PUSH_TELEMETRY_LOG('SCREEN_CAPTURE', e.message || e);
     } finally {
+      if (stream) stream.getTracks().forEach(t => t.stop());
       if (modal) modal.style.visibility = 'visible';
       RENDER_BUG_REPORT_MODAL();
     }
@@ -356,12 +358,14 @@
     };
     const endDraw = () => { curStroke = null; };
 
-    cv.addEventListener('mousedown', startDraw);
-    cv.addEventListener('mousemove', moveDraw);
-    window.addEventListener('mouseup', endDraw, { once: false });
-    cv.addEventListener('touchstart', startDraw, { passive: false });
-    cv.addEventListener('touchmove', moveDraw, { passive: false });
-    cv.addEventListener('touchend', endDraw);
+    cv.addEventListener('pointerdown', e => {
+      cv.setPointerCapture(e.pointerId);
+      startDraw(e);
+    });
+    cv.addEventListener('pointermove', moveDraw);
+    cv.addEventListener('pointerup', endDraw);
+    cv.addEventListener('pointercancel', endDraw);
+    cv.addEventListener('lostpointercapture', endDraw);
 
     baseImg.onload = () => {
       cv.width = baseImg.naturalWidth || 960;
@@ -606,6 +610,9 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
     } catch (e) {
       PUSH_TELEMETRY_LOG('BUG_SEND_ERR', e.message || e);
+      if (btn) { btn.disabled = false; btn.textContent = '🚀 Повторить отправку'; }
+      showMessage('⚠️ Репорт не отправлен', 'Не удалось связаться с сервером. Черновик сохранён в открытой форме — повторите отправку.');
+      return;
     }
 
     // Очищаем черновик
@@ -630,6 +637,7 @@
   };
 
   // --- 7. АДМИН-ИНБОКС: ПРОСМОТР, СТАТУСЫ, ЛАЙТБОКС СКРИНШОТОВ И ЭКСПОРТ JSON ---
+  window.SYNC_BUG_REPORTS_FROM_CLOUD = SYNC_BUG_REPORTS_FROM_CLOUD;
   async function SYNC_BUG_REPORTS_FROM_CLOUD() {
     if (!window.IS_REAL_ADMIN || !window.IS_REAL_ADMIN()) return;
     try {

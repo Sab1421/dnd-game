@@ -111,6 +111,7 @@
 
     let activeDbRoom = null;
     let activeDbRef = null;
+    let dbSyncVersion = 0;
 
     function GET_ROOM_DB(rc) {
         const code = String(rc || CUR_ROOM() || '');
@@ -373,6 +374,7 @@
         if (nextRc === activeDbRoom && (!nextRc || activeDbRef)) return;
         if (activeDbRef) { activeDbRef.off(); activeDbRef = null; }
         activeDbRoom = nextRc;
+        const version = ++dbSyncVersion;
 
         if (!nextRc) {
             RESTORE_BASE_GAME_DATA();
@@ -381,11 +383,16 @@
 
         // Сначала применяем локальный кэш мгновенно
         APPLY_ROOM_DB_TO_GAMEDATA(nextRc);
+        const cachedAtRequest = window._roomDbCache[nextRc];
 
         fetch(`${FB_ROOMS_URL}/${encodeURIComponent(nextRc)}/custom_db.json`)
-            .then(r => r.ok ? r.json() : null)
+            .then(r => {
+                if (!r.ok) throw new Error(`Room DB: HTTP ${r.status}`);
+                return r.json();
+            })
             .then(val => {
-                if (activeDbRoom !== nextRc) return;
+                if (version !== dbSyncVersion || activeDbRoom !== nextRc || activeDbRef ||
+                    window._roomDbCache[nextRc] !== cachedAtRequest) return;
                 window._roomDbCache[nextRc] = MERGE_ROOM_DB(val);
                 try { localStorage.setItem(LS_DB_PREFIX + nextRc, JSON.stringify(window._roomDbCache[nextRc])); } catch (e) {}
                 APPLY_ROOM_DB_TO_GAMEDATA(nextRc);
@@ -395,11 +402,12 @@
             }).catch(() => {});
 
         const attach = () => {
-            if (activeDbRoom !== nextRc) return true;
+            if (version !== dbSyncVersion || activeDbRoom !== nextRc || activeDbRef) return true;
             if (window.firebase && firebase.apps && firebase.apps.length) {
-                activeDbRef = firebase.database().ref(`campaign_v2/rooms/${nextRc}/custom_db`);
-                activeDbRef.on('value', snap => {
-                    if (activeDbRoom !== nextRc) return;
+                const ref = firebase.database().ref(`campaign_v2/rooms/${nextRc}/custom_db`);
+                activeDbRef = ref;
+                ref.on('value', snap => {
+                    if (version !== dbSyncVersion || activeDbRoom !== nextRc || activeDbRef !== ref) return;
                     window._roomDbCache[nextRc] = MERGE_ROOM_DB(snap.val());
                     try { localStorage.setItem(LS_DB_PREFIX + nextRc, JSON.stringify(window._roomDbCache[nextRc])); } catch (e) {}
                     APPLY_ROOM_DB_TO_GAMEDATA(nextRc);

@@ -28,6 +28,7 @@
 
     let activeSqRoom = null;
     let activeSqRef = null;
+    let sqSyncVersion = 0;
     let initialSqLoaded = {};
     let socialRef = null;
     let sqToastTimer = null;
@@ -60,9 +61,10 @@
         const s = (typeof GET_SESSION === 'function') ? GET_SESSION() : null;
         if (!s || s.role !== 'player') return null;
         if (typeof SYNC_MY_PLAYER_INDEX === 'function') SYNC_MY_PLAYER_INDEX();
+        if (s.heroId) return String(s.heroId);
         const cs = GC();
         const c = cs[PI];
-        return (c && c.id) ? String(c.id) : (s.heroId ? String(s.heroId) : ('idx_' + PI));
+        return (c && c.id) ? String(c.id) : (c ? ('idx_' + PI) : null);
     }
 
     function NORMALIZE_LIST(val) {
@@ -115,6 +117,7 @@
 
     function GET_ROOM_HEROES() {
         const rc = CUR_ROOM();
+        if (!rc) return [];
         const cs = GC();
         const idxs = (typeof GET_ROOM_PARTY_INDICES === 'function')
             ? GET_ROOM_PARTY_INDICES(rc)
@@ -163,6 +166,15 @@
 
         if (CUR_ROOM() !== rc) return;
 
+        const marker = document.getElementById('player-sq-modal-marker');
+        if (marker) {
+            const quest = nextList.find(q => String(q.id) === marker.dataset.questId);
+            if (!quest || (!IS_GM() && String(quest.targetHeroId) !== MY_HERO_ID())) {
+                if (typeof CM === 'function') CM('gm-tool-modal');
+                marker.parentElement.innerHTML = '';
+            }
+        }
+
         if (!IS_GM()) {
             const myId = MY_HERO_ID();
             if (myId) {
@@ -204,7 +216,13 @@
 
         if (activeSqRef) { activeSqRef.off(); activeSqRef = null; }
         activeSqRoom = nextRc;
+        const version = ++sqSyncVersion;
         window._editingSecretQuestId = null;
+        const questModal = document.getElementById('gm-tool-modal-content');
+        if (questModal?.querySelector('#gm-sq-modal-marker, #player-sq-modal-marker')) {
+            if (typeof CM === 'function') CM('gm-tool-modal');
+            questModal.innerHTML = '';
+        }
 
         const toast = document.getElementById('sq-private-toast');
         if (toast) toast.style.display = 'none';
@@ -214,21 +232,27 @@
             return;
         }
 
+        GET_ROOM_SECRET_QUESTS(nextRc);
+        const cachedAtRequest = window._secretQuestsCache[nextRc];
         fetch(`${FB_ROOT}/rooms/${encodeURIComponent(nextRc)}/secret_quests.json`)
-            .then(r => r.ok ? r.json() : null)
+            .then(r => {
+                if (!r.ok) throw new Error(`Secret quests: HTTP ${r.status}`);
+                return r.json();
+            })
             .then(data => {
-                if (activeSqRoom !== nextRc) return;
+                if (version !== sqSyncVersion || activeSqRoom !== nextRc || activeSqRef ||
+                    window._secretQuestsCache[nextRc] !== cachedAtRequest) return;
                 HANDLE_INCOMING_SECRET_QUESTS(nextRc, NORMALIZE_LIST(data));
             })
             .catch(() => {});
 
         const attach = () => {
-            if (activeSqRoom !== nextRc) return true;
+            if (version !== sqSyncVersion || activeSqRoom !== nextRc || activeSqRef) return true;
             if (window.firebase && firebase.apps && firebase.apps.length) {
                 const ref = firebase.database().ref(`campaign_v2/rooms/${nextRc}/secret_quests`);
                 activeSqRef = ref;
                 ref.on('value', (snap) => {
-                    if (activeSqRoom !== nextRc) return;
+                    if (version !== sqSyncVersion || activeSqRoom !== nextRc || activeSqRef !== ref) return;
                     HANDLE_INCOMING_SECRET_QUESTS(nextRc, NORMALIZE_LIST(snap.val()));
                 });
                 return true;
@@ -292,13 +316,14 @@
 
     window.OPEN_PLAYER_SECRET_QUEST = function(questId) {
         const q = GET_ROOM_SECRET_QUESTS().find(x => x.id === questId);
-        if (!q) return;
+        if (!q || !CUR_ROOM() || (!IS_GM() && String(q.targetHeroId) !== MY_HERO_ID())) return;
         const st = QUEST_STATUSES[q.status] || QUEST_STATUSES.active;
         const cont = document.getElementById('gm-tool-modal-content');
         if (!cont) return;
         cont.style.maxWidth = '560px';
 
         cont.innerHTML = `
+            <div id="player-sq-modal-marker" data-quest-id="${ESC(q.id)}"></div>
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--ui-border, #3e372f); padding-bottom:8px; margin-bottom:12px; flex-wrap:wrap;">
                 <span style="color:${st.color}; font-weight:bold; font-size:0.9rem;">${st.icon} Тайный квест • ${st.label}</span>
                 <small style="color:var(--ui-muted, #aaa);">🤫 Видите только вы и Мастер</small>
@@ -417,6 +442,9 @@
         const heroes = GET_ROOM_HEROES();
         const editObj = window._editingSecretQuestId ? list.find(q => q.id === window._editingSecretQuestId) : null;
 
+        if (editObj && !heroes.some(h => h.heroId === String(editObj.targetHeroId))) {
+            heroes.push({ heroId: String(editObj.targetHeroId), name: editObj.targetName || 'Игрок вышел из комнаты' });
+        }
         const heroOpts = heroes.length
             ? heroes.map(h => `<option value="${ESC(h.heroId)}" ${editObj && editObj.targetHeroId === h.heroId ? 'selected' : ''}>👤 ${ESC(h.name)}</option>`).join('')
             : '<option value="">В комнате пока нет игроков</option>';
