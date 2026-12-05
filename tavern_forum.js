@@ -860,6 +860,7 @@
     const t = window._forumThreads[ed.threadId];
     const p = t && t.posts && t.posts[ed.postId];
     const newTxt = (document.getElementById('tf-edit-post-ta')?.value || '').trim();
+    if (!p || !CUR_LOGIN() || (!IS_ADM() && SAFE_KEY(p.login) !== CUR_LOGIN())) return;
     if (p && newTxt) {
       p.text = RESOLVE_ROLL_TAGS_ON_SUBMIT(newTxt).slice(0, 5000);
       p.editedAt = Date.now();
@@ -902,7 +903,7 @@
   window.TF_TOGGLE_THREAD_FLAG = function(threadId, flagName) {
     const myKey = CUR_LOGIN();
     const t = window._forumThreads[threadId];
-    if (!t) return;
+    if (!t || !['pinned', 'locked'].includes(flagName)) return;
     if (flagName === 'pinned' && !IS_ADM()) return;
     if (flagName === 'locked' && !IS_ADM() && SAFE_KEY(t.authorLogin) !== myKey) return;
     t[flagName] = !t[flagName];
@@ -1417,6 +1418,7 @@
     `;
   }
 
+  window.RENDER_FORUM_ROOT = RENDER_FORUM_ROOT;
   function RENDER_FORUM_ROOT() {
     ENSURE_FORUM_CSS();
     const root = document.getElementById('tavern-forum-root');

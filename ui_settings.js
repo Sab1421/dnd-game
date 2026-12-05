@@ -447,7 +447,7 @@
                 height: 24px;
                 flex-shrink: 0;
             }
-            .ui-switch input {
+            .modal-content .ui-switch input[type="checkbox"] {
                 opacity: 0;
                 width: 0;
                 height: 0;

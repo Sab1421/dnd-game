@@ -534,7 +534,7 @@
     };
 
     window.ADMIN_CLEAR_CURRENT_DM_THREAD = function() {
-        if (typeof window.IS_ADMIN === 'function' && !window.IS_ADMIN()) return;
+        if (typeof window.IS_ADMIN !== 'function' || !window.IS_ADMIN()) return;
         const rc = GET_CUR_ROOM();
         const me = GET_MY_DM_IDENTITY();
         const peerId = window._activeDmPeerId;

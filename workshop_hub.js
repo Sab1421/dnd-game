@@ -491,14 +491,18 @@
             wsDirty = true;
         }
 
-        // 2. Счётчики и Макросы
+        // 2. Счётчики и Макросы: сохраняем связи при переназначении ID.
+        const trackerIds = new Map();
         if (Array.isArray(p.trackers)) {
             if (replace) ws.trackers = JSON.parse(JSON.stringify(p.trackers));
             else {
                 if (!Array.isArray(ws.trackers)) ws.trackers = [];
                 p.trackers.forEach(tr => {
-                    if (!ws.trackers.some(x => NORM(x.name) === NORM(tr.name))) {
-                        ws.trackers.push(Object.assign({}, JSON.parse(JSON.stringify(tr)), { id: 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5) }));
+                    const existing = ws.trackers.find(x => NORM(x.name) === NORM(tr.name));
+                    const id = existing ? existing.id : 'tr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+                    trackerIds.set(tr.id, id);
+                    if (!existing) {
+                        ws.trackers.push(Object.assign({}, JSON.parse(JSON.stringify(tr)), { id }));
                     }
                 });
             }
@@ -510,7 +514,10 @@
                 if (!Array.isArray(ws.macros)) ws.macros = [];
                 p.macros.forEach(mc => {
                     if (!ws.macros.some(x => NORM(x.label) === NORM(mc.label))) {
-                        ws.macros.push(Object.assign({}, JSON.parse(JSON.stringify(mc)), { id: 'mc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5) }));
+                        ws.macros.push(Object.assign({}, JSON.parse(JSON.stringify(mc)), {
+                            id: 'mc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+                            targetTrackerId: trackerIds.get(mc.targetTrackerId) || mc.targetTrackerId || ''
+                        }));
                     }
                 });
             }
@@ -520,6 +527,7 @@
         // 3. Артефакты в ассетах Мастерской
         if (Array.isArray(p.artItems) && p.artItems.length) {
             if (!ws.assets) ws.assets = { portraits: [], objects: [], maps: [], items: [] };
+            if (!Array.isArray(ws.assets.items)) ws.assets.items = [];
             if (replace) ws.assets.items = JSON.parse(JSON.stringify(p.artItems));
             else {
                 p.artItems.forEach(it => {

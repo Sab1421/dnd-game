@@ -831,6 +831,7 @@
         if (!pin || !c) return;
 
         if (method === 'key') {
+            if (!pin.keyItem || !HAS_ITEM_IN_BAG(c, pin.keyItem)) return;
             pin.unlocked = true;
             if (pin.pinType === 'door') pin.icon = '🔓';
             SAVE_MAP_STATE(st);
@@ -865,7 +866,7 @@
         const st = GET_MAP_STATE(), pin = st.pins && st.pins[pinIdx];
         const cs = GC(), c = cs[PI];
         const gold = parseInt(pin?.goldReward, 10) || 0;
-        if (!pin || !c || gold <= 0) return;
+        if (!pin || !c || gold <= 0 || (pin.locked && !pin.unlocked)) return;
 
         SET_MONEY_FROM_CP(c, TOTAL_CP(c) + gold * 100);
         pin.goldReward = 0;
@@ -881,7 +882,7 @@
         const st = GET_MAP_STATE(), pin = st.pins && st.pins[pinIdx];
         const cs = GC(), c = cs[PI];
         const li = pin?.lootItems?.[lIdx];
-        if (!pin || !c || !li) return;
+        if (!pin || !c || !li || (pin.locked && !pin.unlocked)) return;
 
         GIVE_ITEM_TO_CHAR(c, li.name, li.qty || 1, 'Найдено: ' + pin.label);
         pin.lootItems.splice(lIdx, 1);
@@ -896,7 +897,7 @@
         if (!CAN_PLAYER_INTERACT()) return;
         const st = GET_MAP_STATE(), pin = st.pins && st.pins[pinIdx];
         const cs = GC(), c = cs[PI];
-        if (!pin || !c) return;
+        if (!pin || !c || (pin.locked && !pin.unlocked)) return;
         const parts = [];
         const gold = parseInt(pin.goldReward, 10) || 0;
         if (gold > 0) { SET_MONEY_FROM_CP(c, TOTAL_CP(c) + gold * 100); parts.push(`${gold} зм`); pin.goldReward = 0; }
@@ -940,9 +941,10 @@
     };
 
     window.WS_ACT_TRIGGER_TRAP = function(pinIdx) {
+        if (!CAN_PLAYER_INTERACT()) return;
         const st = GET_MAP_STATE(), pin = st.pins && st.pins[pinIdx];
         const cs = GC(), c = cs[PI];
-        if (!pin || !c) return;
+        if (!pin || !c || pin.disarmed || (pin.oneTime && pin.used)) return;
 
         pin.hidden = false;
         if (pin.oneTime) pin.used = true;
@@ -982,7 +984,7 @@
         const st = GET_MAP_STATE(), pin = st.pins && st.pins[pinIdx];
         const rc = CUR_ROOM();
         const sc = pin && pin.targetSceneId && window._roomScenesCache?.[rc]?.find(s => s.id === pin.targetSceneId);
-        if (!pin || !sc) return;
+        if (!pin || !sc || (pin.locked && !pin.unlocked)) return;
 
         if (IS_GM() || pin.allowPlayerTravel) {
             CM('gm-tool-modal');
@@ -1025,7 +1027,7 @@
             msg = '💎 Восстановлена <b>1 ячейка заклинаний 1-го круга</b>!';
         } else if (pin.shrineEffect === 'insp') {
             const cur = (typeof GET_INSPIRATION_COUNT === 'function') ? GET_INSPIRATION_COUNT(c) : 0;
-            c.inspiration = Math.min(4, cur + 1);
+            c.inspiration = Math.max(cur, Math.min(5, cur + 1));
             msg = '⭐ Вы получили <b>+1 Вдохновение</b>!';
         }
 
