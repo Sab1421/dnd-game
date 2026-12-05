@@ -166,12 +166,15 @@ async function SUBMIT_AUTH_FORM() {
         submitBtn.textContent = '⏳ Связь с облаком...';
     }
 
+    try {
     let accounts = GET_ACCOUNTS();
+    const controller = new AbortController();
+    const requestTimeout = setTimeout(() => controller.abort(), 15000);
     try {
         const [accRes, oldAccRes, charRes] = await Promise.all([
-            fetch(`${AUTH_FIREBASE_URL}/users_accounts.json`),
-            fetch(`${AUTH_FIREBASE_URL}/accounts.json`),
-            fetch(`${AUTH_FIREBASE_URL}/state/dnd_characters.json`)
+            fetch(`${AUTH_FIREBASE_URL}/users_accounts.json`, { signal: controller.signal }),
+            fetch(`${AUTH_FIREBASE_URL}/accounts.json`, { signal: controller.signal }),
+            fetch(`${AUTH_FIREBASE_URL}/state/dnd_characters.json`, { signal: controller.signal })
         ]);
         if (accRes.ok) {
             const rem1 = await accRes.json();
@@ -189,7 +192,11 @@ async function SUBMIT_AUTH_FORM() {
             const remChars = await charRes.json();
             if (remChars && remChars.v) localStorage.setItem('dnd_characters', remChars.v);
         }
-    } catch (e) {}
+    } catch (e) {
+        console.warn('Не удалось синхронизировать данные при входе:', e);
+    } finally {
+        clearTimeout(requestTimeout);
+    }
 
     const newHash = HASH_PASSWORD(loginKey + ':' + pass);
     const oldHash = LEGACY_SIMPLE_HASH(pass);
@@ -249,6 +256,17 @@ async function SUBMIT_AUTH_FORM() {
     SAVE_GM_NAME(accounts[loginKey].displayName || rawLogin);
     window._lobbyStep = 'role';
     APPLY_ROLE_VIEW();
+    } catch (e) {
+        console.error('Ошибка входа в аккаунт:', e);
+        showErr('Не удалось завершить вход. Проверьте доступность хранилища браузера и повторите попытку.');
+    } finally {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = window._authMode === 'register'
+                ? '✅ Создать аккаунт и войти'
+                : '🚪 Войти в аккаунт';
+        }
+    }
 }
 
 function RENDER_AUTH_SCREEN() {
