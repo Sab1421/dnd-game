@@ -200,8 +200,12 @@
     // ================================================================
     window.CAC = function(c) {
         if (!c) return 10;
-        const dm = GM(c.dex || 10), cm = GM(c.con || 10), wm = GM(c.wis || 10);
-        const inv = c.inventory || [];
+        const statMod = value => {
+            const n = Number(value);
+            return GM(Number.isFinite(n) && value != null && value !== '' ? n : 10);
+        };
+        const dm = statMod(c.dex), cm = statMod(c.con), wm = statMod(c.wis);
+        const inv = Array.isArray(c.inventory) ? c.inventory : [];
 
         let armorAc = null;
         let shieldBonus = 0;
@@ -220,12 +224,13 @@
                 shieldBonus += parseInt(i.ac, 10) || 2;
                 return;
             }
-            if (i.ac && i.type !== 'potion') {
-                const props = (i.properties || '').toLowerCase().replace(/ё/g, 'е');
+            const parsedAc = parseInt(i.ac, 10);
+            if (i.ac && i.type !== 'potion' && Number.isFinite(parsedAc)) {
+                const props = String(i.properties || '').toLowerCase().replace(/ё/g, 'е');
                 if (typeof HAS_ARMOR_PROF === 'function' && !HAS_ARMOR_PROF(c, props)) c.hasArmorPenalty = true;
-                let calc = parseInt(i.ac, 10) + dm;
-                if (props.includes('тяжелый')) calc = parseInt(i.ac, 10);
-                else if (props.includes('средний')) calc = parseInt(i.ac, 10) + Math.min(Math.max(dm, -5), 2);
+                let calc = parsedAc + dm;
+                if (props.includes('тяжелый')) calc = parsedAc;
+                else if (props.includes('средний')) calc = parsedAc + Math.min(Math.max(dm, -5), 2);
                 armorAc = armorAc === null ? calc : Math.max(armorAc, calc);
             }
             if (i.isWeapon && !i.ranged) meleeWeaponsEquipped++;
@@ -911,7 +916,7 @@
 
             let chosenSlot = 0;
             if (c.className === 'Колдун' && level <= 5) {
-                for (let i = 5; i >= 1; i--) {
+                for (let i = 5; i >= level; i--) {
                     if ((maxSlots[i] || 0) - (usedSlots[i] || 0) > 0) {
                         chosenSlot = i;
                         break;
@@ -992,9 +997,13 @@
         if (isBonus && to.bonusLeft <= 0) return;
         if (!isBonus && to.actionsLeft <= 0) return;
 
+        const previousCastingFlag = window._castingFromBg3Hud;
         window._castingFromBg3Hud = true;
-        CAST_SPELL(spellName);
-        window._castingFromBg3Hud = false;
+        try {
+            CAST_SPELL(spellName);
+        } finally {
+            window._castingFromBg3Hud = previousCastingFlag;
+        }
 
         // Если не хватило ячеек — действие НЕ списываем!
         if (!window._lastCastSucceeded || !window._lastCastMeta) {
@@ -1025,7 +1034,10 @@
         // 1. Лечение / временные ХП
         if (/лечение ран|лечащее слово|массовое лечение ран|полное восстановление|массовое исцеление/i.test(spellName)) {
             const healTok = (targetTok && targetTok.isPlayer) ? targetTok : tokens.find(t => t.isPlayer && t.charIdx === PI);
-            const healChar = (healTok && freshCs[healTok.charIdx]) ? freshCs[healTok.charIdx] : caster;
+            const healBase = (healTok && freshCs[healTok.charIdx]) ? freshCs[healTok.charIdx] : caster;
+            const rc = typeof GET_ACTIVE_ROOM_CODE === 'function' ? GET_ACTIVE_ROOM_CODE() : null;
+            const healChar = typeof GET_CHAR_FOR_ROOM === 'function'
+                ? GET_CHAR_FOR_ROOM(healBase, rc) : healBase;
             let healed = 0;
             if (/полное восстановление|массовое исцеление/i.test(spellName)) {
                 healed = Math.max(0, (healChar.maxHp || 10) - (healChar.hp || 0));
@@ -1036,7 +1048,11 @@
                 healed = Math.max(1, window.ROLL(`${diceCnt}к${dieSides}`) + meta.mod);
                 healChar.hp = Math.min(healChar.maxHp || 10, (healChar.hp || 0) + healed);
             }
-            if (healTok) healTok.hp = healChar.hp;
+            const healedHp = healChar.hp;
+            if (typeof MUTATE_HERO_IN_ROOM === 'function') {
+                MUTATE_HERO_IN_ROOM(healBase, rc, ch => { ch.hp = healedHp; });
+            } else healBase.hp = healedHp;
+            if (healTok) healTok.hp = healedHp;
             SC(freshCs);
             SAVE_MAP_STATE(freshSt);
             window._bg3CombatLogBanner = `<div style="background:#192e1e; border-left:4px solid #6cb878; padding:8px 12px; border-radius:6px; margin-bottom:8px; font-size:0.9rem; color:#d8f3dc;">💚 <b>${spellName}</b> (${slotNote}) → <b>${healChar.name}</b>: восстановлено <b>+${healed} ХП</b> (${healChar.hp}/${healChar.maxHp}).</div>`;
@@ -1079,10 +1095,19 @@
             const isHit = isAutoHitOrSave || isCrit || (meta.spellAtkRoll !== 1 && meta.spellAtkTotal >= targetAC);
 
             if (isHit) {
-                targetTok.hp = Math.max(0, (targetTok.hp || 0) - dmg);
                 if (targetTok.isPlayer && freshCs[targetTok.charIdx]) {
-                    freshCs[targetTok.charIdx].hp = targetTok.hp;
+                    const rc = typeof GET_ACTIVE_ROOM_CODE === 'function' ? GET_ACTIVE_ROOM_CODE() : null;
+                    const applyDamage = ch => {
+                        if (typeof APPLY_DAMAGE_WITH_TEMP_HP === 'function') APPLY_DAMAGE_WITH_TEMP_HP(ch, dmg);
+                        else ch.hp = Math.max(0, (ch.hp ?? 10) - dmg);
+                        targetTok.hp = ch.hp;
+                    };
+                    if (typeof MUTATE_HERO_IN_ROOM === 'function') {
+                        MUTATE_HERO_IN_ROOM(freshCs[targetTok.charIdx], rc, applyDamage);
+                    } else applyDamage(freshCs[targetTok.charIdx]);
                     SC(freshCs);
+                } else {
+                    targetTok.hp = Math.max(0, (targetTok.hp || 0) - dmg);
                 }
                 SAVE_MAP_STATE(freshSt);
                 const deadNote = targetTok.hp <= 0 ? ' 💀 <b>ЦЕЛЬ ПОВЕРЖЕНА!</b>' : ` (Осталось ${targetTok.hp}/${targetTok.maxHp} ХП)`;

@@ -806,10 +806,12 @@
 
         if (!confirm(promptMsg)) return;
 
-        c.inCombat = false;
+        const rc = (typeof GET_ACTIVE_ROOM_CODE === 'function') ? GET_ACTIVE_ROOM_CODE() : null;
+        if (typeof MUTATE_HERO_IN_ROOM === 'function') {
+            MUTATE_HERO_IN_ROOM(c, rc, ch => { ch.inCombat = false; });
+        } else c.inCombat = false;
         SC(cs);
 
-        const rc = (typeof GET_ACTIVE_ROOM_CODE === 'function') ? GET_ACTIVE_ROOM_CODE() : null;
         const partyIdx = (typeof GET_ROOM_PARTY_INDICES === 'function') ? GET_ROOM_PARTY_INDICES(rc) : cs.map((_, i) => i);
         const anyoneFighting = partyIdx.some(i => {
             const ch = (typeof GET_CHAR_FOR_ROOM === 'function') ? GET_CHAR_FOR_ROOM(cs[i], rc) : cs[i];
@@ -1208,6 +1210,9 @@
             if (dragRafId) {
                 cancelAnimationFrame(dragRafId);
                 dragRafId = null;
+            }
+            if (pendingMoveEvt && dragInfo && window._draggingMapObj) {
+                PROCESS_PLAYER_DRAG_FRAME();
             }
             pendingMoveEvt = null;
             if (!window._draggingMapObj) {

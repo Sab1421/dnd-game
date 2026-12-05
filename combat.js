@@ -21,7 +21,13 @@ function ENSURE_TURN_STATE(st) {
     if (st.turnOrder.actionsLeft === undefined) st.turnOrder.actionsLeft = 1;
     if (st.turnOrder.attacksLeft === undefined) st.turnOrder.attacksLeft = 1;
     if (st.turnOrder.bonusLeft === undefined) st.turnOrder.bonusLeft = 1;
-    return st.turnOrder;
+    const to = st.turnOrder;
+    const count = (st.tokens || []).length;
+    const idx = Number(to.currentIdx);
+    to.currentIdx = count && Number.isInteger(idx) && idx >= 0 ? idx % count : 0;
+    const round = Number(to.round);
+    to.round = Number.isInteger(round) && round > 0 ? round : 1;
+    return to;
 }
 
 function RESET_ACTIONS_FOR_CURRENT_FIGHTER(st) {
@@ -49,7 +55,9 @@ function SYNC_PLAYER_TOKENS_WITH_CHARS(st) {
     if (!st || !st.tokens) return;
     st.tokens.forEach(tok => {
         if (tok.isPlayer && cs[tok.charIdx]) {
-            const ch = cs[tok.charIdx];
+            const rc = typeof GET_ACTIVE_ROOM_CODE === 'function' ? GET_ACTIVE_ROOM_CODE() : null;
+            const ch = typeof GET_CHAR_FOR_ROOM === 'function'
+                ? GET_CHAR_FOR_ROOM(cs[tok.charIdx], rc) : cs[tok.charIdx];
             tok.name = ch.name || tok.name;
             tok.hp = ch.hp ?? 10;
             tok.maxHp = ch.maxHp || 10;
@@ -74,8 +82,25 @@ CLICK_MAP_TOKEN = function(tIdx) {
 GM_NEXT_TURN = function() {
     const st = GET_MAP_STATE();
     SYNC_PLAYER_TOKENS_WITH_CHARS(st);
-    if (!st.tokens || !st.tokens.length) return;
     const to = ENSURE_TURN_STATE(st);
+    const cs = GC();
+    const rc = typeof GET_ACTIVE_ROOM_CODE === 'function' ? GET_ACTIVE_ROOM_CODE() : null;
+    const canTakeTurn = tok => {
+        if (!tok || !(Number(tok.hp) > 0)) return false;
+        if (!tok.isPlayer) return true;
+        if (!cs[tok.charIdx]) return false;
+        if (typeof IS_HERO_INACTIVE_IN_ROOM === 'function' && IS_HERO_INACTIVE_IN_ROOM(tok.charIdx, rc)) return false;
+        const ch = typeof GET_CHAR_FOR_ROOM === 'function'
+            ? GET_CHAR_FOR_ROOM(cs[tok.charIdx], rc) : cs[tok.charIdx];
+        return ch && ch.inCombat !== false;
+    };
+    if (!(st.tokens || []).some(canTakeTurn)) {
+        to.active = false;
+        to.actionsLeft = to.attacksLeft = to.bonusLeft = 0;
+        SAVE_MAP_STATE(st);
+        RENDER_MAP_AREA();
+        return;
+    }
     to.active = true;
 
     let loops = 0;
@@ -86,7 +111,7 @@ GM_NEXT_TURN = function() {
             to.round = (to.round || 1) + 1;
         }
         loops++;
-    } while (st.tokens[to.currentIdx].hp <= 0 && loops < st.tokens.length);
+    } while (!canTakeTurn(st.tokens[to.currentIdx]) && loops < st.tokens.length);
 
     RESET_ACTIONS_FOR_CURRENT_FIGHTER(st);
     SAVE_MAP_STATE(st);
@@ -124,7 +149,8 @@ function BG3_EXECUTE_ENEMY_AI_TURN() {
     const targetAC = CAC(targetChar);
 
     const d20 = Math.floor(Math.random() * 20) + 1;
-    const atkBonus = parseInt(enemyTok.atkBonus) || 4;
+    const parsedAtkBonus = parseInt(enemyTok.atkBonus, 10);
+    const atkBonus = Number.isFinite(parsedAtkBonus) ? parsedAtkBonus : 4;
     const totalAtk = d20 + atkBonus;
     const isCrit = (d20 === 20);
     const isHit = isCrit || (d20 !== 1 && totalAtk >= targetAC);
@@ -397,8 +423,12 @@ function BG3_APPLY_DAMAGE_TO_SELECTED_TOKEN(dmg, atkTotal, isCrit, actionTitle) 
         return;
     }
 
-    const targetAC = targetTok.ac || 12;
-    const isHit = isCrit || (atkTotal >= targetAC);
+    dmg = Number(dmg);
+    atkTotal = Number(atkTotal);
+    if (!Number.isFinite(dmg) || dmg < 0 || !Number.isFinite(atkTotal)) return;
+    const parsedAC = Number(targetTok.ac);
+    const targetAC = targetTok.ac != null && Number.isFinite(parsedAC) ? parsedAC : 12;
+    const isHit = isCrit || (atkTotal !== 1 && atkTotal >= targetAC);
 
     if (isHit) {
         if (targetTok.isPlayer && cs[targetTok.charIdx]) {
