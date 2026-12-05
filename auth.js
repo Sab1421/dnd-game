@@ -32,15 +32,18 @@ function LEGACY_SIMPLE_HASH(str) {
 }
 
 function GET_ACCOUNTS() {
-    const raw = localStorage.getItem('dnd_users_accounts');
-    if (!raw) return {};
-    try { return JSON.parse(raw); } catch (e) { return {}; }
+    try {
+        const parsed = JSON.parse(localStorage.getItem('dnd_users_accounts') || '{}');
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+        return Object.fromEntries(Object.entries(parsed).filter(([, a]) => a && typeof a === 'object' && !Array.isArray(a)));
+    } catch (e) { return {}; }
 }
 
 function SAVE_ACCOUNTS(accObj) {
     const str = JSON.stringify(accObj);
-    localStorage.setItem('dnd_users_accounts', str);
-    fetch(`${AUTH_FIREBASE_URL}/users_accounts.json`, {
+    try { localStorage.setItem('dnd_users_accounts', str); }
+    catch (e) { console.warn('Не удалось сохранить локальный кэш аккаунтов:', e); }
+    return fetch(`${AUTH_FIREBASE_URL}/users_accounts.json`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: str
@@ -48,16 +51,20 @@ function SAVE_ACCOUNTS(accObj) {
 }
 
 function GET_CURRENT_USER() {
+    try {
     const raw = localStorage.getItem('dnd_active_auth_user');
     if (raw) {
-        try { return JSON.parse(raw); } catch (e) {}
+        try {
+            const u = JSON.parse(raw);
+            if (u && typeof u.login === 'string' && u.login.trim()) return u;
+        } catch (e) {}
     }
     // Если остался вход от прошлой версии в dnd_current_account — подхватываем его!
     const oldRaw = localStorage.getItem('dnd_current_account');
     if (oldRaw) {
         try {
             const oldAcc = JSON.parse(oldRaw);
-            if (oldAcc && oldAcc.login) {
+            if (oldAcc && typeof oldAcc.login === 'string' && oldAcc.login.trim()) {
                 const u = { login: oldAcc.login.toLowerCase(), displayName: oldAcc.displayName || oldAcc.login };
                 localStorage.setItem('dnd_active_auth_user', JSON.stringify(u));
                 return u;
@@ -65,6 +72,7 @@ function GET_CURRENT_USER() {
         } catch (e) {}
     }
     return null;
+    } catch (e) { return null; }
 }
 
 function SAVE_CURRENT_USER(userObj) {
@@ -82,6 +90,7 @@ function SAVE_CURRENT_USER(userObj) {
 }
 
 function SET_AUTH_MODE(mode) {
+    if (window._authSubmitting) return;
     window._authMode = mode;
     RENDER_AUTH_SCREEN();
 }
@@ -112,24 +121,12 @@ function LOGOUT_ACCOUNT() {
             } catch (e) {}
         }
 
-        const activeUser = GET_CURRENT_USER();
-        if (activeUser && activeUser.login) {
-            const k = activeUser.login.toLowerCase().trim();
-            if (!merged[k]) {
-                merged[k] = {
-                    login: activeUser.login,
-                    displayName: activeUser.displayName || activeUser.login,
-                    passHash: activeUser.passHash || '',
-                    createdAt: 'Восстановлен'
-                };
-            }
-        }
-
-        const res = await fetch(`${AUTH_FIREBASE_URL}/users_accounts.json`);
+        // Сессия не является записью аккаунта: она может не содержать пароль.
+        const res = await fetch(`${AUTH_FIREBASE_URL}/users_accounts.json`, { signal: AbortSignal.timeout(15000) });
         if (res.ok) {
             const remote = await res.json();
             if (remote && typeof remote === 'object') {
-                merged = Object.assign({}, remote, merged);
+                merged = Object.assign({}, merged, remote);
             }
         }
 
@@ -140,6 +137,8 @@ function LOGOUT_ACCOUNT() {
 })();
 
 async function SUBMIT_AUTH_FORM() {
+    if (window._authSubmitting) return;
+    const authMode = window._authMode;
     const loginInp = document.getElementById('auth-login-inp');
     const passInp = document.getElementById('auth-pass-inp');
     const nameInp = document.getElementById('auth-name-inp');
@@ -160,6 +159,11 @@ async function SUBMIT_AUTH_FORM() {
 
     if (loginKey.length < 2) { showErr('Логин должен содержать минимум 2 символа.'); return; }
     if (pass.length < 2) { showErr('Введите пароль.'); return; }
+    if (/[.#$\\[\\]\\/\\u0000-\\u001f\\u007f]/.test(loginKey) || ['__proto__', 'constructor', 'prototype'].includes(loginKey)) {
+        showErr('Логин содержит недопустимые символы.');
+        return;
+    }
+    window._authSubmitting = true;
 
     if (submitBtn) {
         submitBtn.disabled = true;
@@ -184,7 +188,10 @@ async function SUBMIT_AUTH_FORM() {
             const remOld = await oldAccRes.json();
             if (remOld && typeof remOld === 'object') {
                 Object.values(remOld).forEach(a => {
-                    if (a && a.login) accounts[a.login.toLowerCase().trim()] = a;
+                    if (a && typeof a.login === 'string') {
+                        const key = a.login.toLowerCase().trim();
+                        if (!Object.hasOwn(accounts, key)) accounts[key] = a;
+                    }
                 });
             }
         }
@@ -201,9 +208,10 @@ async function SUBMIT_AUTH_FORM() {
     const newHash = HASH_PASSWORD(loginKey + ':' + pass);
     const oldHash = LEGACY_SIMPLE_HASH(pass);
 
-    const existingAcc = accounts[loginKey] || accounts['user_' + loginKey];
+    const candidate = (Object.hasOwn(accounts, loginKey) ? accounts[loginKey] : accounts['user_' + loginKey]);
+    const existingAcc = candidate && typeof candidate === 'object' && !Array.isArray(candidate) ? candidate : null;
 
-    if (window._authMode === 'register') {
+    if (authMode === 'register') {
         if (existingAcc) {
             if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '✅ Создать аккаунт и войти'; }
             showErr('Этот логин уже занят! Переключитесь на вкладку «🔑 Вход» сверху.');
@@ -218,7 +226,7 @@ async function SUBMIT_AUTH_FORM() {
     } else {
         // Если аккаунт уже есть в базе — проверяем пароль
         if (existingAcc) {
-            if (existingAcc.passHash && existingAcc.passHash !== newHash && existingAcc.passHash !== oldHash) {
+            if (!existingAcc.passHash || (existingAcc.passHash !== newHash && existingAcc.passHash !== oldHash)) {
                 if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = '🚪 Войти в аккаунт'; }
                 showErr('Неверный пароль!');
                 return;
@@ -233,19 +241,7 @@ async function SUBMIT_AUTH_FORM() {
     }
 
     // Привязываем твоих персонажей с этого устройства или совпадающих по имени владельца к твоему логину
-    const cs = GC();
-    let charsUpdated = false;
-    const hasAnyOwned = cs.some(c => c && (c.owner === loginKey || c.ownerId === loginKey));
-    cs.forEach(c => {
-        if (!c) return;
-        if (!hasAnyOwned && (!c.owner || c.owner.startsWith('guest_') || c.owner.startsWith('acc_'))) {
-            c.owner = loginKey;
-            c.ownerId = loginKey;
-            c.ownerName = accounts[loginKey].displayName || rawLogin;
-            charsUpdated = true;
-        }
-    });
-    if (charsUpdated) SC(cs);
+    // Старых героев пользователь привязывает явно, а не всех сразу при входе.
 
     SAVE_ACCOUNTS(accounts);
     SAVE_CURRENT_USER({
@@ -260,6 +256,7 @@ async function SUBMIT_AUTH_FORM() {
         console.error('Ошибка входа в аккаунт:', e);
         showErr('Не удалось завершить вход. Проверьте доступность хранилища браузера и повторите попытку.');
     } finally {
+        window._authSubmitting = false;
         if (submitBtn) {
             submitBtn.disabled = false;
             submitBtn.textContent = window._authMode === 'register'
@@ -368,6 +365,8 @@ function APPLY_PROGRESS_SNAPSHOT(c, snap) {
     ROOM_PROGRESS_FIELDS.forEach(k => {
         if (snap[k] !== undefined) {
             c[k] = JSON.parse(JSON.stringify(snap[k]));
+        } else {
+            delete c[k];
         }
     });
     AB(c);
@@ -473,10 +472,11 @@ function LOAD_HERO_STATE_FOR_ROOM(c, roomCode) {
 // ================================================================
 function IS_MY_HERO(c, user) {
     if (!c || !user) return false;
-    const uLogin = (user.login || '').toLowerCase();
-    return (c.owner && c.owner.toLowerCase() === uLogin) ||
-           (c.ownerId && c.ownerId.toLowerCase() === uLogin) ||
-           (c.ownerId && c.ownerId.toLowerCase() === 'user_' + uLogin);
+    const uLogin = String(user.login || '').toLowerCase();
+    if (!uLogin) return false;
+    return String(c.owner || '').toLowerCase() === uLogin ||
+           String(c.ownerId || '').toLowerCase() === uLogin ||
+           String(c.ownerId || '').toLowerCase() === 'user_' + uLogin;
 }
 
 // Открыть окно «Поделиться шаблоном» (из Лобби или из игры)
@@ -495,6 +495,7 @@ window.OPEN_SHARE_CHAR_MODAL = function(charIdxOrId) {
 
     const user = GET_CURRENT_USER();
     const cont = document.getElementById('gm-tool-modal-content');
+    if (!cont) return;
     cont.style.maxWidth = '580px';
     cont.innerHTML = `
         <h2>📤 Поделиться шаблоном персонажа «${c.name || 'Герой'}»</h2>
@@ -785,7 +786,8 @@ function PLAYER_EDIT_HERO_SHEET_IN_LOBBY(heroId) {
     const cs = GC();
     const idx = cs.findIndex(c => c && c.id === heroId);
     if (idx === -1) return;
-    if (cs[idx]._baseSnapshot && (cs[idx].level || 1) > 1) {
+    if (!IS_MY_HERO(cs[idx], GET_CURRENT_USER())) return;
+    if (cs[idx]._baseSnapshot && cs[idx]._activeRoomCode) {
         if (cs[idx]._activeRoomCode) {
             if (!cs[idx].roomProgress) cs[idx].roomProgress = {};
             cs[idx].roomProgress[cs[idx]._activeRoomCode] = EXTRACT_PROGRESS_SNAPSHOT(cs[idx]);
@@ -853,6 +855,10 @@ function PLAYER_CREATE_AUTO_HERO() {
 
     const rName = races[Math.floor(Math.random() * races.length)];
     const rData = gameData.races[rName];
+    if (!rData || !classes.length || !bgs.length) {
+        showMessage('Нет данных', 'Для генерации нужны хотя бы одна раса, класс и предыстория.');
+        return;
+    }
     const subKeys = rData.sub ? Object.keys(rData.sub) : [];
     const subName = subKeys.length > 0 ? subKeys[Math.floor(Math.random() * subKeys.length)] : '';
     const cName = classes[Math.floor(Math.random() * classes.length)];
@@ -876,7 +882,7 @@ function PLAYER_CREATE_AUTO_HERO() {
         'Друид': [{name:'Боевой посох',qty:1,eq:true},{name:'Кожаный доспех',qty:1,eq:true}]
     };
 
-    const classSpells = gameData.spells.filter(s => s.classes.includes(cName) && s.level <= 1).slice(0, 4).map(s => s.name);
+    const classSpells = gameData.spells.filter(s => s && Array.isArray(s.classes) && s.classes.includes(cName) && s.level <= 1).slice(0, 4).map(s => s.name);
     const items = (starterWeapons[cName] || [{name:'Кинжал',qty:1,eq:true}]).concat([{name:'Зелье лечения',qty:2,eq:false}]);
 
     const newHero = BUILD_HERO_FROM_CONFIG({
@@ -983,7 +989,7 @@ window.CLAIM_OLD_HERO_TO_MY_ACC = function(heroId) {
     if (!user) return;
     const cs = GC();
     const h = cs.find(c => c && c.id === heroId);
-    if (!h) return;
+    if (!h || (h.owner && !String(h.owner).startsWith('guest_') && !String(h.owner).startsWith('acc_'))) return;
     h.owner = user.login;
     h.ownerId = user.login;
     h.ownerName = user.displayName;
@@ -1005,7 +1011,7 @@ RENDER_LOBBY_HTML = function() {
     const sharedTemplates = GET_SHARED_TEMPLATES();
 
     const userHeroes = cs.filter(c => IS_MY_HERO(c, user));
-    const unclaimedHeroes = cs.filter(c => c && !IS_MY_HERO(c, user) && (!c.owner || c.owner.startsWith('guest_') || c.owner.startsWith('acc_')));
+    const unclaimedHeroes = cs.filter(c => c && !IS_MY_HERO(c, user) && (!c.owner || String(c.owner).startsWith('guest_') || String(c.owner).startsWith('acc_')));
 
     const profileBarHTML = `
         <div style="max-width:1040px; margin:16px auto 24px auto; background:#181715; border:1px solid #c9a96e; padding:12px 20px; border-radius:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
@@ -1138,7 +1144,7 @@ RENDER_LOBBY_HTML = function() {
                     const roomKeys = h.roomProgress ? Object.keys(h.roomProgress) : [];
                     const progressBadges = roomKeys.length > 0
                         ? roomKeys.map(rk => {
-                            const rp = h.roomProgress[rk];
+                            const rp = h.roomProgress[rk] || {};
                             return `<span style="background:#25221e; border:1px solid #524a3d; color:#e6c88c; padding:2px 8px; border-radius:6px; font-size:0.78rem;">Комната #${rk}: <b>${rp.level || 1} ур.</b> (🪙 ${rp.money?.gp || 0} зм)</span>`;
                         }).join(' ')
                         : `<span style="color:#888; font-size:0.8rem;">Стартовый 1 уровень</span>`;
