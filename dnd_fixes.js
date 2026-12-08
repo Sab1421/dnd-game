@@ -587,7 +587,7 @@
         const available = allFeats.filter(f => {
             if ((char.chosenFeats || []).includes(f.name)) return false;
             const reqRaces = FEAT_RACE_REQ[f.name];
-            if (reqRaces && char.race && !reqRaces.includes(char.race)) return false;
+            if (reqRaces && !reqRaces.includes(char.race)) return false;
             return true;
         });
 
@@ -990,6 +990,8 @@
         const c = cs[PI];
         const sp = gameData.spells.find(s => s.name === spellName);
         if (!c || !sp) return;
+        window._lastCastSucceeded = false;
+        window._lastCastMeta = null;
 
         const st = GET_MAP_STATE();
         const to = ENSURE_TURN_STATE(st);

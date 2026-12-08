@@ -115,7 +115,7 @@
 
     function BUILD_NAV_FIELD(blocked, cols, rows, startC, startR) {
         const total = cols * rows;
-        const dist = new Float32Array(total);
+        const dist = new Float64Array(total);
         const parent = new Int32Array(total);
         dist.fill(Infinity);
         parent.fill(-1);
@@ -449,7 +449,7 @@
             box.style.cssText = 'position:absolute; top:54px; left:50%; transform:translateX(-50%); z-index:18; padding:6px 14px; border-radius:20px; font-size:0.84rem; font-weight:bold; pointer-events:none; box-shadow:0 6px 18px rgba(0,0,0,0.85); white-space:nowrap;';
             mapArea.appendChild(box);
         }
-        if (lastHintText !== text) {
+        if (lastHintText !== text || box.textContent !== text) {
             lastHintText = text;
             box.style.background = isError ? 'rgba(92, 28, 28, 0.94)' : 'rgba(22, 20, 18, 0.94)';
             box.style.color = isError ? '#fecaca' : '#e6c88c';
@@ -636,9 +636,13 @@
     const _ORIG_BASIC_ACT = window.TAC_USE_BASIC_ACTION;
     if (typeof _ORIG_BASIC_ACT === 'function') {
         window.TAC_USE_BASIC_ACTION = function(actId) {
-            _ORIG_BASIC_ACT(actId);
+            const before = window.ENSURE_TURN_STATE(GET_MAP_STATE());
+            const actionsBefore = before.actionsLeft;
+            const bonusBefore = before.bonusLeft;
+            const result = _ORIG_BASIC_ACT(actId);
             const st = GET_MAP_STATE();
             const to = window.ENSURE_TURN_STATE(st);
+            if (!(to.actionsLeft < actionsBefore || to.bonusLeft < bonusBefore)) return result;
             if (actId === 'dash') {
                 const cs = GC();
                 const spd = parseInt(cs[PI]?.speed, 10) || 30;
@@ -784,6 +788,8 @@
                     return;
                 }
             }
+            window._lastCastSucceeded = false;
+            window._lastCastMeta = null;
             const res = _ORIG_CAST_BG3(spellName);
             const st = GET_MAP_STATE();
             const to = window.ENSURE_TURN_STATE(st);
@@ -893,8 +899,11 @@
         const orig = window[fnName];
         if (typeof orig !== 'function') return;
         window[fnName] = function(...args) {
+            const before = GET_MAP_STATE();
+            const wasActive = !!(before.turnOrder && before.turnOrder.active);
             const r = orig.apply(this, args);
             const st = GET_MAP_STATE();
+            if (wasActive || !st.turnOrder || !st.turnOrder.active) return r;
             const cs = GC();
             const spd = parseInt(cs[PI]?.speed, 10) || 30;
             const to = window.ENSURE_TURN_STATE(st);
@@ -1117,6 +1126,7 @@
                     dirty: false
                 };
                 const act = (e.button === 2) ? 'erase' : window._gmWallBrushAction;
+                wallPaintCache.action = act;
                 PAINT_WALL_AT_EVENT(e, act);
                 return;
             }
@@ -1126,7 +1136,7 @@
         const origMove = mapArea.onmousemove;
         mapArea.onmousemove = function(e) {
             if (isGM && window._gmWallBrushMode && isPaintingWalls) {
-                PAINT_WALL_AT_EVENT(e);
+                PAINT_WALL_AT_EVENT(e, wallPaintCache && wallPaintCache.action);
                 return;
             }
 

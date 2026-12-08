@@ -264,7 +264,11 @@ function RENDER_BG3_COMBAT_HUD() {
     SYNC_MY_PLAYER_INDEX();
     const cs = GC();
     const c = cs[PI];
-    if (!c) return;
+    if (!c) {
+        hudBox.innerHTML = '';
+        hudBox.style.display = 'none';
+        return;
+    }
     const st = GET_MAP_STATE();
     SYNC_PLAYER_TOKENS_WITH_CHARS(st);
 
@@ -417,6 +421,7 @@ function BG3_APPLY_DAMAGE_TO_SELECTED_TOKEN(dmg, atkTotal, isCrit, actionTitle) 
     const targetTok = tokens[window._bg3SelectedTargetIdx];
     const cs = GC();
     const attacker = cs[PI];
+    if (!attacker) return;
 
     if (!targetTok) {
         LOG_COMBAT_TO_CHAT(`⚔️ «${attacker.name}» использует «${actionTitle}» | Попадание: ${atkTotal} | Урон: ${dmg}`);
@@ -525,7 +530,12 @@ function BG3_PLAYER_CAST_SPELL(spellName) {
     if (isBonus && to.bonusLeft <= 0) return;
     if (!isBonus && to.actionsLeft <= 0) return;
 
-    CAST_SPELL(spellName);
+    window._lastCastSucceeded = false;
+    const castResult = CAST_SPELL(spellName);
+    if (castResult === false || !window._lastCastSucceeded) {
+        RENDER_MAP_AREA();
+        return;
+    }
 
     const freshSt = GET_MAP_STATE();
     const freshTo = ENSURE_TURN_STATE(freshSt);
@@ -576,6 +586,7 @@ function OPEN_AMBUSH_MODAL() {
     const tokens = st.tokens || [];
     const vn = GET_ACTIVE_VN_DIALOG();
     const cont = document.getElementById('gm-tool-modal-content');
+    if (!cont) return;
     cont.style.maxWidth = '640px';
 
     let ambushTargetsHTML = '';
@@ -675,17 +686,32 @@ function ENSURE_ATTACKER_TOKEN_ON_MAP(st, cs) {
 
 // Внезапная атака по уже существующей фишке на карте (без дублирования монстров!)
 function START_PLAYER_AMBUSH_TOKEN(targetTokIdx) {
-    CM('gm-tool-modal');
     const cs = GC();
-    cs.forEach(m => { m.inCombat = true; });
+    const st = GET_MAP_STATE();
+    const targetTok = st.tokens && st.tokens[targetTokIdx];
+    if (!cs[PI] || !Number.isInteger(targetTokIdx) || !targetTok ||
+        (targetTok.hp ?? 1) <= 0 ||
+        (targetTok.isPlayer && targetTok.charIdx === PI)) return;
+    if (!IS_MAP_POINT_VISIBLE_FOR_PLAYER(st, targetTok.x, targetTok.y)) return;
+    if (typeof IS_ROOM_PAUSED === 'function' && IS_ROOM_PAUSED()) return;
+    if (typeof IS_HERO_INACTIVE_IN_ROOM === 'function' &&
+        (IS_HERO_INACTIVE_IN_ROOM(PI) ||
+         (targetTok.isPlayer && IS_HERO_INACTIVE_IN_ROOM(targetTok.charIdx)))) return;
+
+    CM('gm-tool-modal');
+    const rc = typeof GET_ACTIVE_ROOM_CODE === 'function' ? GET_ACTIVE_ROOM_CODE() : null;
+    const party = typeof GET_ROOM_PARTY_INDICES === 'function'
+        ? GET_ROOM_PARTY_INDICES(rc) : cs.map((_, i) => i);
+    party.forEach(i => {
+        if (!cs[i]) return;
+        if (typeof MUTATE_HERO_IN_ROOM === 'function') {
+            MUTATE_HERO_IN_ROOM(cs[i], rc, ch => { ch.inCombat = true; });
+        } else cs[i].inCombat = true;
+    });
     SC(cs);
 
     SAVE_ACTIVE_VN_DIALOG(null);
     if (typeof VN_PLAYER_LEAVE === 'function') VN_PLAYER_LEAVE();
-    const st = GET_MAP_STATE();
-    if (!st.tokens || !st.tokens[targetTokIdx]) return;
-
-    const targetTok = st.tokens[targetTokIdx];
     const myTokIdx = ENSURE_ATTACKER_TOKEN_ON_MAP(st, cs);
 
     st.turnOrder = {
@@ -707,9 +733,20 @@ function START_PLAYER_AMBUSH_TOKEN(targetTokIdx) {
 
 // Внезапная атака по собеседнику-NPC из окна диалога
 function START_PLAYER_AMBUSH(enemyName, icon, hp, ac) {
-    CM('gm-tool-modal');
     const cs = GC();
-    cs.forEach(m => { m.inCombat = true; });
+    if (!cs[PI] || typeof enemyName !== 'string' || !enemyName.trim()) return;
+    if (typeof IS_ROOM_PAUSED === 'function' && IS_ROOM_PAUSED()) return;
+    if (typeof IS_HERO_INACTIVE_IN_ROOM === 'function' && IS_HERO_INACTIVE_IN_ROOM(PI)) return;
+    CM('gm-tool-modal');
+    const rc = typeof GET_ACTIVE_ROOM_CODE === 'function' ? GET_ACTIVE_ROOM_CODE() : null;
+    const party = typeof GET_ROOM_PARTY_INDICES === 'function'
+        ? GET_ROOM_PARTY_INDICES(rc) : cs.map((_, i) => i);
+    party.forEach(i => {
+        if (!cs[i]) return;
+        if (typeof MUTATE_HERO_IN_ROOM === 'function') {
+            MUTATE_HERO_IN_ROOM(cs[i], rc, ch => { ch.inCombat = true; });
+        } else cs[i].inCombat = true;
+    });
     SC(cs);
 
     SAVE_ACTIVE_VN_DIALOG(null);
