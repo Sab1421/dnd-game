@@ -1,15 +1,17 @@
 // ================================================================
-// 📡 ВНЕШНИЕ УВЕДОМЛЕНИЯ С САЙТА (external_notifications.js)
+// 📡 ВНЕШНИЕ УВЕДОМЛЕНИЯ С САЙТА v2.0 (external_notifications.js)
 // Доставляют оповещения, даже когда браузер/вкладка полностью закрыты!
-// Игрок сам выбирает удобный канал (или несколько сразу):
-//   1. 📱 ntfy (бесплатные пуши на Android/iOS/ПК — работает СРАЗУ без сервера)
-//   2. 💬 Discord Webhook (в личный сервер Discord — работает СРАЗУ без сервера)
-//   3. 🔔 Настоящий Web Push (PWA, пуши прямо от сайта — через Cloudflare Worker)
-//   4. 🤖 Telegram-бот (сообщения в ЛС ТГ — через тот же Cloudflare Worker)
-// + Кнопка для ГМ «📣 Созвать партию за стол»
-// + Встроенный генератор VAPID-ключей для Админа (без консоли и npm!)
+// Понятный выбор способа для каждого игрока:
+//   • 🔕 Только на сайте
+//   • 💬 Discord (Webhook — работает сразу, без сервера)
+//   • 📱 ntfy (бесплатные пуши на телефон/ПК без Discord — работает сразу)
+//   • 🔔 Web Push от самого сайта (PWA — через Cloudflare Worker)
+//   • 🤖 Telegram-бот (через Cloudflare Worker)
+//   • ✨ Сразу несколько каналов (комбинированный режим)
+// + Быстрая карточка выбора канала в Профиле и в «🔔 Оповещения → 📡 Вне сайта»
+// + Кнопка для ГМ «📣 Созвать партию за стол (Push)»
 // ================================================================
-(function INIT_EXTERNAL_NOTIFICATIONS_V1() {
+(function INIT_EXTERNAL_NOTIFICATIONS_V2() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_MY_EXT_KEY = 'dnd_ext_notif_my_v1';
     const LS_RELAY_KEY = 'dnd_ext_notif_relay_v1';
@@ -26,11 +28,21 @@
     const IS_GM = () => { const s = (typeof GET_SESSION === 'function') ? GET_SESSION() : null; return !!(s && s.role === 'gm'); };
     const IS_ADM = () => (typeof window.IS_ADMIN === 'function') && window.IS_ADMIN();
 
+    const CHANNEL_MODES = [
+        { id: 'none',     icon: '🔕', name: 'Только на сайте', sub: 'Без внешних пушей' },
+        { id: 'discord',  icon: '💬', name: 'Discord',         sub: 'Свой Webhook (сразу)' },
+        { id: 'ntfy',     icon: '📱', name: 'ntfy (Телефон)',  sub: 'Без Discord (сразу)' },
+        { id: 'webPush',  icon: '🔔', name: 'Пуши сайта (PWA)',sub: 'Прямо от браузера' },
+        { id: 'telegram', icon: '🤖', name: 'Telegram-бот',    sub: 'В личку Telegram' },
+        { id: 'multi',    icon: '✨', name: 'Несколько сразу', sub: 'Любая комбинация' }
+    ];
+
     function DEFAULT_USER_CHANNELS() {
         return {
             enabled: true,
+            preferredMode: 'none', // 'none' | 'discord' | 'ntfy' | 'webPush' | 'telegram' | 'multi'
             onlyWhenOffline: true,
-            tzOffsetMin: -new Date().getTimezoneOffset(), // напр. +180 для МСК
+            tzOffsetMin: -new Date().getTimezoneOffset(),
             quietHours: { enabled: false, start: '23:00', end: '08:00' },
             events: {
                 dm: true,
@@ -59,11 +71,24 @@
         };
     }
 
+    function INFER_PREFERRED_MODE(cfg) {
+        if (!cfg || !cfg.enabled) return 'none';
+        const active = [];
+        if (cfg.discord && cfg.discord.enabled) active.push('discord');
+        if (cfg.ntfy && cfg.ntfy.enabled) active.push('ntfy');
+        if (cfg.webPush && cfg.webPush.enabled) active.push('webPush');
+        if (cfg.telegram && cfg.telegram.enabled) active.push('telegram');
+        if (active.length === 0) return 'none';
+        if (active.length === 1) return active[0];
+        return 'multi';
+    }
+
     function MERGE_CHANNELS(raw) {
         const d = DEFAULT_USER_CHANNELS();
         if (!raw || typeof raw !== 'object') return d;
-        return {
+        const merged = {
             enabled: raw.enabled !== false,
+            preferredMode: raw.preferredMode || '',
             onlyWhenOffline: raw.onlyWhenOffline !== false,
             tzOffsetMin: typeof raw.tzOffsetMin === 'number' ? raw.tzOffsetMin : d.tzOffsetMin,
             quietHours: Object.assign({}, d.quietHours, raw.quietHours || {}),
@@ -73,11 +98,15 @@
             telegram: Object.assign({}, d.telegram, raw.telegram || {}),
             webPush: Object.assign({}, d.webPush, raw.webPush || {})
         };
+        if (!CHANNEL_MODES.some(m => m.id === merged.preferredMode)) {
+            merged.preferredMode = INFER_PREFERRED_MODE(merged);
+        }
+        return merged;
     }
 
     window._extNotifMy = DEFAULT_USER_CHANNELS();
     window._extNotifRelay = { workerUrl: '', vapidPublicKey: '', tgBotUsername: '' };
-    window._extNotifUsersCache = {}; // { [login]: channelConfig }
+    window._extNotifUsersCache = {};
     window._extNotifUi = {
         activeInNotifModal: false,
         showAdminRelay: false,
@@ -91,14 +120,12 @@
     let myChanBoundLogin = '';
 
     // ================================================================
-    // 1. PWA: РЕГИСТРАЦИЯ SERVICE WORKER И КНОПКА УСТАНОВКИ ПРИЛОЖЕНИЯ
+    // 1. PWA: РЕГИСТРАЦИЯ SERVICE WORKER И УСТАНОВКА ПРИЛОЖЕНИЯ
     // ================================================================
     window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         window._extPwaInstallPrompt = e;
-        if (document.getElementById('site-notif-modal')?.classList.contains('active')) {
-            RENDER_EXT_IF_OPEN();
-        }
+        RENDER_EXT_IF_OPEN();
     });
 
     function REGISTER_SW_SAFE() {
@@ -133,8 +160,8 @@
         const p = window._extPwaInstallPrompt;
         if (!p) {
             showMessage(
-                '📱 Установка на экран',
-                'На <b>iPhone / iPad (Safari)</b>: нажмите кнопку <b>«Поделиться»</b> → <b>«На экран „Домой“»</b>.<br><br>На <b>Android / ПК (Chrome, Edge)</b>: нажмите значок установки в адресной строке браузера.'
+                '📲 Установка как приложение (PWA)',
+                'На <b>iPhone / iPad (Safari)</b>: нажмите <b>«Поделиться»</b> → <b>«На экран „Домой“»</b>.<br><br>На <b>Android / ПК (Chrome, Edge)</b>: нажмите значок установки в адресной строке браузера или меню «Установить приложение».'
             );
             return;
         }
@@ -164,6 +191,7 @@
         if (!login) return;
         window._extNotifUsersCache[login] = window._extNotifMy;
         SYNC_LOGIN_TO_SW();
+        INJECT_PROFILE_CHANNEL_STRIP();
 
         if (window.firebase && firebase.apps && firebase.apps.length) {
             firebase.database().ref(`campaign_v2/user_push_channels/${login}`).set(window._extNotifMy).catch(() => {});
@@ -192,7 +220,6 @@
     }
 
     function SYNC_CLOUD_CONFIGS() {
-        // 1. Общий relay-конфиг сайта (workerUrl + vapidPublicKey + tgBotUsername)
         if (!relayBound) {
             fetch(`${FB_ROOT}/site_config/push_relay.json`)
                 .then(r => r.ok ? r.json() : null)
@@ -226,7 +253,6 @@
             }
         }
 
-        // 2. Мои персональные каналы
         const login = CUR_LOGIN();
         if (!login || login === myChanBoundLogin) return;
         myChanBoundLogin = login;
@@ -241,6 +267,7 @@
                     window._extNotifUsersCache[login] = window._extNotifMy;
                     try { localStorage.setItem(LS_MY_EXT_KEY, JSON.stringify(window._extNotifMy)); } catch (e) {}
                     RENDER_EXT_IF_OPEN();
+                    INJECT_PROFILE_CHANNEL_STRIP();
                 }
             }).catch(() => {});
     }
@@ -268,7 +295,7 @@
     }
 
     // ================================================================
-    // 3. ЯДРО ДОСТАВКИ ВНЕШНИХ УВЕДОМЛЕНИЙ (NTFY + DISCORD + TG + WEBPUSH)
+    // 3. ЯДРО ДОСТАВКИ ВНЕШНИХ УВЕДОМЛЕНИЙ (УВАЖАЕТ ВЫБРАННЫЙ РЕЖИМ)
     // ================================================================
     function IS_TARGET_CURRENTLY_ONLINE(targetLogin) {
         const key = SAFE_KEY(targetLogin);
@@ -300,15 +327,26 @@
         try { return location.origin + location.pathname; } catch (e) { return 'https://sab1421.github.io/dnd-game/'; }
     }
 
+    function SHOULD_SEND_TO_CHANNEL(cfg, chName) {
+        const mode = cfg.preferredMode || 'none';
+        if (mode === 'none' || !cfg.enabled) return false;
+        if (mode === 'multi') return !!(cfg[chName] && cfg[chName].enabled);
+        return mode === chName;
+    }
+
     window.DISPATCH_EXTERNAL_NOTIFICATION = async function(targetLogin, opts = {}) {
         const key = SAFE_KEY(targetLogin);
         if (!key) return { sent: 0, results: [] };
         const force = !!opts.force;
-        const evCat = opts.cat || 'dm'; // 'dm' | 'invites' | 'forum' | 'session'
+        const evCat = opts.cat || 'dm';
 
         const cfg = await FETCH_TARGET_CHANNELS(key);
-        if (!cfg || !cfg.enabled) return { sent: 0, skipped: 'disabled', results: [] };
-        if (!force && cfg.events && cfg.events[evCat] === false) return { sent: 0, skipped: 'cat_off', results: [] };
+        if (!cfg || !cfg.enabled || cfg.preferredMode === 'none') {
+            return { sent: 0, skipped: 'disabled', results: [] };
+        }
+        if (!force && cfg.events && cfg.events[evCat] === false) {
+            return { sent: 0, skipped: 'cat_off', results: [] };
+        }
         if (!force && cfg.onlyWhenOffline && IS_TARGET_CURRENTLY_ONLINE(key)) {
             return { sent: 0, skipped: 'user_online', results: [] };
         }
@@ -323,8 +361,8 @@
         const jobs = [];
         const results = [];
 
-        // 1. ntfy.sh (Zero-backend, JSON POST — поддерживает кириллицу и эмодзи!)
-        if (cfg.ntfy && cfg.ntfy.enabled && cfg.ntfy.topic) {
+        // 1. ntfy.sh
+        if (SHOULD_SEND_TO_CHANNEL(cfg, 'ntfy') && cfg.ntfy && cfg.ntfy.topic) {
             const srv = String(cfg.ntfy.server || 'https://ntfy.sh').trim().replace(/\/+$/, '');
             const topic = String(cfg.ntfy.topic).trim().replace(/[^a-zA-Z0-9_-]/g, '');
             if (topic) {
@@ -339,14 +377,14 @@
                             click: clickUrl,
                             tags: [evCat === 'session' ? 'crossed_swords' : (evCat === 'dm' ? 'envelope' : 'game_die')]
                         })
-                    }).then(r => { results.push({ ch: 'ntfy', ok: r.ok }); })
-                      .catch(() => { results.push({ ch: 'ntfy', ok: false }); })
+                    }).then(r => { results.push({ ch: '📱 ntfy', ok: r.ok }); })
+                      .catch(() => { results.push({ ch: '📱 ntfy', ok: false }); })
                 );
             }
         }
 
-        // 2. Discord Webhook (Zero-backend, прямой POST с красивым Embed)
-        if (cfg.discord && cfg.discord.enabled && /^https:\/\/(?:discord\.com|discordapp\.com)\/api\/webhooks\//i.test(cfg.discord.webhookUrl || '')) {
+        // 2. Discord Webhook
+        if (SHOULD_SEND_TO_CHANNEL(cfg, 'discord') && cfg.discord && /^https:\/\/(?:discord\.com|discordapp\.com)\/api\/webhooks\//i.test(cfg.discord.webhookUrl || '')) {
             const colorMap = { dm: 0xd2b278, invites: 0x6cb878, forum: 0xc084fc, session: 0xef4444 };
             jobs.push(
                 fetch(cfg.discord.webhookUrl.trim(), {
@@ -361,13 +399,13 @@
                             timestamp: new Date().toISOString()
                         }]
                     })
-                }).then(r => { results.push({ ch: 'discord', ok: r.ok }); })
-                  .catch(() => { results.push({ ch: 'discord', ok: false }); })
+                }).then(r => { results.push({ ch: '💬 Discord', ok: r.ok }); })
+                  .catch(() => { results.push({ ch: '💬 Discord', ok: false }); })
             );
         }
 
-        // 3. Telegram-бот (через Cloudflare Worker ретранслятор)
-        if (cfg.telegram && cfg.telegram.enabled && cfg.telegram.chatId && relay.workerUrl) {
+        // 3. Telegram-бот (через Worker)
+        if (SHOULD_SEND_TO_CHANNEL(cfg, 'telegram') && cfg.telegram && cfg.telegram.chatId && relay.workerUrl) {
             jobs.push(
                 fetch(`${relay.workerUrl}/telegram`, {
                     method: 'POST',
@@ -379,13 +417,13 @@
                         url: clickUrl
                     })
                 }).then(r => r.json().catch(() => ({ ok: r.ok })))
-                  .then(j => { results.push({ ch: 'telegram', ok: !!(j && j.ok) }); })
-                  .catch(() => { results.push({ ch: 'telegram', ok: false }); })
+                  .then(j => { results.push({ ch: '🤖 Telegram', ok: !!(j && j.ok) }); })
+                  .catch(() => { results.push({ ch: '🤖 Telegram', ok: false }); })
             );
         }
 
-        // 4. Настоящий Web Push (PWA) — пишем свежий текст в Firebase и дёргаем VAPID-пинг через Worker
-        if (cfg.webPush && cfg.webPush.enabled && cfg.webPush.endpoint && relay.workerUrl) {
+        // 4. Web Push (PWA)
+        if (SHOULD_SEND_TO_CHANNEL(cfg, 'webPush') && cfg.webPush && cfg.webPush.endpoint && relay.workerUrl) {
             jobs.push((async () => {
                 try {
                     const latestPayload = { title, body, url: clickUrl, tag: `dnd_${evCat}`, ts: Date.now() };
@@ -401,9 +439,9 @@
                         body: JSON.stringify({ endpoint: cfg.webPush.endpoint })
                     });
                     const j = await r.json().catch(() => ({ ok: r.ok }));
-                    results.push({ ch: 'webPush', ok: !!(j && j.ok) });
+                    results.push({ ch: '🔔 Web Push (PWA)', ok: !!(j && j.ok) });
                 } catch (e) {
-                    results.push({ ch: 'webPush', ok: false });
+                    results.push({ ch: '🔔 Web Push (PWA)', ok: false });
                 }
             })());
         }
@@ -413,7 +451,7 @@
     };
 
     // ================================================================
-    // 4. ПОДПИСКА НА WEB PUSH (PWA) И ГЕНЕРАЦИЯ VAPID-КЛЮЧЕЙ В БРАУЗЕРЕ
+    // 4. ПОДПИСКА НА WEB PUSH (PWA) И ГЕНЕРАЦИЯ VAPID-КЛЮЧЕЙ
     // ================================================================
     function URL_B64_TO_UINT8(base64String) {
         const pad = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -434,11 +472,11 @@
     window.EXT_ENABLE_WEB_PUSH = async function() {
         const relay = window._extNotifRelay || {};
         if (!relay.workerUrl || !relay.vapidPublicKey) {
-            showMessage('⚙️ Не настроен Web Push сервер', 'Администратору сайта нужно один раз указать <b>Worker URL</b> и <b>VAPID Public Key</b> внизу этого окна.<br><br>Пока это не сделано, используйте <b>📱 ntfy</b> или <b>💬 Discord Webhook</b> — они работают прямо сейчас без настройки!');
+            showMessage('⚙️ Не настроен Web Push сервер', 'Администратору сайта нужно один раз указать <b>Worker URL</b> и <b>VAPID Public Key</b>.<br><br>Пока этого нет, выберите <b>💬 Discord</b> или <b>📱 ntfy (Телефон)</b> — они работают прямо сейчас без настройки сервера!');
             return;
         }
         if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-            showMessage('⚠️ Браузер не поддерживает Web Push', 'На iPhone сначала добавьте сайт на экран «Домой» (Поделиться → На экран Домой), либо используйте <b>📱 ntfy</b> / <b>🤖 Telegram</b>.');
+            showMessage('⚠️ Браузер не поддерживает Web Push', 'На iPhone сначала добавьте сайт на экран «Домой» (Поделиться → На экран Домой), либо выберите <b>📱 ntfy</b> / <b>💬 Discord</b>.');
             return;
         }
         try {
@@ -457,10 +495,12 @@
                 });
             }
             const next = MERGE_CHANNELS(window._extNotifMy);
+            next.enabled = true;
+            if (next.preferredMode === 'none') next.preferredMode = 'webPush';
             next.webPush = { enabled: true, endpoint: sub.endpoint, updatedAt: Date.now() };
             SAVE_MY_CHANNELS(next);
             RENDER_EXT_IF_OPEN();
-            showMessage('✅ Web Push подключён!', 'Теперь пуш-уведомления будут приходить прямо от сайта, даже если вкладка закрыта.');
+            showMessage('✅ Web Push подключён!', 'Теперь системные уведомления будут приходить прямо от сайта, даже если вкладка закрыта.');
         } catch (e) {
             showMessage('⚠️ Ошибка подписки Web Push', ESC(e.message || String(e)));
         }
@@ -474,6 +514,7 @@
         } catch (e) {}
         const next = MERGE_CHANNELS(window._extNotifMy);
         next.webPush = { enabled: false, endpoint: '', updatedAt: Date.now() };
+        if (next.preferredMode === 'webPush') next.preferredMode = 'none';
         SAVE_MY_CHANNELS(next);
         RENDER_EXT_IF_OPEN();
     };
@@ -496,17 +537,57 @@
     };
 
     // ================================================================
-    // 5. ДЕЙСТВИЯ ПОЛЬЗОВАТЕЛЯ И ГЕЙМ-МАСТЕРА (UI HANDLERS)
+    // 5. ВЫБОР СПОСОБА ПОЛУЧЕНИЯ И СОХРАНЕНИЕ (UI HANDLERS)
     // ================================================================
+    function CAPTURE_VISIBLE_INPUTS(next) {
+        const chk = id => document.getElementById(id) ? !!document.getElementById(id).checked : null;
+        const val = id => document.getElementById(id) ? String(document.getElementById(id).value || '').trim() : null;
+
+        if (chk('ext-only-off') !== null) next.onlyWhenOffline = chk('ext-only-off');
+        if (chk('ext-ev-dm') !== null) next.events.dm = chk('ext-ev-dm');
+        if (chk('ext-ev-inv') !== null) next.events.invites = chk('ext-ev-inv');
+        if (chk('ext-ev-forum') !== null) next.events.forum = chk('ext-ev-forum');
+        if (chk('ext-ev-sess') !== null) next.events.session = chk('ext-ev-sess');
+        if (chk('ext-qh-on') !== null) next.quietHours.enabled = chk('ext-qh-on');
+        if (val('ext-qh-start') !== null) next.quietHours.start = val('ext-qh-start') || '23:00';
+        if (val('ext-qh-end') !== null) next.quietHours.end = val('ext-qh-end') || '08:00';
+
+        if (chk('ext-ntfy-on') !== null) next.ntfy.enabled = chk('ext-ntfy-on');
+        if (val('ext-ntfy-topic') !== null) next.ntfy.topic = val('ext-ntfy-topic').replace(/[^a-zA-Z0-9_-]/g, '');
+        if (val('ext-ntfy-srv') !== null) next.ntfy.server = val('ext-ntfy-srv') || 'https://ntfy.sh';
+
+        if (chk('ext-dc-on') !== null) next.discord.enabled = chk('ext-dc-on');
+        if (val('ext-dc-url') !== null) next.discord.webhookUrl = val('ext-dc-url');
+
+        if (chk('ext-tg-on') !== null) next.telegram.enabled = chk('ext-tg-on');
+        if (val('ext-tg-chatid') !== null) next.telegram.chatId = val('ext-tg-chatid');
+    }
+
+    window.EXT_SELECT_MODE = function(modeId) {
+        const next = MERGE_CHANNELS(window._extNotifMy);
+        CAPTURE_VISIBLE_INPUTS(next);
+        next.preferredMode = modeId;
+        next.enabled = (modeId !== 'none');
+
+        if (modeId === 'discord') next.discord.enabled = true;
+        else if (modeId === 'ntfy') next.ntfy.enabled = true;
+        else if (modeId === 'telegram') next.telegram.enabled = true;
+        else if (modeId === 'webPush' && next.webPush.endpoint) next.webPush.enabled = true;
+
+        SAVE_MY_CHANNELS(next);
+        RENDER_EXT_IF_OPEN();
+    };
+
     window.EXT_GEN_NTFY_TOPIC = function() {
         const login = CUR_LOGIN() || 'hero';
         const rnd = Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 5);
         const topic = `dnd_${login.slice(0, 12)}_${rnd}`;
-        const inp = document.getElementById('ext-ntfy-topic');
-        if (inp) inp.value = topic;
         const next = MERGE_CHANNELS(window._extNotifMy);
+        CAPTURE_VISIBLE_INPUTS(next);
         next.ntfy.topic = topic;
         next.ntfy.enabled = true;
+        if (next.preferredMode === 'none') next.preferredMode = 'ntfy';
+        next.enabled = true;
         SAVE_MY_CHANNELS(next);
         RENDER_EXT_IF_OPEN();
     };
@@ -520,59 +601,45 @@
         }
     };
 
-    window.EXT_SAVE_MY_FORM = function() {
+    window.EXT_SAVE_MY_FORM = function(silent = false) {
         const next = MERGE_CHANNELS(window._extNotifMy);
-        const chk = id => !!document.getElementById(id)?.checked;
-        const val = id => (document.getElementById(id)?.value || '').trim();
+        CAPTURE_VISIBLE_INPUTS(next);
+        next.enabled = (next.preferredMode !== 'none');
 
-        next.enabled = chk('ext-en-all');
-        next.onlyWhenOffline = chk('ext-only-off');
-        next.events = {
-            dm: chk('ext-ev-dm'),
-            invites: chk('ext-ev-inv'),
-            forum: chk('ext-ev-forum'),
-            session: chk('ext-ev-sess')
-        };
-        next.quietHours = {
-            enabled: chk('ext-qh-on'),
-            start: val('ext-qh-start') || '23:00',
-            end: val('ext-qh-end') || '08:00'
-        };
-        next.ntfy = {
-            enabled: chk('ext-ntfy-on'),
-            server: val('ext-ntfy-srv') || 'https://ntfy.sh',
-            topic: val('ext-ntfy-topic').replace(/[^a-zA-Z0-9_-]/g, '')
-        };
-        next.discord = {
-            enabled: chk('ext-dc-on'),
-            webhookUrl: val('ext-dc-url')
-        };
-        next.telegram = {
-            enabled: chk('ext-tg-on'),
-            chatId: val('ext-tg-chatid')
-        };
+        // В одиночном режиме выбранный канал всегда считается активным
+        if (['discord', 'ntfy', 'telegram'].includes(next.preferredMode)) {
+            next[next.preferredMode].enabled = true;
+        }
 
         SAVE_MY_CHANNELS(next);
         RENDER_EXT_IF_OPEN();
-        showMessage('✅ Каналы сохранены', 'Ваши внешние каналы уведомлений сохранены и синхронизированы.');
+        if (!silent) {
+            const mObj = CHANNEL_MODES.find(m => m.id === next.preferredMode) || CHANNEL_MODES[0];
+            showMessage('✅ Способ сохранён', `Выбранный канал: <b>${mObj.icon} ${mObj.name}</b>. Настройки синхронизированы.`);
+        }
     };
 
     window.EXT_TEST_MY_CHANNELS = async function() {
-        window.EXT_SAVE_MY_FORM();
+        window.EXT_SAVE_MY_FORM(true);
         const login = CUR_LOGIN();
         if (!login) return;
+        const cfg = window._extNotifMy;
+        if (cfg.preferredMode === 'none') {
+            showMessage('🔕 Внешние пуши выключены', 'Сначала выберите способ получения выше — например, <b>💬 Discord</b> или <b>📱 ntfy (Телефон)</b>.');
+            return;
+        }
         const res = await window.DISPATCH_EXTERNAL_NOTIFICATION(login, {
             cat: 'dm',
             title: '🎲 Тест уведомлений DnD Таверны',
-            body: 'Если вы видите это сообщение — внешние уведомления работают отлично!',
+            body: 'Если вы видите это сообщение — уведомления вне сайта настроены и работают!',
             force: true
         });
         if (!res.results.length) {
-            showMessage('ℹ️ Нет активных каналов', 'Включите галочкой хотя бы один канал (ntfy, Discord, Telegram или Web Push) и заполните его поле.');
+            showMessage('⚠️ Канал ещё не заполнен', 'Заполните поле для выбранного способа (ссылку Discord Webhook, канал ntfy, Chat ID Telegram или нажмите «Подключить Web Push») и нажмите «Тест» снова.');
             return;
         }
         const report = res.results.map(r => `${r.ok ? '✅' : '❌'} <b>${r.ch}</b>`).join('<br>');
-        showMessage('📡 Результат теста доставки', `${report}<br><br><small>Проверьте телефон / Discord / Telegram!</small>`);
+        showMessage('📡 Результат теста доставки', `${report}<br><br><small>Проверьте выбранный мессенджер или телефон!</small>`);
     };
 
     window.EXT_ADMIN_SAVE_RELAY = function() {
@@ -603,7 +670,6 @@
         RENDER_EXT_IF_OPEN();
     };
 
-    // Кнопка Гейм-Мастера «📣 Созвать партию за стол»
     window.GM_EXT_SUMMON_PARTY = async function() {
         if (!IS_GM()) return;
         const rc = CUR_ROOM();
@@ -640,14 +706,31 @@
         if (typeof LOG_COMBAT_TO_CHAT === 'function') {
             LOG_COMBAT_TO_CHAT(`📣 Мастер созывает отряд: «${note}»`);
         }
-        showMessage('📣 Созыв отправлен!', `Проверено игроков комнаты: <b>${logins.length}</b>.<br>Успешно доставлено во внешние каналы: <b>${delivered}</b> (тем, кто подключил ntfy / Discord / Telegram / Web Push).`);
+        showMessage('📣 Созыв отправлен!', `Проверено игроков комнаты: <b>${logins.length}</b>.<br>Успешно доставлено во внешние каналы: <b>${delivered}</b>.`);
     };
 
     // ================================================================
-    // 6. ИНТЕРФЕЙС ВКЛАДКИ «📡 ВНЕШНИЕ УВЕДОМЛЕНИЯ» В ОКНЕ ОПОВЕЩЕНИЙ
+    // 6. ИНТЕРФЕЙС ВЫБОРА СПОСОБА УВЕДОМЛЕНИЙ (ПОНЯТНЫЙ И БЕЗ ПЕРЕГРУЗА)
     // ================================================================
+    function DESCRIBE_MY_CHANNEL_SHORT() {
+        const cfg = window._extNotifMy;
+        const m = cfg.preferredMode || 'none';
+        if (m === 'none') return '🔕 Только на сайте (вне сайта выкл.)';
+        if (m === 'discord') return cfg.discord.webhookUrl ? '💬 Discord (подключён)' : '💬 Discord (нужна ссылка Webhook)';
+        if (m === 'ntfy') return cfg.ntfy.topic ? `📱 ntfy (${cfg.ntfy.topic})` : '📱 ntfy (нужно имя канала)';
+        if (m === 'webPush') return cfg.webPush.endpoint ? '🔔 Пуши сайта PWA (активны)' : '🔔 Пуши сайта PWA (нажмите подключить)';
+        if (m === 'telegram') return cfg.telegram.chatId ? '🤖 Telegram-бот (подключён)' : '🤖 Telegram-бот (нужен Chat ID)';
+        const list = [];
+        if (cfg.discord.enabled && cfg.discord.webhookUrl) list.push('Discord');
+        if (cfg.ntfy.enabled && cfg.ntfy.topic) list.push('ntfy');
+        if (cfg.webPush.enabled && cfg.webPush.endpoint) list.push('Web Push');
+        if (cfg.telegram.enabled && cfg.telegram.chatId) list.push('Telegram');
+        return list.length ? `✨ Несколько: ${list.join(' + ')}` : '✨ Несколько каналов (выберите ниже)';
+    }
+
     function BUILD_EXT_NOTIF_HTML() {
         const cfg = window._extNotifMy;
+        const mode = cfg.preferredMode || 'none';
         const relay = window._extNotifRelay || {};
         const hasRelay = !!(relay.workerUrl);
         const hasVapid = !!(relay.workerUrl && relay.vapidPublicKey);
@@ -657,115 +740,154 @@
         const inpStyle = 'background:var(--ui-input-bg,#141210); color:var(--ui-text,#e5e0d7); border:1px solid var(--ui-border-strong,#52483c); border-radius:7px; padding:7px 9px; text-align:left; box-sizing:border-box; color-scheme:dark;';
         const cardStyle = 'background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:8px; text-align:left;';
 
+        const showDiscord  = (mode === 'discord' || mode === 'multi');
+        const showNtfy     = (mode === 'ntfy' || mode === 'multi');
+        const showWebPush  = (mode === 'webPush' || mode === 'multi');
+        const showTelegram = (mode === 'telegram' || mode === 'multi');
+
+        const modeCards = CHANNEL_MODES.map(m => {
+            const isSel = (mode === m.id);
+            const isReadyNow = (m.id === 'none' || m.id === 'discord' || m.id === 'ntfy' || m.id === 'multi')
+                || (m.id === 'webPush' && hasVapid)
+                || (m.id === 'telegram' && hasRelay);
+            return `
+                <button data-custom-bg="1" onclick="EXT_SELECT_MODE('${m.id}')"
+                    style="text-align:left; padding:9px 10px; border-radius:9px; cursor:pointer; box-shadow:none;
+                           background:${isSel ? 'var(--ui-panel,#221f1c)' : 'var(--ui-bg,#141210)'};
+                           border:2px solid ${isSel ? 'var(--ui-accent,#d2b278)' : 'var(--ui-border,#3e372f)'};
+                           color:var(--ui-text,#e5e0d7); display:flex; flex-direction:column; gap:2px;">
+                    <div style="font-weight:700; font-size:0.86rem; color:${isSel ? 'var(--ui-accent,#e6c88c)' : 'var(--ui-text,#e5e0d7)'};">
+                        ${m.icon} ${m.name}
+                    </div>
+                    <div style="font-size:0.72rem; color:${isReadyNow ? 'var(--ui-muted,#9a9286)' : '#d99a4e'};">
+                        ${isReadyNow ? m.sub : 'Нужен Worker админа'}
+                    </div>
+                </button>`;
+        }).join('');
+
         return `
             <div style="display:flex; flex-direction:column; gap:11px; text-align:left;">
+                <!-- ШАГ 1: ВЫБОР СПОСОБА ПОЛУЧЕНИЯ -->
                 <div style="${cardStyle} border-color:var(--ui-accent,#d2b278);">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                         <div>
-                            <b style="color:var(--ui-accent,#d2b278); font-size:0.96rem;">📡 Уведомления вне сайта (когда вкладка закрыта)</b>
-                            <div style="font-size:0.8rem; color:var(--ui-muted,#aaa); margin-top:2px;">
-                                Выберите любой удобный канал — при новой личке, инвайте, ответе на форуме или созыве от ГМ сигнал прилетит прямо на телефон или ПК.
+                            <b style="color:var(--ui-accent,#d2b278); font-size:0.96rem;">1. Как вы хотите получать уведомления, когда сайт закрыт?</b>
+                            <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); margin-top:2px;">
+                                Каждый игрок выбирает удобный вариант сам — Discord не обязателен.
                             </div>
                         </div>
-                        <button class="btn-small btn-save" onclick="EXT_TEST_MY_CHANNELS()">🚀 Тест доставки</button>
+                        ${mode !== 'none' ? `<button class="btn-small btn-save" onclick="EXT_TEST_MY_CHANNELS()">🚀 Тест доставки</button>` : ''}
                     </div>
-
-                    <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.84rem;">
-                        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="ext-en-all" ${cfg.enabled ? 'checked' : ''} style="width:auto;"> Включить внешние уведомления</label>
-                        <label style="display:flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="ext-only-off" ${cfg.onlyWhenOffline ? 'checked' : ''} style="width:auto;"> Шли только когда я не онлайн на сайте</label>
-                    </div>
-
-                    <div style="display:flex; gap:7px; flex-wrap:wrap; font-size:0.8rem;">
-                        <label style="display:inline-flex; align-items:center; gap:5px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); padding:4px 8px; border-radius:7px; cursor:pointer;"><input type="checkbox" id="ext-ev-dm" ${cfg.events.dm ? 'checked' : ''} style="width:auto;"> ✉️ Личка</label>
-                        <label style="display:inline-flex; align-items:center; gap:5px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); padding:4px 8px; border-radius:7px; cursor:pointer;"><input type="checkbox" id="ext-ev-inv" ${cfg.events.invites ? 'checked' : ''} style="width:auto;"> 📨 Инвайты / Друзья</label>
-                        <label style="display:inline-flex; align-items:center; gap:5px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); padding:4px 8px; border-radius:7px; cursor:pointer;"><input type="checkbox" id="ext-ev-forum" ${cfg.events.forum ? 'checked' : ''} style="width:auto;"> 🏛️ Ответы и @упоминания</label>
-                        <label style="display:inline-flex; align-items:center; gap:5px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); padding:4px 8px; border-radius:7px; cursor:pointer;"><input type="checkbox" id="ext-ev-sess" ${cfg.events.session ? 'checked' : ''} style="width:auto;"> 📣 Созыв на сессию</label>
-                    </div>
-
-                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.82rem; padding-top:4px; border-top:1px dashed var(--ui-border,#3e372f);">
-                        <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="ext-qh-on" ${cfg.quietHours.enabled ? 'checked' : ''} style="width:auto;"> 🌙 Тихие часы (по вашему времени):</label>
-                        <input type="time" id="ext-qh-start" value="${ESC(cfg.quietHours.start)}" style="${inpStyle} padding:3px 6px;">
-                        <span>—</span>
-                        <input type="time" id="ext-qh-end" value="${ESC(cfg.quietHours.end)}" style="${inpStyle} padding:3px 6px;">
+                    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); gap:7px; margin-top:2px;">
+                        ${modeCards}
                     </div>
                 </div>
 
-                <!-- КАНАЛ 1: NTFY (РАБОТАЕТ СРАЗУ БЕЗ СЕРВЕРА) -->
-                <div style="${cardStyle}">
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                        <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; color:#86efac;">
-                            <input type="checkbox" id="ext-ntfy-on" ${cfg.ntfy.enabled ? 'checked' : ''} style="width:auto;">
-                            <span>📱 ntfy — бесплатные пуши на телефон и ПК (работает сразу!)</span>
-                        </label>
-                        <button class="btn-small" onclick="EXT_GEN_NTFY_TOPIC()">🎲 Сгенерировать личный канал</button>
-                    </div>
-                    <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); line-height:1.4;">
-                        1) Поставьте бесплатное приложение <b>ntfy</b> (Google Play / App Store) или откройте <b>ntfy.sh/app</b>.<br>
-                        2) Нажмите «Сгенерировать личный канал», скопируйте имя и подпишитесь на него в приложении (аккаунт не нужен).
-                    </div>
-                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                        <input type="text" id="ext-ntfy-topic" value="${ESC(cfg.ntfy.topic)}" placeholder="Секретное имя канала (напр.: dnd_lwolf_9x4k2)" style="${inpStyle} flex:1; min-width:190px;">
-                        <input type="hidden" id="ext-ntfy-srv" value="${ESC(cfg.ntfy.server || 'https://ntfy.sh')}">
-                        ${cfg.ntfy.topic ? `<button class="btn-small" onclick="EXT_COPY_TEXT('${ESC_JS(cfg.ntfy.topic)}')">📋 Копировать</button>` : ''}
-                    </div>
-                </div>
+                <!-- ШАГ 2: НАСТРОЙКА ВЫБРАННОГО КАНАЛА -->
+                ${mode === 'none' ? `
+                    <div style="${cardStyle} text-align:center; padding:18px; color:var(--ui-muted,#aaa);">
+                        🔕 Внешние уведомления отключены. Вы будете видеть сообщения только когда сами откроете сайт.<br>
+                        <small style="margin-top:4px;">Чтобы получать оповещения о личке и инвайтах, выберите <b>💬 Discord</b>, <b>📱 ntfy (Телефон)</b>, <b>🔔 Пуши сайта</b> или <b>🤖 Telegram</b> выше.</small>
+                    </div>` : ''}
 
-                <!-- КАНАЛ 2: DISCORD WEBHOOK (РАБОТАЕТ СРАЗУ БЕЗ СЕРВЕРА) -->
-                <div style="${cardStyle}">
-                    <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; color:#93c5fd;">
-                        <input type="checkbox" id="ext-dc-on" ${cfg.discord.enabled ? 'checked' : ''} style="width:auto;">
-                        <span>💬 Discord Webhook (работает сразу!)</span>
-                    </label>
-                    <div style="font-size:0.79rem; color:var(--ui-muted,#aaa);">
-                        На своём сервере Discord: <i>Настройки канала → Интеграции → Вебхуки → Новый вебхук → Копировать URL</i>.
-                    </div>
-                    <input type="url" id="ext-dc-url" value="${ESC(cfg.discord.webhookUrl)}" placeholder="https://discord.com/api/webhooks/..." style="${inpStyle} width:100%;">
-                </div>
+                ${showDiscord ? `
+                    <div style="${cardStyle}">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                            ${mode === 'multi'
+                                ? `<label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; color:#93c5fd;"><input type="checkbox" id="ext-dc-on" ${cfg.discord.enabled ? 'checked' : ''} style="width:auto;"><span>💬 Discord Webhook</span></label>`
+                                : `<b style="color:#93c5fd;">2. Настройка 💬 Discord (работает сразу!)</b>`}
+                        </div>
+                        <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); line-height:1.4;">
+                            1) Создайте приватный текстовый канал на своём сервере Discord.<br>
+                            2) <i>Настройки канала → Интеграции → Вебхуки → Новый вебхук → Копировать URL</i> и вставьте ниже:
+                        </div>
+                        <input type="url" id="ext-dc-url" value="${ESC(cfg.discord.webhookUrl)}" placeholder="https://discord.com/api/webhooks/..." style="${inpStyle} width:100%;">
+                    </div>` : ''}
 
-                <!-- КАНАЛ 3: НАСТОЯЩИЙ WEB PUSH (PWA) -->
-                <div style="${cardStyle}">
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                        <div>
-                            <b style="color:var(--ui-accent,#e6c88c);">🔔 Web Push от самого сайта (PWA, без лишних приложений)</b>
-                            <div style="font-size:0.78rem; color:var(--ui-muted,#aaa); margin-top:2px;">
-                                Статус: ${cfg.webPush.enabled && cfg.webPush.endpoint ? '<b style="color:#86efac;">✅ Подписан на этом устройстве</b>' : (hasVapid ? 'Готово к подключению' : '⏳ Ждёт настройки Worker + VAPID от Админа')}
-                            </div>
+                ${showNtfy ? `
+                    <div style="${cardStyle}">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                            ${mode === 'multi'
+                                ? `<label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; color:#86efac;"><input type="checkbox" id="ext-ntfy-on" ${cfg.ntfy.enabled ? 'checked' : ''} style="width:auto;"><span>📱 ntfy (Телефон / ПК)</span></label>`
+                                : `<b style="color:#86efac;">2. Настройка 📱 ntfy (без Discord и без регистрации!)</b>`}
+                            <button class="btn-small" onclick="EXT_GEN_NTFY_TOPIC()">🎲 Сгенерировать личный канал</button>
+                        </div>
+                        <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); line-height:1.4;">
+                            1) Установите бесплатное приложение <b>ntfy</b> (Google Play / App Store) или откройте <b>ntfy.sh/app</b>.<br>
+                            2) Нажмите «Сгенерировать личный канал», скопируйте имя и добавьте подписку с этим именем в приложении.
                         </div>
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <button class="btn-small" onclick="EXT_INSTALL_PWA()">📲 Установить как приложение</button>
-                            ${cfg.webPush.enabled && cfg.webPush.endpoint
-                                ? `<button class="btn-small btn-danger" onclick="EXT_DISABLE_WEB_PUSH()">Отключить Push</button>`
-                                : `<button class="btn-small btn-save" onclick="EXT_ENABLE_WEB_PUSH()">🔔 Подключить Web Push</button>`}
+                            <input type="text" id="ext-ntfy-topic" value="${ESC(cfg.ntfy.topic)}" placeholder="Секретное имя канала (напр.: dnd_lwolf_9x4k2)" style="${inpStyle} flex:1; min-width:190px;">
+                            <input type="hidden" id="ext-ntfy-srv" value="${ESC(cfg.ntfy.server || 'https://ntfy.sh')}">
+                            ${cfg.ntfy.topic ? `<button class="btn-small" onclick="EXT_COPY_TEXT('${ESC_JS(cfg.ntfy.topic)}')">📋 Копировать</button>` : ''}
                         </div>
-                    </div>
-                </div>
+                    </div>` : ''}
 
-                <!-- КАНАЛ 4: TELEGRAM-БОТ -->
-                <div style="${cardStyle}">
-                    <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; color:#38bdf8;">
-                        <input type="checkbox" id="ext-tg-on" ${cfg.telegram.enabled ? 'checked' : ''} style="width:auto;">
-                        <span>🤖 Telegram-бот ${relay.tgBotUsername ? `(@${ESC(relay.tgBotUsername)})` : ''}</span>
-                    </label>
-                    <div style="font-size:0.79rem; color:var(--ui-muted,#aaa);">
-                        ${hasRelay
-                            ? (relay.tgBotUsername
-                                ? `Откройте <b>@${ESC(relay.tgBotUsername)}</b> в Telegram, нажмите <b>/start</b> и вставьте полученный Chat ID ниже:`
-                                : 'Напишите <b>/start</b> боту сайта (или узнайте свой ID через <b>@userinfobot</b>) и вставьте число ниже:')
-                            : '⏳ Для работы Telegram-бота Админу нужно подключить бесплатный Cloudflare Worker ниже.'}
-                    </div>
-                    <input type="text" id="ext-tg-chatid" value="${ESC(cfg.telegram.chatId)}" placeholder="Ваш Telegram Chat ID (напр.: 123456789)" style="${inpStyle} width:100%;">
-                </div>
+                ${showWebPush ? `
+                    <div style="${cardStyle}">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+                            <div>
+                                <b style="color:var(--ui-accent,#e6c88c);">🔔 Пуши прямо от сайта (PWA — без сторонних приложений)</b>
+                                <div style="font-size:0.78rem; color:var(--ui-muted,#aaa); margin-top:2px;">
+                                    Статус: ${cfg.webPush.enabled && cfg.webPush.endpoint ? '<b style="color:#86efac;">✅ Подписан на этом устройстве</b>' : (hasVapid ? 'Готово к подключению — нажмите кнопку справа' : '⏳ Ждёт настройки Worker + VAPID от Админа')}
+                                </div>
+                            </div>
+                            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                                <button class="btn-small" onclick="EXT_INSTALL_PWA()">📲 На экран «Домой»</button>
+                                ${cfg.webPush.enabled && cfg.webPush.endpoint
+                                    ? `<button class="btn-small btn-danger" onclick="EXT_DISABLE_WEB_PUSH()">Отключить Push</button>`
+                                    : `<button class="btn-small btn-save" onclick="EXT_ENABLE_WEB_PUSH()">🔔 Подключить Web Push</button>`}
+                            </div>
+                        </div>
+                    </div>` : ''}
+
+                ${showTelegram ? `
+                    <div style="${cardStyle}">
+                        ${mode === 'multi'
+                            ? `<label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; color:#38bdf8;"><input type="checkbox" id="ext-tg-on" ${cfg.telegram.enabled ? 'checked' : ''} style="width:auto;"><span>🤖 Telegram-бот ${relay.tgBotUsername ? `(@${ESC(relay.tgBotUsername)})` : ''}</span></label>`
+                            : `<b style="color:#38bdf8;">2. Настройка 🤖 Telegram-бота ${relay.tgBotUsername ? `(@${ESC(relay.tgBotUsername)})` : ''}</b>`}
+                        <div style="font-size:0.79rem; color:var(--ui-muted,#aaa);">
+                            ${hasRelay
+                                ? (relay.tgBotUsername
+                                    ? `Откройте <b>@${ESC(relay.tgBotUsername)}</b> в Telegram, нажмите <b>/start</b> и вставьте полученный Chat ID ниже:`
+                                    : 'Напишите <b>/start</b> боту сайта (или узнайте свой ID через <b>@userinfobot</b>) и вставьте число ниже:')
+                                : '⏳ Для работы Telegram-бота Админу нужно подключить бесплатный Cloudflare Worker ниже.'}
+                        </div>
+                        <input type="text" id="ext-tg-chatid" value="${ESC(cfg.telegram.chatId)}" placeholder="Ваш Telegram Chat ID (напр.: 123456789)" style="${inpStyle} width:100%;">
+                    </div>` : ''}
+
+                <!-- ШАГ 3: О ЧЁМ УВЕДОМЛЯТЬ И ТИХИЕ ЧАСЫ -->
+                ${mode !== 'none' ? `
+                    <div style="${cardStyle}">
+                        <b style="color:var(--ui-accent,#d2b278); font-size:0.88rem;">3. О чём присылать уведомления и защита от спама</b>
+                        <div style="display:flex; gap:7px; flex-wrap:wrap; font-size:0.8rem;">
+                            <label style="display:inline-flex; align-items:center; gap:5px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); padding:4px 8px; border-radius:7px; cursor:pointer;"><input type="checkbox" id="ext-ev-dm" ${cfg.events.dm ? 'checked' : ''} style="width:auto;"> ✉️ Личка</label>
+                            <label style="display:inline-flex; align-items:center; gap:5px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); padding:4px 8px; border-radius:7px; cursor:pointer;"><input type="checkbox" id="ext-ev-inv" ${cfg.events.invites ? 'checked' : ''} style="width:auto;"> 📨 Инвайты / Друзья / LFG</label>
+                            <label style="display:inline-flex; align-items:center; gap:5px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); padding:4px 8px; border-radius:7px; cursor:pointer;"><input type="checkbox" id="ext-ev-forum" ${cfg.events.forum ? 'checked' : ''} style="width:auto;"> 🏛️ Ответы на форуме / @упоминания</label>
+                            <label style="display:inline-flex; align-items:center; gap:5px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); padding:4px 8px; border-radius:7px; cursor:pointer;"><input type="checkbox" id="ext-ev-sess" ${cfg.events.session ? 'checked' : ''} style="width:auto;"> 📣 Созыв на сессию от ГМ</label>
+                        </div>
+                        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.82rem;">
+                            <input type="checkbox" id="ext-only-off" ${cfg.onlyWhenOffline ? 'checked' : ''} style="width:auto;">
+                            <span>Присылать только когда я <b>не онлайн</b> на сайте (чтобы не дублировать)</span>
+                        </label>
+                        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.82rem; padding-top:4px; border-top:1px dashed var(--ui-border,#3e372f);">
+                            <label style="display:flex; align-items:center; gap:5px; cursor:pointer;"><input type="checkbox" id="ext-qh-on" ${cfg.quietHours.enabled ? 'checked' : ''} style="width:auto;"> 🌙 Тихие часы (не тревожить ночью):</label>
+                            <input type="time" id="ext-qh-start" value="${ESC(cfg.quietHours.start)}" style="${inpStyle} padding:3px 6px;">
+                            <span>—</span>
+                            <input type="time" id="ext-qh-end" value="${ESC(cfg.quietHours.end)}" style="${inpStyle} padding:3px 6px;">
+                        </div>
+                    </div>` : ''}
 
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                    ${isAdm ? `<button class="btn-small" onclick="window._extNotifUi.showAdminRelay=!window._extNotifUi.showAdminRelay; RENDER_SITE_NOTIFICATIONS_MODAL();">🛡️ Настройка Worker / VAPID (Админ)</button>` : '<span></span>'}
-                    <button class="btn-save" style="padding:8px 18px;" onclick="EXT_SAVE_MY_FORM()">💾 Сохранить мои каналы</button>
+                    ${isAdm ? `<button class="btn-small" onclick="window._extNotifUi.showAdminRelay=!window._extNotifUi.showAdminRelay; RENDER_SITE_NOTIFICATIONS_MODAL();">🛡️ Сервер Worker / VAPID (Админ)</button>` : '<span></span>'}
+                    <button class="btn-save" style="padding:8px 18px;" onclick="EXT_SAVE_MY_FORM(false)">💾 Сохранить выбор</button>
                 </div>
 
                 ${isAdm && window._extNotifUi.showAdminRelay ? `
                     <div style="${cardStyle} border-color:#a855f7;">
-                        <b style="color:#c084fc;">🛡️ Подключение Cloudflare Worker (для Telegram-бота и Web Push)</b>
+                        <b style="color:#c084fc;">🛡️ Подключение Cloudflare Worker (для Web Push и Telegram)</b>
                         <div style="font-size:0.78rem; color:var(--ui-muted,#aaa); line-height:1.4;">
-                            Разверните файл <code>cloudflare_worker_relay.js</code> на бесплатном Cloudflare Workers, добавьте секреты <code>TG_BOT_TOKEN</code>, <code>VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code> и вставьте URL сюда:
+                            Разверните <code>cloudflare_worker_relay.js</code> на бесплатном Cloudflare Workers, добавьте секреты <code>TG_BOT_TOKEN</code>, <code>VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code> и вставьте URL ниже:
                         </div>
                         <input type="url" id="ext-adm-worker" value="${ESC(relay.workerUrl)}" placeholder="https://dnd-push.your-name.workers.dev" style="${inpStyle} width:100%;">
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -775,7 +897,7 @@
                         ${pair ? `
                             <div style="background:var(--ui-panel,#221f1c); border:1px dashed #c084fc; border-radius:7px; padding:8px; font-size:0.76rem; word-break:break-all;">
                                 <b>Публичный (уже подставлен выше):</b><br><code>${ESC(pair.pub)}</code><br><br>
-                                <b style="color:#f59e0b;">Приватный (скопируйте ТОЛЬКО в Secrets Cloudflare Worker, в сайт не вставляйте!):</b><br><code>${ESC(pair.priv)}</code>
+                                <b style="color:#f59e0b;">Приватный (вставьте ТОЛЬКО в Secrets Cloudflare Worker!):</b><br><code>${ESC(pair.priv)}</code>
                             </div>` : ''}
                         <input type="text" id="ext-adm-tgbot" value="${ESC(relay.tgBotUsername)}" placeholder="Юзернейм Telegram-бота без @ (напр.: DndPritisheBot)" style="${inpStyle} width:100%;">
                         ${window._extNotifUi.relayTestStatus ? `<div style="font-size:0.8rem; color:var(--ui-accent,#e6c88c);">${ESC(window._extNotifUi.relayTestStatus)}</div>` : ''}
@@ -801,6 +923,29 @@
         }
     };
 
+    // Аккуратная полоска быстрого выбора уведомлений прямо в Профиле игрока
+    function INJECT_PROFILE_CHANNEL_STRIP() {
+        if (CUR_ROOM() || window._hubMainTab !== 'profile' || window._hubEditingProfile) return;
+        const panel = document.querySelector('#lobby-screen .hub-shell > .panel');
+        if (!panel) return;
+        const banner = panel.querySelector('.hub-profile-banner');
+        if (!banner) return;
+
+        let strip = document.getElementById('ext-prof-notif-strip');
+        if (!strip) {
+            strip = document.createElement('div');
+            strip.id = 'ext-prof-notif-strip';
+            strip.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:9px; padding:8px 12px; margin-bottom:12px; font-size:0.82rem; text-align:left;';
+            const subTabs = panel.querySelector('[data-pp-subtabs]');
+            if (subTabs) subTabs.before(strip);
+            else banner.after(strip);
+        }
+        strip.innerHTML = `
+            <span style="color:var(--ui-muted,#aaa);">📡 <b>Уведомления вне сайта:</b> <span style="color:var(--ui-accent,#e6c88c);">${ESC(DESCRIBE_MY_CHANNEL_SHORT())}</span></span>
+            <button class="btn-small" onclick="OPEN_EXTERNAL_NOTIF_MODAL()">⚙️ Выбрать канал</button>
+        `;
+    }
+
     // Встраиваем кнопку «📡 Вне сайта» в шапку Центра уведомлений (site_notifications.js)
     const _ORIG_RENDER_SN_EXT = window.RENDER_SITE_NOTIFICATIONS_MODAL;
     if (typeof _ORIG_RENDER_SN_EXT === 'function') {
@@ -818,7 +963,7 @@
                 btn.id = 'ext-notif-mode-btn';
                 btn.className = 'btn-small ' + (isExt ? 'btn-save' : '');
                 btn.textContent = isExt ? '⬅️ Лента' : '📡 Вне сайта';
-                btn.title = 'Настроить пуши вне сайта: ntfy, Discord, Telegram, Web Push';
+                btn.title = 'Выбрать способ уведомлений вне сайта: Discord, ntfy, Web Push или Telegram';
                 btn.onclick = () => {
                     window._extNotifUi.activeInNotifModal = !window._extNotifUi.activeInNotifModal;
                     window.RENDER_SITE_NOTIFICATIONS_MODAL();
@@ -830,14 +975,14 @@
                 let sib = hdrRow.nextElementSibling;
                 while (sib) { const n = sib.nextElementSibling; sib.remove(); sib = n; }
                 const body = document.createElement('div');
-                body.style.cssText = 'max-height:66vh; overflow-y:auto; padding-right:3px;';
+                body.style.cssText = 'max-height:68vh; overflow-y:auto; padding-right:3px;';
                 body.innerHTML = BUILD_EXT_NOTIF_HTML();
                 hdrRow.after(body);
             }
         };
     }
 
-    // Встраиваем кнопку «📣 Созвать партию» в Пульт Мастера
+    // Кнопка «📣 Созвать партию (Push)» в Пульт Мастера
     function INJECT_GM_SUMMON_BTN() {
         if (!IS_GM() || !CUR_ROOM()) return;
         const gmMenu = document.getElementById('gm-left-menu');
@@ -863,7 +1008,6 @@
         return prof.displayName || (u && (u.displayName || u.login)) || 'Игрок';
     }
 
-    // 1. Личные сообщения (home_hub.js → USER_DM_SEND)
     const _ORIG_DM_SEND_EXT = window.USER_DM_SEND;
     if (typeof _ORIG_DM_SEND_EXT === 'function') {
         window.USER_DM_SEND = function() {
@@ -881,7 +1025,6 @@
         };
     }
 
-    // 2. Заявка в друзья (party_social.js)
     const _ORIG_FR_EXT = window.PS_SEND_FRIEND_REQUEST;
     if (typeof _ORIG_FR_EXT === 'function') {
         window.PS_SEND_FRIEND_REQUEST = function(targetLogin) {
@@ -897,7 +1040,6 @@
         };
     }
 
-    // 3. Приглашение в комнату (party_social.js)
     const _ORIG_INV_EXT = window.PS_SEND_INVITE_FROM_FORM;
     if (typeof _ORIG_INV_EXT === 'function') {
         window.PS_SEND_INVITE_FROM_FORM = function() {
@@ -916,7 +1058,6 @@
         };
     }
 
-    // 4. Отклик на LFG и принятие в партию (party_social.js)
     const _ORIG_LFG_APP_EXT = window.PS_SUBMIT_LFG_APPLICATION;
     if (typeof _ORIG_LFG_APP_EXT === 'function') {
         window.PS_SUBMIT_LFG_APPLICATION = function(postId) {
@@ -952,7 +1093,6 @@
         };
     }
 
-    // 5. Ответ в теме форума и @упоминания (tavern_forum.js)
     const _ORIG_TF_REP_EXT = window.TF_SUBMIT_REPLY;
     if (typeof _ORIG_TF_REP_EXT === 'function') {
         window.TF_SUBMIT_REPLY = function(threadId) {
@@ -963,7 +1103,6 @@
 
             const myKey = CUR_LOGIN();
             const notified = new Set([myKey]);
-            // Уведомляем автора темы
             const authKey = SAFE_KEY(t.authorLogin);
             if (authKey && !notified.has(authKey)) {
                 notified.add(authKey);
@@ -973,7 +1112,6 @@
                     body: `${MY_DISPLAY_NAME()}: ${txt.slice(0, 200)}`
                 });
             }
-            // Уведомляем всех упомянутых через @login
             const mentions = txt.match(/@([a-zA-Z0-9_.-]{2,32})/g) || [];
             mentions.forEach(m => {
                 const mk = SAFE_KEY(m.slice(1));
@@ -990,7 +1128,6 @@
         };
     }
 
-    // 6. Комментарий к посту в Ленте (home_hub.js)
     const _ORIG_FEED_CMT_EXT = window.HUB_ADD_FEED_COMMENT;
     if (typeof _ORIG_FEED_CMT_EXT === 'function') {
         window.HUB_ADD_FEED_COMMENT = function(postId) {
@@ -1008,7 +1145,6 @@
         };
     }
 
-    // 7. Хуки перерисовки Пульта ГМ и смены аккаунта
     const _ORIG_GM_LEFT_EXT = window.RENDER_GM_LEFT_COLUMN;
     if (typeof _ORIG_GM_LEFT_EXT === 'function') {
         window.RENDER_GM_LEFT_COLUMN = function() { _ORIG_GM_LEFT_EXT(); INJECT_GM_SUMMON_BTN(); };
@@ -1029,6 +1165,7 @@
         window.RENDER_LOBBY_HTML = function() {
             const r = _ORIG_LOBBY_EXT();
             SYNC_CLOUD_CONFIGS();
+            INJECT_PROFILE_CHANNEL_STRIP();
             return r;
         };
     }
@@ -1037,4 +1174,5 @@
     REGISTER_SW_SAFE();
     SYNC_CLOUD_CONFIGS();
     INJECT_GM_SUMMON_BTN();
+    INJECT_PROFILE_CHANNEL_STRIP();
 })();
