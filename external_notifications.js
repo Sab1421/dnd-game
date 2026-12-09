@@ -1,17 +1,14 @@
 // ================================================================
-// 📡 ВНЕШНИЕ УВЕДОМЛЕНИЯ С САЙТА v2.0 (external_notifications.js)
+// 📡 ВНЕШНИЕ УВЕДОМЛЕНИЯ С САЙТА v2.1 (external_notifications.js)
 // Доставляют оповещения, даже когда браузер/вкладка полностью закрыты!
-// Понятный выбор способа для каждого игрока:
-//   • 🔕 Только на сайте
-//   • 💬 Discord (Webhook — работает сразу, без сервера)
-//   • 📱 ntfy (бесплатные пуши на телефон/ПК без Discord — работает сразу)
-//   • 🔔 Web Push от самого сайта (PWA — через Cloudflare Worker)
-//   • 🤖 Telegram-бот (через Cloudflare Worker)
-//   • ✨ Сразу несколько каналов (комбинированный режим)
-// + Быстрая карточка выбора канала в Профиле и в «🔔 Оповещения → 📡 Вне сайта»
-// + Кнопка для ГМ «📣 Созвать партию за стол (Push)»
+// • Понятный выбор способа для каждого игрока (Discord / ntfy / PWA / Telegram / Несколько)
+// • Встроенные пошаговые инструкции «куда нажимать» для каждого канала
+//   (автоматически раскрыты, пока канал не настроен, и сворачиваются после настройки)
+// • Живая проверка введённых ссылок и ID + прямые ссылки на установку приложений
+// • Быстрая полоска статуса и выбора канала в Профиле игрока
+// • Кнопка для ГМ «📣 Созвать партию за стол (Push)»
 // ================================================================
-(function INIT_EXTERNAL_NOTIFICATIONS_V2() {
+(function INIT_EXTERNAL_NOTIFICATIONS_V21() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_MY_EXT_KEY = 'dnd_ext_notif_my_v1';
     const LS_RELAY_KEY = 'dnd_ext_notif_relay_v1';
@@ -40,7 +37,7 @@
     function DEFAULT_USER_CHANNELS() {
         return {
             enabled: true,
-            preferredMode: 'none', // 'none' | 'discord' | 'ntfy' | 'webPush' | 'telegram' | 'multi'
+            preferredMode: 'none',
             onlyWhenOffline: true,
             tzOffsetMin: -new Date().getTimezoneOffset(),
             quietHours: { enabled: false, start: '23:00', end: '08:00' },
@@ -160,8 +157,8 @@
         const p = window._extPwaInstallPrompt;
         if (!p) {
             showMessage(
-                '📲 Установка как приложение (PWA)',
-                'На <b>iPhone / iPad (Safari)</b>: нажмите <b>«Поделиться»</b> → <b>«На экран „Домой“»</b>.<br><br>На <b>Android / ПК (Chrome, Edge)</b>: нажмите значок установки в адресной строке браузера или меню «Установить приложение».'
+                '📲 Как добавить сайт на экран как приложение',
+                '<b>На iPhone / iPad (только через Safari):</b><br>1. Нажмите внизу кнопку <b>«Поделиться»</b> (квадрат со стрелкой вверх).<br>2. Пролистайте вниз и нажмите <b>«На экран „Домой“»</b> → <b>«Добавить»</b>.<br>3. Откройте сайт с новой иконки на рабочем столе.<br><br><b>На Android (Chrome):</b><br>Нажмите три точки <b>⋮</b> справа сверху → <b>«Добавить на главный экран»</b> / <b>«Установить приложение»</b>.<br><br><b>На ПК (Chrome / Edge / Яндекс):</b><br>Нажмите маленький значок экрана со стрелкой прямо в правой части адресной строки.'
             );
             return;
         }
@@ -295,7 +292,7 @@
     }
 
     // ================================================================
-    // 3. ЯДРО ДОСТАВКИ ВНЕШНИХ УВЕДОМЛЕНИЙ (УВАЖАЕТ ВЫБРАННЫЙ РЕЖИМ)
+    // 3. ЯДРО ДОСТАВКИ ВНЕШНИХ УВЕДОМЛЕНИЙ
     // ================================================================
     function IS_TARGET_CURRENTLY_ONLINE(targetLogin) {
         const key = SAFE_KEY(targetLogin);
@@ -332,6 +329,10 @@
         if (mode === 'none' || !cfg.enabled) return false;
         if (mode === 'multi') return !!(cfg[chName] && cfg[chName].enabled);
         return mode === chName;
+    }
+
+    function IS_VALID_DISCORD_URL(url) {
+        return /^https:\/\/(?:discord\.com|discordapp\.com|ptb\.discord\.com|canary\.discord\.com)\/api\/webhooks\/\d+\/[A-Za-z0-9_-]+/i.test(String(url || '').trim());
     }
 
     window.DISPATCH_EXTERNAL_NOTIFICATION = async function(targetLogin, opts = {}) {
@@ -384,7 +385,7 @@
         }
 
         // 2. Discord Webhook
-        if (SHOULD_SEND_TO_CHANNEL(cfg, 'discord') && cfg.discord && /^https:\/\/(?:discord\.com|discordapp\.com)\/api\/webhooks\//i.test(cfg.discord.webhookUrl || '')) {
+        if (SHOULD_SEND_TO_CHANNEL(cfg, 'discord') && cfg.discord && IS_VALID_DISCORD_URL(cfg.discord.webhookUrl)) {
             const colorMap = { dm: 0xd2b278, invites: 0x6cb878, forum: 0xc084fc, session: 0xef4444 };
             jobs.push(
                 fetch(cfg.discord.webhookUrl.trim(), {
@@ -472,17 +473,17 @@
     window.EXT_ENABLE_WEB_PUSH = async function() {
         const relay = window._extNotifRelay || {};
         if (!relay.workerUrl || !relay.vapidPublicKey) {
-            showMessage('⚙️ Не настроен Web Push сервер', 'Администратору сайта нужно один раз указать <b>Worker URL</b> и <b>VAPID Public Key</b>.<br><br>Пока этого нет, выберите <b>💬 Discord</b> или <b>📱 ntfy (Телефон)</b> — они работают прямо сейчас без настройки сервера!');
+            showMessage('⚙️ Не настроен Web Push сервер', 'Администратору сайта нужно один раз подключить <b>Cloudflare Worker</b>.<br><br>Пока этого нет, просто выберите <b>💬 Discord</b> или <b>📱 ntfy (Телефон)</b> — они работают прямо сейчас без настройки сервера!');
             return;
         }
         if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-            showMessage('⚠️ Браузер не поддерживает Web Push', 'На iPhone сначала добавьте сайт на экран «Домой» (Поделиться → На экран Домой), либо выберите <b>📱 ntfy</b> / <b>💬 Discord</b>.');
+            showMessage('⚠️ Браузер не поддерживает Web Push', 'Если вы на <b>iPhone</b>, сначала добавьте сайт на экран «Домой» через Safari (Поделиться → На экран Домой) и откройте его оттуда.<br><br>Или выберите <b>📱 ntfy</b> / <b>💬 Discord</b> — с ними проще всего.');
             return;
         }
         try {
             const perm = await Notification.requestPermission();
             if (perm !== 'granted') {
-                showMessage('🔕 Разрешение не выдано', 'Разрешите уведомления для этого сайта в настройках браузера.');
+                showMessage('🔕 Разрешение не выдано', 'Нажмите на значок замка/настроек слева от адреса сайта в браузере и переключите «Уведомления» в положение <b>Разрешить</b>.');
                 return;
             }
             const reg = swRegistration || await navigator.serviceWorker.register('./sw.js', { scope: './' });
@@ -537,8 +538,42 @@
     };
 
     // ================================================================
-    // 5. ВЫБОР СПОСОБА ПОЛУЧЕНИЯ И СОХРАНЕНИЕ (UI HANDLERS)
+    // 5. ЖИВАЯ ВАЛИДАЦИЯ ПОЛЕЙ И ОБРАБОТЧИКИ UI
     // ================================================================
+    window.EXT_LIVE_VALIDATE = function(kind, val) {
+        const s = String(val || '').trim();
+        if (kind === 'discord') {
+            const el = document.getElementById('ext-dc-hint');
+            if (!el) return;
+            if (!s) { el.innerHTML = ''; return; }
+            if (IS_VALID_DISCORD_URL(s)) {
+                el.innerHTML = '<span style="color:#86efac;">✅ Отлично! Ссылка вебхука Discord выглядит правильно — можно жать «Сохранить» и «Тест доставки».</span>';
+            } else {
+                el.innerHTML = '<span style="color:#f87171;">⚠️ Это не ссылка вебхука. Она должна начинаться с <code>https://discord.com/api/webhooks/...</code> (не ссылка-приглашение на сервер!).</span>';
+            }
+        } else if (kind === 'ntfy') {
+            const el = document.getElementById('ext-ntfy-hint');
+            if (!el) return;
+            if (!s) { el.innerHTML = ''; return; }
+            if (/[^a-zA-Z0-9_-]/.test(s)) {
+                el.innerHTML = '<span style="color:#f59e0b;">⚠️ Используйте только английские буквы, цифры, дефис <code>-</code> или <code>_</code> (без пробелов и кириллицы).</span>';
+            } else if (s.length < 8) {
+                el.innerHTML = '<span style="color:#f59e0b;">⚠️ Слишком короткое имя — кто-то может случайно угадать. Лучше нажмите «🎲 Сгенерировать личный канал».</span>';
+            } else {
+                el.innerHTML = '<span style="color:#86efac;">✅ Отличное секретное имя канала! Подпишитесь на него в приложении ntfy и нажмите «🚀 Тест доставки».</span>';
+            }
+        } else if (kind === 'telegram') {
+            const el = document.getElementById('ext-tg-hint');
+            if (!el) return;
+            if (!s) { el.innerHTML = ''; return; }
+            if (/^-?\d{5,15}$/.test(s)) {
+                el.innerHTML = '<span style="color:#86efac;">✅ Chat ID выглядит правильно (число). Не забудьте нажать «/start» в чате с ботом!</span>';
+            } else {
+                el.innerHTML = '<span style="color:#f87171;">⚠️ Нужен именно цифровой ID (например <code>512839104</code>), а не @никнейм! Узнайте число через бота из инструкции ниже.</span>';
+            }
+        }
+    };
+
     function CAPTURE_VISIBLE_INPUTS(next) {
         const chk = id => document.getElementById(id) ? !!document.getElementById(id).checked : null;
         const val = id => document.getElementById(id) ? String(document.getElementById(id).value || '').trim() : null;
@@ -596,7 +631,7 @@
         if (!txt) return;
         if (navigator.clipboard && navigator.clipboard.writeText) {
             navigator.clipboard.writeText(txt).then(() => {
-                showMessage('📋 Скопировано', `<code>${ESC(txt)}</code> скопировано в буфер обмена!`);
+                showMessage('📋 Скопировано!', `<code>${ESC(txt)}</code> скопировано в буфер обмена — теперь вставьте это в приложение!`);
             }).catch(() => {});
         }
     };
@@ -606,7 +641,6 @@
         CAPTURE_VISIBLE_INPUTS(next);
         next.enabled = (next.preferredMode !== 'none');
 
-        // В одиночном режиме выбранный канал всегда считается активным
         if (['discord', 'ntfy', 'telegram'].includes(next.preferredMode)) {
             next[next.preferredMode].enabled = true;
         }
@@ -615,7 +649,7 @@
         RENDER_EXT_IF_OPEN();
         if (!silent) {
             const mObj = CHANNEL_MODES.find(m => m.id === next.preferredMode) || CHANNEL_MODES[0];
-            showMessage('✅ Способ сохранён', `Выбранный канал: <b>${mObj.icon} ${mObj.name}</b>. Настройки синхронизированы.`);
+            showMessage('✅ Способ сохранён', `Выбранный канал: <b>${mObj.icon} ${mObj.name}</b>.<br>Нажмите <b>«🚀 Тест доставки»</b>, чтобы проверить, что уведомление реально приходит!`);
         }
     };
 
@@ -631,15 +665,15 @@
         const res = await window.DISPATCH_EXTERNAL_NOTIFICATION(login, {
             cat: 'dm',
             title: '🎲 Тест уведомлений DnD Таверны',
-            body: 'Если вы видите это сообщение — уведомления вне сайта настроены и работают!',
+            body: 'Ура! Если вы видите это сообщение — уведомления вне сайта работают отлично!',
             force: true
         });
         if (!res.results.length) {
-            showMessage('⚠️ Канал ещё не заполнен', 'Заполните поле для выбранного способа (ссылку Discord Webhook, канал ntfy, Chat ID Telegram или нажмите «Подключить Web Push») и нажмите «Тест» снова.');
+            showMessage('⚠️ Канал ещё не заполнен', 'Проверьте шаг 2: вставьте правильную ссылку Discord Webhook, сгенерируйте имя канала ntfy, впишите цифровой Chat ID Telegram или нажмите «Подключить Web Push».');
             return;
         }
         const report = res.results.map(r => `${r.ok ? '✅' : '❌'} <b>${r.ch}</b>`).join('<br>');
-        showMessage('📡 Результат теста доставки', `${report}<br><br><small>Проверьте выбранный мессенджер или телефон!</small>`);
+        showMessage('📡 Результат теста доставки', `${report}<br><br><small>Проверьте телефон, Discord или Telegram — сообщение должно было прийти прямо сейчас!</small>`);
     };
 
     window.EXT_ADMIN_SAVE_RELAY = function() {
@@ -710,22 +744,33 @@
     };
 
     // ================================================================
-    // 6. ИНТЕРФЕЙС ВЫБОРА СПОСОБА УВЕДОМЛЕНИЙ (ПОНЯТНЫЙ И БЕЗ ПЕРЕГРУЗА)
+    // 6. ПОШАГОВЫЕ ИНСТРУКЦИИ «КУДА НАЖИМАТЬ» (БЕЗ ЗАУМНЫХ СЛОВ)
     // ================================================================
+    function BUILD_GUIDE_BOX(title, isOpenByDefault, stepsHtml) {
+        return `
+            <details ${isOpenByDefault ? 'open' : ''} style="background:var(--ui-panel,#221f1c); border:1px dashed var(--ui-border-strong,#695c4c); border-radius:8px; padding:8px 11px; font-size:0.8rem; color:var(--ui-text,#ddd); line-height:1.48;">
+                <summary style="cursor:pointer; font-weight:700; color:var(--ui-accent,#e6c88c); user-select:none;">${title}</summary>
+                <div style="margin-top:8px; padding-top:7px; border-top:1px solid rgba(255,255,255,0.08);">
+                    ${stepsHtml}
+                </div>
+            </details>
+        `;
+    }
+
     function DESCRIBE_MY_CHANNEL_SHORT() {
         const cfg = window._extNotifMy;
         const m = cfg.preferredMode || 'none';
         if (m === 'none') return '🔕 Только на сайте (вне сайта выкл.)';
-        if (m === 'discord') return cfg.discord.webhookUrl ? '💬 Discord (подключён)' : '💬 Discord (нужна ссылка Webhook)';
+        if (m === 'discord') return IS_VALID_DISCORD_URL(cfg.discord.webhookUrl) ? '💬 Discord (подключён)' : '💬 Discord (нужна ссылка)';
         if (m === 'ntfy') return cfg.ntfy.topic ? `📱 ntfy (${cfg.ntfy.topic})` : '📱 ntfy (нужно имя канала)';
         if (m === 'webPush') return cfg.webPush.endpoint ? '🔔 Пуши сайта PWA (активны)' : '🔔 Пуши сайта PWA (нажмите подключить)';
         if (m === 'telegram') return cfg.telegram.chatId ? '🤖 Telegram-бот (подключён)' : '🤖 Telegram-бот (нужен Chat ID)';
         const list = [];
-        if (cfg.discord.enabled && cfg.discord.webhookUrl) list.push('Discord');
+        if (cfg.discord.enabled && IS_VALID_DISCORD_URL(cfg.discord.webhookUrl)) list.push('Discord');
         if (cfg.ntfy.enabled && cfg.ntfy.topic) list.push('ntfy');
         if (cfg.webPush.enabled && cfg.webPush.endpoint) list.push('Web Push');
         if (cfg.telegram.enabled && cfg.telegram.chatId) list.push('Telegram');
-        return list.length ? `✨ Несколько: ${list.join(' + ')}` : '✨ Несколько каналов (выберите ниже)';
+        return list.length ? `✨ Несколько: ${list.join(' + ')}` : '✨ Несколько каналов (настройте ниже)';
     }
 
     function BUILD_EXT_NOTIF_HTML() {
@@ -739,6 +784,7 @@
 
         const inpStyle = 'background:var(--ui-input-bg,#141210); color:var(--ui-text,#e5e0d7); border:1px solid var(--ui-border-strong,#52483c); border-radius:7px; padding:7px 9px; text-align:left; box-sizing:border-box; color-scheme:dark;';
         const cardStyle = 'background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:12px 14px; display:flex; flex-direction:column; gap:8px; text-align:left;';
+        const linkStyle = 'color:var(--ui-accent,#e6c88c); text-decoration:underline; font-weight:700;';
 
         const showDiscord  = (mode === 'discord' || mode === 'multi');
         const showNtfy     = (mode === 'ntfy' || mode === 'multi');
@@ -760,10 +806,102 @@
                         ${m.icon} ${m.name}
                     </div>
                     <div style="font-size:0.72rem; color:${isReadyNow ? 'var(--ui-muted,#9a9286)' : '#d99a4e'};">
-                        ${isReadyNow ? m.sub : 'Нужен Worker админа'}
+                        ${isReadyNow ? m.sub : 'Ждёт настройки админа'}
                     </div>
                 </button>`;
         }).join('');
+
+        // Инструкция для Discord (авто-открыта, пока ссылка не вставлена)
+        const discordGuide = BUILD_GUIDE_BOX(
+            '📖 Пошаговая инструкция: где взять ссылку Discord (1 минута)',
+            !IS_VALID_DISCORD_URL(cfg.discord.webhookUrl),
+            `
+                <div style="margin-bottom:6px; color:var(--ui-muted,#bbb);">
+                    💡 <b>Что такое вебхук?</b> Это просто личная секретная ссылка на ваш текстовый канал в Discord, куда сайт сможет присылать вам сообщения. Никого добавлять на сервер не нужно!
+                </div>
+                <ol style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px;">
+                    <li>Откройте <b>Discord</b> и перейдите на <b>свой личный сервер</b> (если нет — нажмите слева зелёный <b>«+»</b> → <i>«Свой шаблон» → «Для меня и друзей»</i>, он создастся за 5 секунд и будет виден только вам).</li>
+                    <li>Наведите мышку на любой текстовый канал (например, <code>#основной</code>) и нажмите шестерёнку <b>⚙️ «Настроить канал»</b>.</li>
+                    <li>В левом меню выберите пункт <b>«Интеграции»</b> → нажмите <b>«Создать вебхук»</b> (или <i>«Вебхуки» → «Новый вебхук»</i>).</li>
+                    <li>Нажмите синюю кнопку <b>«Копировать URL вебхука»</b>.</li>
+                    <li>Вернитесь сюда, вставьте скопированную ссылку в поле ниже и нажмите <b>«💾 Сохранить выбор»</b> → <b>«🚀 Тест доставки»</b>!</li>
+                </ol>
+                <div style="margin-top:6px; font-size:0.76rem; color:var(--ui-muted,#aaa);">
+                    📱 <i>С телефона: в мобильном приложении Discord пункта «Интеграции» иногда нет — просто откройте <b>discord.com/app</b> в браузере (версия для ПК) и скопируйте ссылку один раз, дальше пуши будут приходить прямо в обычное приложение Discord на телефоне!</i>
+                </div>
+            `
+        );
+
+        // Инструкция для ntfy (авто-открыта, пока имя канала пустое)
+        const ntfyTopic = cfg.ntfy.topic || '';
+        const ntfyGuide = BUILD_GUIDE_BOX(
+            '📖 Пошаговая инструкция: как подключить ntfy (без Discord и без регистрации)',
+            !ntfyTopic,
+            `
+                <div style="margin-bottom:6px; color:var(--ui-muted,#bbb);">
+                    💡 <b>ntfy</b> — это бесплатная «получалка уведомлений». Регистрироваться, вводить почту или телефон <b>НЕ нужно</b>.
+                </div>
+                <ol style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px;">
+                    <li>Нажмите кнопку <b>«🎲 Сгенерировать личный канал»</b> выше — сайт придумает для вас уникальное секретное слово (например, <code>dnd_hero_7k2m9</code>).</li>
+                    <li>Нажмите <b>«📋 Копировать»</b> рядом с полем.</li>
+                    <li>Установите бесплатное приложение <b>ntfy</b>:
+                        <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener" style="${linkStyle}">Android (Google Play)</a> •
+                        <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener" style="${linkStyle}">iPhone (App Store)</a> •
+                        <a href="https://ntfy.sh/app" target="_blank" rel="noopener" style="${linkStyle}">Открыть на ПК в браузере</a>.
+                    </li>
+                    <li>Откройте ntfy → нажмите <b>«+»</b> (<i>Подписаться на тему / Subscribe to topic</i>) → вставьте скопированное секретное слово → нажмите <b>«Подписаться»</b>.</li>
+                    <li>Вернитесь сюда и нажмите <b>«🚀 Тест доставки»</b> — на телефон тут же прилетит проверочное уведомление!</li>
+                </ol>
+                ${ntfyTopic ? `<div style="margin-top:6px;">⚡ <a href="https://ntfy.sh/${encodeURIComponent(ntfyTopic)}" target="_blank" rel="noopener" style="${linkStyle}">Открыть мой канал «${ESC(ntfyTopic)}» на ntfy.sh прямо сейчас →</a></div>` : ''}
+            `
+        );
+
+        // Инструкция для PWA / Web Push
+        const webPushGuide = BUILD_GUIDE_BOX(
+            '📖 Пошаговая инструкция: как включить пуши от самого сайта',
+            !(cfg.webPush.enabled && cfg.webPush.endpoint),
+            `
+                <ol style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px;">
+                    <li><b>Если вы на ПК или Android (Chrome / Edge):</b> просто нажмите зелёную кнопку <b>«🔔 Подключить Web Push»</b> ниже и в окне браузера нажмите <b>«Разрешить»</b>.</li>
+                    <li><b>Если вы на iPhone / iPad:</b> Apple разрешает пуши сайтов только с рабочего стола. Откройте сайт в <b>Safari</b> → нажмите <b>«Поделиться»</b> (внизу по центру) → <b>«На экран „Домой“»</b> → откройте сайт с новой иконки и уже там нажмите <b>«🔔 Подключить Web Push»</b>.</li>
+                    <li>Нажмите <b>«🚀 Тест доставки»</b>, чтобы проверить уведомление.</li>
+                </ol>
+            `
+        );
+
+        // Инструкция для Telegram
+        const tgBotLink = relay.tgBotUsername
+            ? `<a href="https://t.me/${encodeURIComponent(relay.tgBotUsername)}" target="_blank" rel="noopener" style="${linkStyle}">@${ESC(relay.tgBotUsername)}</a>`
+            : `<b>боту сайта</b>`;
+        const tgGuide = BUILD_GUIDE_BOX(
+            '📖 Пошаговая инструкция: где взять Telegram Chat ID (30 секунд)',
+            !cfg.telegram.chatId,
+            `
+                <div style="margin-bottom:6px; color:var(--ui-muted,#bbb);">
+                    💡 <b>Chat ID</b> — это просто ваш цифровой номер в Telegram (например, <code>512839104</code>). По обычному @нику боты писать первыми не умеют.
+                </div>
+                <ol style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px;">
+                    <li>Откройте чат с ${tgBotLink} в Telegram и нажмите кнопку <b>«Старт» (/start)</b> — это обязательно, иначе бот не сможет вам написать!</li>
+                    <li>Бот сразу пришлёт ваш цифровой <b>Chat ID</b>. (Если не прислал — напишите <code>/start</code> вспомогательному боту <a href="https://t.me/userinfobot" target="_blank" rel="noopener" style="${linkStyle}">@userinfobot</a>, он покажет строчку <code>Id: 123456789</code>).</li>
+                    <li>Скопируйте эти цифры, вставьте в поле ниже и нажмите <b>«💾 Сохранить выбор»</b> → <b>«🚀 Тест доставки»</b>.</li>
+                </ol>
+            `
+        );
+
+        // Инструкция для Админа (Cloudflare Worker)
+        const adminWorkerGuide = BUILD_GUIDE_BOX(
+            '📖 Шпаргалка для Админа: как за 5 минут поднять бесплатный Worker',
+            !hasRelay,
+            `
+                <ol style="margin:0; padding-left:18px; display:flex; flex-direction:column; gap:4px;">
+                    <li>Зайдите на <a href="https://dash.cloudflare.com" target="_blank" rel="noopener" style="${linkStyle}">dash.cloudflare.com</a> → <b>Workers &amp; Pages</b> → <b>Create Worker</b> → вставьте код из файла <code>cloudflare_worker_relay.js</code> → нажмите <b>Deploy</b> и скопируйте ссылку.</li>
+                    <li>Нажмите здесь кнопку <b>«🔑 Сгенерировать VAPID»</b> — сайт сам создаст публичный и приватный ключи.</li>
+                    <li>(Для Telegram) Напишите <a href="https://t.me/BotFather" target="_blank" rel="noopener" style="${linkStyle}">@BotFather</a> команду <code>/newbot</code> и скопируйте выданный токен.</li>
+                    <li>В Cloudflare Worker откройте <b>Settings → Variables and Secrets</b> и добавьте переменные: <code>VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code>, <code>VAPID_SUBJECT</code> (напр. <code>mailto:test@example.com</code>) и <code>TG_BOT_TOKEN</code>.</li>
+                    <li>Вставьте URL воркера и @имя бота ниже → нажмите <b>«🔍 Проверить воркер»</b> → <b>«💾 Сохранить для всего сайта»</b>.</li>
+                </ol>
+            `
+        );
 
         return `
             <div style="display:flex; flex-direction:column; gap:11px; text-align:left;">
@@ -773,7 +911,7 @@
                         <div>
                             <b style="color:var(--ui-accent,#d2b278); font-size:0.96rem;">1. Как вы хотите получать уведомления, когда сайт закрыт?</b>
                             <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); margin-top:2px;">
-                                Каждый игрок выбирает удобный вариант сам — Discord не обязателен.
+                                Выберите удобный вариант — подробная инструкция «куда нажимать» появится сразу под выбором.
                             </div>
                         </div>
                         ${mode !== 'none' ? `<button class="btn-small btn-save" onclick="EXT_TEST_MY_CHANNELS()">🚀 Тест доставки</button>` : ''}
@@ -783,11 +921,11 @@
                     </div>
                 </div>
 
-                <!-- ШАГ 2: НАСТРОЙКА ВЫБРАННОГО КАНАЛА -->
+                <!-- ШАГ 2: НАСТРОЙКА ВЫБРАННОГО КАНАЛА + ПОШАГОВАЯ ИНСТРУКЦИЯ -->
                 ${mode === 'none' ? `
                     <div style="${cardStyle} text-align:center; padding:18px; color:var(--ui-muted,#aaa);">
-                        🔕 Внешние уведомления отключены. Вы будете видеть сообщения только когда сами откроете сайт.<br>
-                        <small style="margin-top:4px;">Чтобы получать оповещения о личке и инвайтах, выберите <b>💬 Discord</b>, <b>📱 ntfy (Телефон)</b>, <b>🔔 Пуши сайта</b> или <b>🤖 Telegram</b> выше.</small>
+                        🔕 Внешние уведомления отключены. Вы будете видеть новые сообщения только когда сами откроете сайт.<br>
+                        <small style="margin-top:4px;">Чтобы не пропускать личку и созыв на игры, выберите <b>💬 Discord</b> или <b>📱 ntfy (Телефон)</b> выше — настройка занимает 1 минуту по шагам.</small>
                     </div>` : ''}
 
                 ${showDiscord ? `
@@ -797,11 +935,11 @@
                                 ? `<label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; color:#93c5fd;"><input type="checkbox" id="ext-dc-on" ${cfg.discord.enabled ? 'checked' : ''} style="width:auto;"><span>💬 Discord Webhook</span></label>`
                                 : `<b style="color:#93c5fd;">2. Настройка 💬 Discord (работает сразу!)</b>`}
                         </div>
-                        <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); line-height:1.4;">
-                            1) Создайте приватный текстовый канал на своём сервере Discord.<br>
-                            2) <i>Настройки канала → Интеграции → Вебхуки → Новый вебхук → Копировать URL</i> и вставьте ниже:
-                        </div>
-                        <input type="url" id="ext-dc-url" value="${ESC(cfg.discord.webhookUrl)}" placeholder="https://discord.com/api/webhooks/..." style="${inpStyle} width:100%;">
+                        ${discordGuide}
+                        <input type="url" id="ext-dc-url" value="${ESC(cfg.discord.webhookUrl)}"
+                            oninput="EXT_LIVE_VALIDATE('discord', this.value)"
+                            placeholder="Вставьте сюда ссылку вида https://discord.com/api/webhooks/..." style="${inpStyle} width:100%;">
+                        <div id="ext-dc-hint" style="font-size:0.77rem;">${cfg.discord.webhookUrl ? (IS_VALID_DISCORD_URL(cfg.discord.webhookUrl) ? '<span style="color:#86efac;">✅ Ссылка вебхука Discord подключена.</span>' : '<span style="color:#f87171;">⚠️ Проверьте ссылку — должна начинаться с https://discord.com/api/webhooks/...</span>') : ''}</div>
                     </div>` : ''}
 
                 ${showNtfy ? `
@@ -809,18 +947,18 @@
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                             ${mode === 'multi'
                                 ? `<label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; color:#86efac;"><input type="checkbox" id="ext-ntfy-on" ${cfg.ntfy.enabled ? 'checked' : ''} style="width:auto;"><span>📱 ntfy (Телефон / ПК)</span></label>`
-                                : `<b style="color:#86efac;">2. Настройка 📱 ntfy (без Discord и без регистрации!)</b>`}
-                            <button class="btn-small" onclick="EXT_GEN_NTFY_TOPIC()">🎲 Сгенерировать личный канал</button>
+                                : `<b style="color:#86efac;">2. Настройка 📱 ntfy (телефон/ПК без Discord!)</b>`}
+                            <button class="btn-small btn-save" onclick="EXT_GEN_NTFY_TOPIC()">🎲 Сгенерировать личный канал</button>
                         </div>
-                        <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); line-height:1.4;">
-                            1) Установите бесплатное приложение <b>ntfy</b> (Google Play / App Store) или откройте <b>ntfy.sh/app</b>.<br>
-                            2) Нажмите «Сгенерировать личный канал», скопируйте имя и добавьте подписку с этим именем в приложении.
-                        </div>
+                        ${ntfyGuide}
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                            <input type="text" id="ext-ntfy-topic" value="${ESC(cfg.ntfy.topic)}" placeholder="Секретное имя канала (напр.: dnd_lwolf_9x4k2)" style="${inpStyle} flex:1; min-width:190px;">
+                            <input type="text" id="ext-ntfy-topic" value="${ESC(ntfyTopic)}"
+                                oninput="EXT_LIVE_VALIDATE('ntfy', this.value)"
+                                placeholder="Нажмите «Сгенерировать» или введите своё секретное слово..." style="${inpStyle} flex:1; min-width:190px;">
                             <input type="hidden" id="ext-ntfy-srv" value="${ESC(cfg.ntfy.server || 'https://ntfy.sh')}">
-                            ${cfg.ntfy.topic ? `<button class="btn-small" onclick="EXT_COPY_TEXT('${ESC_JS(cfg.ntfy.topic)}')">📋 Копировать</button>` : ''}
+                            ${ntfyTopic ? `<button class="btn-small" onclick="EXT_COPY_TEXT('${ESC_JS(ntfyTopic)}')">📋 Копировать</button>` : ''}
                         </div>
+                        <div id="ext-ntfy-hint" style="font-size:0.77rem;">${ntfyTopic ? '<span style="color:#86efac;">✅ Личный канал задан. Подпишитесь на него в приложении ntfy и нажмите «🚀 Тест доставки».</span>' : ''}</div>
                     </div>` : ''}
 
                 ${showWebPush ? `
@@ -829,7 +967,7 @@
                             <div>
                                 <b style="color:var(--ui-accent,#e6c88c);">🔔 Пуши прямо от сайта (PWA — без сторонних приложений)</b>
                                 <div style="font-size:0.78rem; color:var(--ui-muted,#aaa); margin-top:2px;">
-                                    Статус: ${cfg.webPush.enabled && cfg.webPush.endpoint ? '<b style="color:#86efac;">✅ Подписан на этом устройстве</b>' : (hasVapid ? 'Готово к подключению — нажмите кнопку справа' : '⏳ Ждёт настройки Worker + VAPID от Админа')}
+                                    Статус: ${cfg.webPush.enabled && cfg.webPush.endpoint ? '<b style="color:#86efac;">✅ Подписан на этом устройстве</b>' : (hasVapid ? 'Готово к подключению — нажмите кнопку справа' : '⏳ Ждёт настройки Worker от Админа')}
                                 </div>
                             </div>
                             <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -839,6 +977,7 @@
                                     : `<button class="btn-small btn-save" onclick="EXT_ENABLE_WEB_PUSH()">🔔 Подключить Web Push</button>`}
                             </div>
                         </div>
+                        ${webPushGuide}
                     </div>` : ''}
 
                 ${showTelegram ? `
@@ -846,14 +985,12 @@
                         ${mode === 'multi'
                             ? `<label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; color:#38bdf8;"><input type="checkbox" id="ext-tg-on" ${cfg.telegram.enabled ? 'checked' : ''} style="width:auto;"><span>🤖 Telegram-бот ${relay.tgBotUsername ? `(@${ESC(relay.tgBotUsername)})` : ''}</span></label>`
                             : `<b style="color:#38bdf8;">2. Настройка 🤖 Telegram-бота ${relay.tgBotUsername ? `(@${ESC(relay.tgBotUsername)})` : ''}</b>`}
-                        <div style="font-size:0.79rem; color:var(--ui-muted,#aaa);">
-                            ${hasRelay
-                                ? (relay.tgBotUsername
-                                    ? `Откройте <b>@${ESC(relay.tgBotUsername)}</b> в Telegram, нажмите <b>/start</b> и вставьте полученный Chat ID ниже:`
-                                    : 'Напишите <b>/start</b> боту сайта (или узнайте свой ID через <b>@userinfobot</b>) и вставьте число ниже:')
-                                : '⏳ Для работы Telegram-бота Админу нужно подключить бесплатный Cloudflare Worker ниже.'}
-                        </div>
-                        <input type="text" id="ext-tg-chatid" value="${ESC(cfg.telegram.chatId)}" placeholder="Ваш Telegram Chat ID (напр.: 123456789)" style="${inpStyle} width:100%;">
+                        ${!hasRelay ? '<div style="font-size:0.78rem; color:#f59e0b;">⏳ Администратор ещё не подключил Telegram-бота к сайту — пока можно выбрать <b>💬 Discord</b> или <b>📱 ntfy</b>.</div>' : ''}
+                        ${tgGuide}
+                        <input type="text" id="ext-tg-chatid" value="${ESC(cfg.telegram.chatId)}"
+                            oninput="EXT_LIVE_VALIDATE('telegram', this.value)"
+                            placeholder="Вставьте сюда цифровой Chat ID (например: 512839104)" style="${inpStyle} width:100%;">
+                        <div id="ext-tg-hint" style="font-size:0.77rem;"></div>
                     </div>` : ''}
 
                 <!-- ШАГ 3: О ЧЁМ УВЕДОМЛЯТЬ И ТИХИЕ ЧАСЫ -->
@@ -880,15 +1017,16 @@
 
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                     ${isAdm ? `<button class="btn-small" onclick="window._extNotifUi.showAdminRelay=!window._extNotifUi.showAdminRelay; RENDER_SITE_NOTIFICATIONS_MODAL();">🛡️ Сервер Worker / VAPID (Админ)</button>` : '<span></span>'}
-                    <button class="btn-save" style="padding:8px 18px;" onclick="EXT_SAVE_MY_FORM(false)">💾 Сохранить выбор</button>
+                    <div style="display:flex; gap:7px; flex-wrap:wrap;">
+                        ${mode !== 'none' ? `<button class="btn-small" onclick="EXT_TEST_MY_CHANNELS()">🚀 Тест доставки</button>` : ''}
+                        <button class="btn-save" style="padding:8px 18px;" onclick="EXT_SAVE_MY_FORM(false)">💾 Сохранить выбор</button>
+                    </div>
                 </div>
 
                 ${isAdm && window._extNotifUi.showAdminRelay ? `
                     <div style="${cardStyle} border-color:#a855f7;">
                         <b style="color:#c084fc;">🛡️ Подключение Cloudflare Worker (для Web Push и Telegram)</b>
-                        <div style="font-size:0.78rem; color:var(--ui-muted,#aaa); line-height:1.4;">
-                            Разверните <code>cloudflare_worker_relay.js</code> на бесплатном Cloudflare Workers, добавьте секреты <code>TG_BOT_TOKEN</code>, <code>VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code> и вставьте URL ниже:
-                        </div>
+                        ${adminWorkerGuide}
                         <input type="url" id="ext-adm-worker" value="${ESC(relay.workerUrl)}" placeholder="https://dnd-push.your-name.workers.dev" style="${inpStyle} width:100%;">
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
                             <input type="text" id="ext-adm-vapid" value="${ESC(relay.vapidPublicKey)}" placeholder="VAPID Public Key (начинается на B...)" style="${inpStyle} flex:1; min-width:200px;">
@@ -923,7 +1061,6 @@
         }
     };
 
-    // Аккуратная полоска быстрого выбора уведомлений прямо в Профиле игрока
     function INJECT_PROFILE_CHANNEL_STRIP() {
         if (CUR_ROOM() || window._hubMainTab !== 'profile' || window._hubEditingProfile) return;
         const panel = document.querySelector('#lobby-screen .hub-shell > .panel');
@@ -946,7 +1083,6 @@
         `;
     }
 
-    // Встраиваем кнопку «📡 Вне сайта» в шапку Центра уведомлений (site_notifications.js)
     const _ORIG_RENDER_SN_EXT = window.RENDER_SITE_NOTIFICATIONS_MODAL;
     if (typeof _ORIG_RENDER_SN_EXT === 'function') {
         window.RENDER_SITE_NOTIFICATIONS_MODAL = function() {
@@ -982,7 +1118,6 @@
         };
     }
 
-    // Кнопка «📣 Созвать партию (Push)» в Пульт Мастера
     function INJECT_GM_SUMMON_BTN() {
         if (!IS_GM() || !CUR_ROOM()) return;
         const gmMenu = document.getElementById('gm-left-menu');
