@@ -1,9 +1,10 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 2.0: КАСТОМИЗАЦИЯ, ПРОКАЧКА (XP/УРОВНИ), БАЛАНСНЫЕ ЛИМИТЫ,
-// ГАЧА КОСМЕТИКИ (СТРОГО ПО МСК) И МИНИ-ТЕСТЫ D&D (profile_plus.js)
-// Хранится в отдельной ветке Firebase campaign_v2/user_profile_plus/{login}
+// 🏆 ПРОФИЛЬ 3.0: ПРЕМИУМ-КАСТОМИЗАЦИЯ, РУЛЕТКА ГАЧИ (МСК),
+// ПРОЗРАЧНАЯ ПРОКАЧКА, ЛЮБИМЫЕ КЛАССЫ/РОЛИ И МИНИ-ТЕСТЫ D&D (profile_plus.js)
+// Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
+// Полностью совместим с v2-данными, home_hub.js, tavern_forum.js и external_notifications.js
 // ================================================================
-(function INIT_PROFILE_PLUS_V2() {
+(function INIT_PROFILE_PLUS_V3() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
 
@@ -16,77 +17,92 @@
     const IS_BYPASS_ADMIN = () => (typeof window.IS_ADMIN === 'function') && window.IS_ADMIN();
 
     // ================================================================
-    // 1. КАТАЛОГ КОСМЕТИКИ (БАННЕРЫ, РАМКИ АВАТАРА, СТИЛИ ЧАТА, ТИТУЛЫ)
+    // 1. КАТАЛОГ ПРЕМИУМ-КОСМЕТИКИ (АНИМИРОВАННЫЕ БАННЕРЫ, РАМКИ, ЧАТ, ТИТУЛЫ)
     // ================================================================
     const RARITY_META = {
-        common:    { label: 'Обычная',     color: '#9ca3af', bg: 'rgba(156,163,175,0.14)', dust: 20,  xpDup: 15, craftCost: 60  },
-        rare:      { label: 'Редкая',      color: '#38bdf8', bg: 'rgba(56,189,248,0.16)',  dust: 45,  xpDup: 25, craftCost: 140 },
-        epic:      { label: 'Эпическая',   color: '#c084fc', bg: 'rgba(192,132,252,0.18)', dust: 90,  xpDup: 40, craftCost: 280 },
-        legendary: { label: 'Легендарная', color: '#f59e0b', bg: 'rgba(245,158,11,0.22)',  dust: 180, xpDup: 65, craftCost: 520 }
+        common:    { label: 'Обычная',     color: '#a1a8b3', bg: 'rgba(156,163,175,0.14)', glow: 'rgba(156,163,175,0.35)', dust: 20,  xpDup: 15, craftCost: 60 },
+        rare:      { label: 'Редкая',      color: '#38bdf8', bg: 'rgba(56,189,248,0.16)',  glow: 'rgba(56,189,248,0.55)',  dust: 45,  xpDup: 25, craftCost: 140 },
+        epic:      { label: 'Эпическая',   color: '#c084fc', bg: 'rgba(192,132,252,0.18)', glow: 'rgba(192,132,252,0.65)', dust: 90,  xpDup: 40, craftCost: 280 },
+        legendary: { label: 'Легендарная', color: '#fbbf24', bg: 'rgba(245,158,11,0.22)',  glow: 'rgba(251,191,36,0.85)',  dust: 180, xpDup: 65, craftCost: 520 }
     };
 
     const COSMETICS = [
-        // --- БАННЕРЫ ПРОФИЛЯ ---
-        { id: 'bn_default',   type: 'banner', rarity: 'common',    name: 'Каменный очаг',       free: true,  css: 'linear-gradient(135deg, #25201b 0%, #161412 100%)' },
-        { id: 'bn_tavern',    type: 'banner', rarity: 'common',    name: 'Тёплая таверна',      unlockLv: 3, css: 'radial-gradient(circle at 85% 25%, rgba(217,119,6,0.34), transparent 55%), linear-gradient(135deg, #3a2415 0%, #1a130e 100%)' },
-        { id: 'bn_forest',    type: 'banner', rarity: 'common',    name: 'Сумеречный лес',      css: 'radial-gradient(circle at 80% 20%, rgba(34,197,94,0.26), transparent 55%), linear-gradient(135deg, #162b1f 0%, #101713 100%)' },
-        { id: 'bn_frost',     type: 'banner', rarity: 'rare',      name: 'Ледяной пик',         css: 'radial-gradient(circle at 75% 15%, rgba(56,189,248,0.35), transparent 58%), linear-gradient(135deg, #15283a 0%, #10161e 100%)' },
-        { id: 'bn_crimson',   type: 'banner', rarity: 'rare',      name: 'Багровая цитадель',   css: 'radial-gradient(circle at 82% 28%, rgba(220,38,38,0.35), transparent 58%), linear-gradient(135deg, #381519 0%, #161011 100%)' },
-        { id: 'bn_velvet',    type: 'banner', rarity: 'rare',      name: 'Королевский бархат',  css: 'radial-gradient(circle at 20% 20%, rgba(210,178,120,0.24), transparent 55%), linear-gradient(135deg, #2f1a3c 0%, #17111d 100%)' },
-        { id: 'bn_astral',    type: 'banner', rarity: 'epic',      name: 'Звёздный Астрал',     unlockLv: 6, css: 'radial-gradient(circle at 25% 25%, rgba(168,85,247,0.38), transparent 45%), radial-gradient(circle at 80% 70%, rgba(56,189,248,0.32), transparent 50%), linear-gradient(135deg, #17132e 0%, #0d111d 100%)' },
-        { id: 'bn_emerald',   type: 'banner', rarity: 'epic',      name: 'Изумрудные руины',    css: 'radial-gradient(circle at 78% 22%, rgba(16,185,129,0.42), transparent 52%), repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0 10px, transparent 10px 20px), linear-gradient(135deg, #112e26 0%, #0d1614 100%)' },
-        { id: 'bn_shadow',    type: 'banner', rarity: 'epic',      name: 'Теневой орден',       css: 'radial-gradient(circle at 75% 30%, rgba(139,92,246,0.36), transparent 50%), linear-gradient(135deg, #1d1626 0%, #0b0a0e 100%)' },
-        { id: 'bn_dragon',    type: 'banner', rarity: 'legendary', name: 'Драконье золото',     css: 'radial-gradient(circle at 80% 20%, rgba(245,158,11,0.48), transparent 52%), radial-gradient(circle at 20% 80%, rgba(220,38,38,0.32), transparent 55%), linear-gradient(135deg, #3d220e 0%, #190e09 100%)' },
-        { id: 'bn_celestial', type: 'banner', rarity: 'legendary', name: 'Небесный престол',    css: 'radial-gradient(circle at 50% 0%, rgba(253,224,71,0.38), transparent 60%), radial-gradient(circle at 85% 85%, rgba(56,189,248,0.35), transparent 55%), linear-gradient(135deg, #27223a 0%, #14131c 100%)' },
+        // --- БАННЕРЫ ПРОФИЛЯ (сочные многослойные + анимированные CSS-эффекты) ---
+        { id: 'bn_default',   type: 'banner', rarity: 'common',    name: 'Каменный очаг',     free: true,  cls: 'pp-bn-default',   icon: '🏰' },
+        { id: 'bn_tavern',    type: 'banner', rarity: 'common',    name: 'Тёплая таверна',    unlockLv: 3, cls: 'pp-bn-tavern',    icon: '🍺' },
+        { id: 'bn_forest',    type: 'banner', rarity: 'common',    name: 'Сумеречный лес',    cls: 'pp-bn-forest',    icon: '🌲' },
+        { id: 'bn_frost',     type: 'banner', rarity: 'rare',      name: 'Ледяной пик',       cls: 'pp-bn-frost',     icon: '❄️' },
+        { id: 'bn_crimson',   type: 'banner', rarity: 'rare',      name: 'Багровая цитадель', cls: 'pp-bn-crimson',   icon: '🩸' },
+        { id: 'bn_velvet',    type: 'banner', rarity: 'rare',      name: 'Королевский бархат',cls: 'pp-bn-velvet',    icon: '👑' },
+        { id: 'bn_sakura',    type: 'banner', rarity: 'rare',      name: 'Лунная сакура',     cls: 'pp-bn-sakura',    icon: '🌸' },
+        { id: 'bn_astral',    type: 'banner', rarity: 'epic',      name: 'Звёздный Астрал',   unlockLv: 6, cls: 'pp-bn-astral',    icon: '🌌' },
+        { id: 'bn_emerald',   type: 'banner', rarity: 'epic',      name: 'Изумрудные руины',  cls: 'pp-bn-emerald',   icon: '💎' },
+        { id: 'bn_shadow',    type: 'banner', rarity: 'epic',      name: 'Теневой орден',     cls: 'pp-bn-shadow',    icon: '🌙' },
+        { id: 'bn_aurora',    type: 'banner', rarity: 'epic',      name: 'Северное сияние',   cls: 'pp-bn-aurora',    icon: '✨' },
+        { id: 'bn_dragon',    type: 'banner', rarity: 'legendary', name: 'Драконье золото',   cls: 'pp-bn-dragon',    icon: '🐉' },
+        { id: 'bn_celestial', type: 'banner', rarity: 'legendary', name: 'Небесный престол',  cls: 'pp-bn-celestial', icon: '☀️' },
+        { id: 'bn_abyss',     type: 'banner', rarity: 'legendary', name: 'Разлом Бездны',     cls: 'pp-bn-abyss',     icon: '🔮' },
 
         // --- РАМКИ АВАТАРА ---
-        { id: 'fr_default',   type: 'frame',  rarity: 'common',    name: 'Базовая',             free: true,  cls: 'pp-fr-default' },
-        { id: 'fr_bronze',    type: 'frame',  rarity: 'common',    name: 'Бронзовый щит',       unlockLv: 2, cls: 'pp-fr-bronze' },
-        { id: 'fr_silver',    type: 'frame',  rarity: 'common',    name: 'Серебро стража',      cls: 'pp-fr-silver' },
-        { id: 'fr_emerald',   type: 'frame',  rarity: 'rare',      name: 'Венок друида',        cls: 'pp-fr-emerald' },
-        { id: 'fr_frost',     type: 'frame',  rarity: 'rare',      name: 'Морозный кристалл',   cls: 'pp-fr-frost' },
-        { id: 'fr_ruby',      type: 'frame',  rarity: 'rare',      name: 'Рубиновый жар',       cls: 'pp-fr-ruby' },
-        { id: 'fr_goldrune',  type: 'frame',  rarity: 'epic',      name: 'Золотой рунник',      unlockLv: 5, cls: 'pp-fr-goldrune' },
-        { id: 'fr_void',      type: 'frame',  rarity: 'epic',      name: 'Теневой вихрь',       cls: 'pp-fr-void' },
-        { id: 'fr_astral',    type: 'frame',  rarity: 'epic',      name: 'Астральное сияние',   cls: 'pp-fr-astral' },
-        { id: 'fr_dragonfire',type: 'frame',  rarity: 'legendary', name: 'Пламя дракона',       cls: 'pp-fr-dragonfire' },
-        { id: 'fr_archmage',  type: 'frame',  rarity: 'legendary', name: 'Корона Архимага',     unlockLv: 10, cls: 'pp-fr-archmage' },
+        { id: 'fr_default',    type: 'frame', rarity: 'common',    name: 'Базовая',           free: true,  cls: 'pp-fr-default',    icon: '⭕' },
+        { id: 'fr_bronze',     type: 'frame', rarity: 'common',    name: 'Бронзовый щит',     unlockLv: 2, cls: 'pp-fr-bronze',     icon: '🛡️' },
+        { id: 'fr_silver',     type: 'frame', rarity: 'common',    name: 'Серебро стража',    cls: 'pp-fr-silver',     icon: '⚔️' },
+        { id: 'fr_emerald',    type: 'frame', rarity: 'rare',      name: 'Венок друида',      cls: 'pp-fr-emerald',    icon: '🌿' },
+        { id: 'fr_frost',      type: 'frame', rarity: 'rare',      name: 'Морозный кристалл', cls: 'pp-fr-frost',      icon: '❄️' },
+        { id: 'fr_ruby',       type: 'frame', rarity: 'rare',      name: 'Рубиновый жар',     cls: 'pp-fr-ruby',       icon: '❤️‍🔥' },
+        { id: 'fr_goldrune',   type: 'frame', rarity: 'epic',      name: 'Золотой рунник',    unlockLv: 5, cls: 'pp-fr-goldrune',   icon: '✨' },
+        { id: 'fr_void',       type: 'frame', rarity: 'epic',      name: 'Теневой вихрь',     cls: 'pp-fr-void',       icon: '🌀' },
+        { id: 'fr_astral',     type: 'frame', rarity: 'epic',      name: 'Астральное сияние', cls: 'pp-fr-astral',     icon: '🌌' },
+        { id: 'fr_prism',      type: 'frame', rarity: 'legendary', name: 'Радужная призма',   cls: 'pp-fr-prism',      icon: '🌈' },
+        { id: 'fr_dragonfire', type: 'frame', rarity: 'legendary', name: 'Пламя дракона',     cls: 'pp-fr-dragonfire', icon: '🔥' },
+        { id: 'fr_archmage',   type: 'frame', rarity: 'legendary', name: 'Корона Архимага',   unlockLv: 10, cls: 'pp-fr-archmage',  icon: '👑' },
 
         // --- ВЫДЕЛЕНИЕ И РАМКА СООБЩЕНИЙ В ЧАТЕ ТАВЕРНЫ ---
-        { id: 'ch_default',   type: 'chat',   rarity: 'common',    name: 'Обычный стиль',       free: true,  cls: 'pp-ch-default', badge: '' },
-        { id: 'ch_amber',     type: 'chat',   rarity: 'common',    name: 'Тёплый янтарь',       unlockLv: 3, cls: 'pp-ch-amber',   badge: '🕯️' },
-        { id: 'ch_forest',    type: 'chat',   rarity: 'common',    name: 'Лесной шёпот',        cls: 'pp-ch-forest',  badge: '🌿' },
-        { id: 'ch_frost',     type: 'chat',   rarity: 'rare',      name: 'Ледяной иней',        cls: 'pp-ch-frost',   badge: '❄️' },
-        { id: 'ch_crimson',   type: 'chat',   rarity: 'rare',      name: 'Клятва паладина',     cls: 'pp-ch-crimson', badge: '⚔️' },
-        { id: 'ch_arcane',    type: 'chat',   rarity: 'epic',      name: 'Эфирный росчерк',     cls: 'pp-ch-arcane',  badge: '🔮' },
-        { id: 'ch_shadow',    type: 'chat',   rarity: 'epic',      name: 'Чернила теней',       cls: 'pp-ch-shadow',  badge: '🌙' },
-        { id: 'ch_dragon',    type: 'chat',   rarity: 'legendary', name: 'Драконье пламя',      unlockLv: 8, cls: 'pp-ch-dragon',  badge: '🐉' },
-        { id: 'ch_royal',     type: 'chat',   rarity: 'legendary', name: 'Королевский указ',    cls: 'pp-ch-royal',   badge: '👑' },
+        { id: 'ch_default', type: 'chat', rarity: 'common',    name: 'Обычный стиль',   free: true,  cls: 'pp-ch-default', badge: '' },
+        { id: 'ch_amber',   type: 'chat', rarity: 'common',    name: 'Тёплый янтарь',   unlockLv: 3, cls: 'pp-ch-amber',   badge: '🕯️' },
+        { id: 'ch_forest',  type: 'chat', rarity: 'common',    name: 'Лесной шёпот',    cls: 'pp-ch-forest',  badge: '🌿' },
+        { id: 'ch_frost',   type: 'chat', rarity: 'rare',      name: 'Ледяной иней',    cls: 'pp-ch-frost',   badge: '❄️' },
+        { id: 'ch_crimson', type: 'chat', rarity: 'rare',      name: 'Клятва паладина', cls: 'pp-ch-crimson', badge: '⚔️' },
+        { id: 'ch_arcane',  type: 'chat', rarity: 'epic',      name: 'Эфирный росчерк', cls: 'pp-ch-arcane',  badge: '🔮' },
+        { id: 'ch_shadow',  type: 'chat', rarity: 'epic',      name: 'Чернила теней',   cls: 'pp-ch-shadow',  badge: '🌙' },
+        { id: 'ch_dragon',  type: 'chat', rarity: 'legendary', name: 'Драконье пламя',  unlockLv: 8, cls: 'pp-ch-dragon',  badge: '🐉' },
+        { id: 'ch_royal',   type: 'chat', rarity: 'legendary', name: 'Королевский указ',cls: 'pp-ch-royal',   badge: '👑' },
 
         // --- ТИТУЛЫ ПРОФИЛЯ ---
-        { id: 'tt_wanderer',  type: 'title',  rarity: 'common',    name: 'Путник',              free: true },
-        { id: 'tt_regular',   type: 'title',  rarity: 'common',    name: 'Завсегдатай таверны' },
-        { id: 'tt_seeker',    type: 'title',  rarity: 'common',    name: 'Искатель приключений', unlockLv: 4 },
-        { id: 'tt_slayer',    type: 'title',  rarity: 'rare',      name: 'Охотник на чудовищ' },
-        { id: 'tt_loremaster',type: 'title',  rarity: 'rare',      name: 'Хранитель лора' },
-        { id: 'tt_dicemaster',type: 'title',  rarity: 'epic',      name: 'Повелитель кубиков' },
-        { id: 'tt_archmage',  type: 'title',  rarity: 'epic',      name: 'Верховный чародей' },
-        { id: 'tt_dragonborn',type: 'title',  rarity: 'legendary', name: 'Драконоборец' },
-        { id: 'tt_legend',    type: 'title',  rarity: 'legendary', name: 'Легенда Притишья',    unlockLv: 10 }
+        { id: 'tt_wanderer',   type: 'title', rarity: 'common',    name: 'Путник',               free: true },
+        { id: 'tt_regular',    type: 'title', rarity: 'common',    name: 'Завсегдатай таверны' },
+        { id: 'tt_seeker',     type: 'title', rarity: 'common',    name: 'Искатель приключений', unlockLv: 4 },
+        { id: 'tt_slayer',     type: 'title', rarity: 'rare',      name: 'Охотник на чудовищ' },
+        { id: 'tt_loremaster', type: 'title', rarity: 'rare',      name: 'Хранитель лора' },
+        { id: 'tt_storyteller',type: 'title', rarity: 'rare',      name: 'Сказитель хроник' },
+        { id: 'tt_dicemaster', type: 'title', rarity: 'epic',      name: 'Повелитель кубиков' },
+        { id: 'tt_archmage',   type: 'title', rarity: 'epic',      name: 'Верховный чародей' },
+        { id: 'tt_dragonborn', type: 'title', rarity: 'legendary', name: 'Драконоборец' },
+        { id: 'tt_architect',  type: 'title', rarity: 'legendary', name: 'Архитектор Миров' },
+        { id: 'tt_legend',     type: 'title', rarity: 'legendary', name: 'Легенда Притишья',     unlockLv: 10 }
     ];
 
     const COSMETIC_MAP = {};
     COSMETICS.forEach(c => { COSMETIC_MAP[c.id] = c; });
 
+    // Любимые классы, роли, стиль игры и опыт для анкеты в профиле
+    const ALL_DND_CLASSES = [
+        { id: 'Варвар', icon: '🪓' }, { id: 'Бард', icon: '🪕' }, { id: 'Воин', icon: '⚔️' },
+        { id: 'Волшебник', icon: '📖' }, { id: 'Друид', icon: '🌿' }, { id: 'Жрец', icon: '✝️' },
+        { id: 'Колдун', icon: '👁️' }, { id: 'Монах', icon: '🥋' }, { id: 'Паладин', icon: '🛡️' },
+        { id: 'Плут', icon: '🗡️' }, { id: 'Следопыт', icon: '🏹' }, { id: 'Чародей', icon: '🔥' }
+    ];
+    const FAV_ROLES = ['🛡️ Танк', '⚔️ Урон (ДД)', '💚 Поддержка / Хил', '🎭 Социал и Отыгрыш', '👑 Гейм-Мастер', '🎲 Универсал'];
+    const FAV_STYLES = ['📜 Сюжет и лор', '⚔️ Тактика и бои', '🕵️ Детектив и тайны', '😂 Весёлый хаос', '🩸 Тёмное фэнтези', '🧭 Песочница'];
+    const EXP_LEVELS = ['🌱 Новичок', '🥾 Играл пару раз', '⚔️ Опытный игрок', '👑 Ветеран / Мастер'];
+
     // ================================================================
-    // 2. УРОВНИ, ОПЫТ И БАЛАНСНЫЕ ЛИМИТЫ АККАУНТА
+    // 2. УРОВНИ, ПРОЗРАЧНЫЕ ИСТОЧНИКИ ОПЫТА И БАЛАНСНЫЕ ЛИМИТЫ
     // ================================================================
     function XP_FOR_LEVEL(lv) {
         if (lv <= 1) return 0;
         let total = 0;
-        for (let i = 1; i < lv; i++) {
-            total += 80 + i * 45;
-        }
+        for (let i = 1; i < lv; i++) total += 80 + i * 45;
         return total;
     }
 
@@ -103,18 +119,37 @@
     function GET_ACCOUNT_LIMITS(level, isAdmin = false) {
         if (isAdmin) return { heroes: 999, rooms: 999, templates: 999, customBanner: true, isUnlimited: true };
         const lv = Math.max(1, parseInt(level, 10) || 1);
-        let heroes = 4;
-        let rooms = 2;
-        let templates = 3;
-        if (lv >= 2) heroes += 1;      // 5
-        if (lv >= 3) rooms += 1;       // 3
-        if (lv >= 4) heroes += 1;      // 6
-        if (lv >= 5) { rooms += 1; templates += 2; } // 4 rooms, 5 tpls
-        if (lv >= 6) heroes += 2;      // 8
-        if (lv >= 8) { rooms += 2; templates += 3; } // 6 rooms, 8 tpls
+        let heroes = 4, rooms = 2, templates = 3;
+        if (lv >= 2) heroes += 1;                        // 5
+        if (lv >= 3) rooms += 1;                         // 3
+        if (lv >= 4) heroes += 1;                        // 6
+        if (lv >= 5) { rooms += 1; templates += 2; }     // 4 комн., 5 шабл.
+        if (lv >= 6) heroes += 2;                        // 8
+        if (lv >= 8) { rooms += 2; templates += 3; }     // 6 комн., 8 шабл.
         if (lv >= 10) { heroes = 20; rooms = 12; templates = 15; }
         return { heroes, rooms, templates, customBanner: lv >= 5, isUnlimited: false };
     }
+
+    const LEVEL_MILESTONES = [
+        { lv: 2,  reward: '🛡️ Рамка «Бронзовый щит» • 5 слотов героев' },
+        { lv: 3,  reward: '🍺 Баннер «Тёплая таверна» • 🕯️ Стиль чата • 3 комнаты ГМ' },
+        { lv: 4,  reward: '🏷️ Титул «Искатель» • +100 ✨ пыли • 6 слотов героев' },
+        { lv: 5,  reward: '📷 Свой баннер картинкой • ✨ Рамка «Золотой рунник» • 4 комнаты' },
+        { lv: 6,  reward: '🌌 Баннер «Звёздный Астрал» • 8 слотов героев' },
+        { lv: 8,  reward: '🐉 Легендарный стиль чата «Драконье пламя» • 6 комнат ГМ' },
+        { lv: 10, reward: '👑 Корона Архимага • Титул «Легенда Притишья» • 20 героев / 12 комнат' }
+    ];
+
+    const XP_SOURCES_GUIDE = [
+        { icon: '☀️', label: 'Ежедневный визит в Таверну (МСК)', xp: '+35 XP', cap: '1 раз/день' },
+        { icon: '🏰', label: 'Завершение игровой сессии',        xp: '+60 XP', cap: 'без лимита' },
+        { icon: '🧭', label: 'Прохождение мини-тестов D&D',      xp: '+35–50 XP', cap: 'за каждый тест' },
+        { icon: '🌐', label: 'Публикация шаблона (герой / Мастерская)', xp: '+40–45 XP', cap: 'за публикацию' },
+        { icon: '⬆️', label: 'Повышение уровня героя / новая кампания', xp: '+30 XP', cap: 'за событие' },
+        { icon: '🏛️', label: 'Новая тема на Форуме или пост в Ленте', xp: '+25 XP', cap: 'до 2 раз/день' },
+        { icon: '🎁', label: 'Бесплатная крутка Гачи (день/неделя/месяц)', xp: '+15–75 XP', cap: '+бонус за дубли' },
+        { icon: '💬', label: 'Общение в Таверне, ответы на форуме, лайки', xp: '+5–8 XP', cap: 'до 5 раз/день' }
+    ];
 
     // ================================================================
     // 3. ТОЧНОЕ МОСКОВСКОЕ ВРЕМЯ (МСК, UTC+3) ПО СЕРВЕРУ FIREBASE
@@ -142,7 +177,6 @@
             const t = setInterval(() => { if (bindOffset()) clearInterval(t); }, 600);
             setTimeout(() => clearInterval(t), 20000);
         }
-        // Резервная синхронизация через серверный timestamp при отсутствии SDK
         fetch(`${FB_ROOT}/_time_ping.json`, { method: 'GET' })
             .then(r => {
                 const dateHdr = r.headers && r.headers.get('Date');
@@ -156,27 +190,18 @@
             }).catch(() => {});
     }
 
-    function NOW_SERVER_MS() {
-        return Date.now() + (window._ppServerOffsetMs || 0);
-    }
+    function NOW_SERVER_MS() { return Date.now() + (window._ppServerOffsetMs || 0); }
 
-    // Возвращает объект Date, чьи UTC-методы (.getUTCFullYear и т.д.) соответствуют точному Московскому времени (UTC+3)!
     function GET_MSK_PARTS(serverMs) {
         const ms = (serverMs !== undefined ? serverMs : NOW_SERVER_MS()) + 3 * 3600 * 1000;
         const d = new Date(ms);
-        const Y = d.getUTCFullYear();
-        const M = d.getUTCMonth() + 1;
-        const D = d.getUTCDate();
-        const H = d.getUTCHours();
-        const Min = d.getUTCMinutes();
-        const Sec = d.getUTCSeconds();
+        const Y = d.getUTCFullYear(), M = d.getUTCMonth() + 1, D = d.getUTCDate();
+        const H = d.getUTCHours(), Min = d.getUTCMinutes(), Sec = d.getUTCSeconds();
         const pad = n => String(n).padStart(2, '0');
 
         const dayKey = `${Y}-${pad(M)}-${pad(D)}`;
         const monthKey = `${Y}-${pad(M)}`;
-
-        // Понедельник 00:00 МСК для текущей недели
-        const dow = d.getUTCDay(); // 0=Sun..6=Sat
+        const dow = d.getUTCDay();
         const daysSinceMon = (dow + 6) % 7;
         const monStartMs = Date.UTC(Y, M - 1, D - daysSinceMon, 0, 0, 0);
         const monD = new Date(monStartMs);
@@ -208,15 +233,16 @@
     }
 
     // ================================================================
-    // 4. КЭШ И СИНХРОНИЗАЦИЯ ПРОФИЛЯ 2.0 (FIREBASE)
+    // 4. КЭШ, ПРОФИЛЬНЫЕ ПРЕДПОЧТЕНИЯ И ПРАВА АДМИНА (ВСЁ ОТКРЫТО!)
     // ================================================================
-    window._ppCache = {}; // { [loginKey]: profilePlusData }
+    window._ppCache = {};
     window._ppUi = {
-        subTab: 'overview',      // 'overview' | 'customize' | 'gacha' | 'tests'
-        custCat: 'banner',       // 'banner' | 'frame' | 'chat' | 'title'
+        subTab: 'overview',   // 'overview' | 'customize' | 'gacha' | 'tests' | 'progress'
+        custCat: 'banner',    // 'banner' | 'frame' | 'chat' | 'title'
+        editingFavs: false,
         gachaSpinning: false,
         gachaLastDrop: null,
-        activeTest: null,        // null | 'class' | 'align'
+        activeTest: null,     // null | 'class' | 'align' | 'race'
         testStep: 0,
         testScores: null
     };
@@ -231,14 +257,27 @@
             equipped: { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', title: 'tt_wanderer', customBannerImg: '' },
             gacha: { lastDaily: '', lastWeekly: '', lastMonthly: '', totalRolls: 0, pityEpic: 0, pityLeg: 0 },
             dailyCaps: { day: '', chatCnt: 0, postCnt: 0, reactCnt: 0, visitDone: false },
-            tests: { dndClass: null, alignment: null, showBadges: true }
+            tests: { dndClass: null, alignment: null, dndRace: null, showBadges: true },
+            favs: { classes: [], role: '', style: '', exp: '', motto: '' }
         };
+    }
+
+    function IS_LOGIN_ADMIN(loginKey) {
+        const k = SAFE_KEY(loginKey);
+        if (!k) return false;
+        if (k === CUR_LOGIN() && IS_BYPASS_ADMIN()) return true;
+        try {
+            const admins = (typeof window.GET_SITE_ADMINS === 'function') ? window.GET_SITE_ADMINS() : ['lwolf'];
+            return Array.isArray(admins) && admins.map(SAFE_KEY).includes(k);
+        } catch (e) { return false; }
     }
 
     function GET_PP(login) {
         const key = SAFE_KEY(login);
         const raw = (key && window._ppCache[key]) ? window._ppCache[key] : {};
         const def = DEFAULT_PP_DATA();
+        const isAdmOwner = IS_LOGIN_ADMIN(key);
+
         const res = {
             xp: Number(raw.xp) || 0,
             dust: Number(raw.dust) || 0,
@@ -246,12 +285,15 @@
             equipped: Object.assign({}, def.equipped, raw.equipped || {}),
             gacha: Object.assign({}, def.gacha, raw.gacha || {}),
             dailyCaps: Object.assign({}, def.dailyCaps, raw.dailyCaps || {}),
-            tests: Object.assign({}, def.tests, raw.tests || {})
+            tests: Object.assign({}, def.tests, raw.tests || {}),
+            favs: Object.assign({}, def.favs, raw.favs || {})
         };
-        // Автоматически выдаём базовые и уровневые награды
+        if (!Array.isArray(res.favs.classes)) res.favs.classes = [];
+
         const lv = CALC_PROFILE_LEVEL(res.xp).level;
+        // У Админа открыта абсолютно вся косметика сразу!
         COSMETICS.forEach(c => {
-            if ((c.free || (c.unlockLv && lv >= c.unlockLv)) && !res.unlocked.includes(c.id)) {
+            if ((isAdmOwner || c.free || (c.unlockLv && lv >= c.unlockLv)) && !res.unlocked.includes(c.id)) {
                 res.unlocked.push(c.id);
             }
         });
@@ -325,7 +367,7 @@
         SAVE_MY_PP(data);
 
         if (newLv > oldLv) {
-            const rewardStr = newlyUnlocked.length ? `Открыто: ${newlyUnlocked.join(', ')}` : 'Проверьте новые слоты и награды в Профиле!';
+            const rewardStr = newlyUnlocked.length ? `Открыто: ${newlyUnlocked.join(', ')}` : 'Новые слоты и награды уже ждут в Профиле!';
             SHOW_XP_TOAST(`🎉 Уровень профиля ${newLv}! (+${amount} XP)`, rewardStr, '#6cb878');
         } else if (reason && amount >= 20) {
             SHOW_XP_TOAST(`✨ +${amount} XP профиля`, reason, '#d2b278');
@@ -394,58 +436,106 @@
     }
 
     // ================================================================
-    // 5. СТИЛИ (РАМКИ, БАННЕРЫ, СТИЛИ ЧАТА, АНИМАЦИЯ ГАЧИ)
+    // 5. ПРЕМИУМ-СТИЛИ (АНИМИРОВАННЫЕ БАННЕРЫ, РАМКИ, ЧАТ И РУЛЕТКА ГАЧИ)
     // ================================================================
     function ENSURE_PP_CSS() {
         if (document.getElementById('profile-plus-css')) return;
         const st = document.createElement('style');
         st.id = 'profile-plus-css';
         st.textContent = `
+            @keyframes ppBgFlow {
+                0%   { background-position: 0% 50%; }
+                50%  { background-position: 100% 50%; }
+                100% { background-position: 0% 50%; }
+            }
+            @keyframes ppShimmerSweep {
+                0%   { transform: translateX(-120%) skewX(-20deg); }
+                100% { transform: translateX(220%) skewX(-20deg); }
+            }
             @keyframes ppGlowPulse {
-                0%, 100% { filter: drop-shadow(0 0 4px rgba(245,158,11,0.55)); }
-                50%      { filter: drop-shadow(0 0 11px rgba(251,191,36,0.95)); }
+                0%, 100% { filter: drop-shadow(0 0 5px rgba(245,158,11,0.6)); }
+                50%      { filter: drop-shadow(0 0 14px rgba(251,191,36,1)); }
             }
             @keyframes ppVoidPulse {
-                0%, 100% { box-shadow: 0 0 0 2px #9333ea, 0 0 10px rgba(147,51,234,0.6); }
-                50%      { box-shadow: 0 0 0 2px #c084fc, 0 0 18px rgba(192,132,252,0.9); }
+                0%, 100% { box-shadow: 0 0 0 2px #9333ea, 0 0 12px rgba(147,51,234,0.65); }
+                50%      { box-shadow: 0 0 0 3px #d8b4fe, 0 0 22px rgba(192,132,252,0.95); }
             }
             @keyframes ppAstralShift {
-                0%, 100% { box-shadow: 0 0 0 2px #38bdf8, 0 0 12px rgba(56,189,248,0.7); }
-                50%      { box-shadow: 0 0 0 2px #a855f7, 0 0 16px rgba(168,85,247,0.85); }
+                0%, 100% { box-shadow: 0 0 0 2px #38bdf8, 0 0 14px rgba(56,189,248,0.75); }
+                50%      { box-shadow: 0 0 0 3px #c084fc, 0 0 22px rgba(168,85,247,0.95); }
             }
-            /* Рамки аватара (работают и на больших 92px, и на мини 34px) */
+            @keyframes ppPrismHue {
+                0%   { border-color: #f43f5e; box-shadow: 0 0 18px rgba(244,63,94,0.85), 0 0 0 2px #fde047; }
+                33%  { border-color: #38bdf8; box-shadow: 0 0 18px rgba(56,189,248,0.85), 0 0 0 2px #4ade80; }
+                66%  { border-color: #c084fc; box-shadow: 0 0 18px rgba(192,132,252,0.85), 0 0 0 2px #fb923c; }
+                100% { border-color: #f43f5e; box-shadow: 0 0 18px rgba(244,63,94,0.85), 0 0 0 2px #fde047; }
+            }
+            @keyframes ppRevealPop {
+                0%   { opacity: 0; transform: scale(0.84) translateY(10px); }
+                65%  { opacity: 1; transform: scale(1.03) translateY(-2px); }
+                100% { opacity: 1; transform: scale(1) translateY(0); }
+            }
+            @keyframes ppConfettiFall {
+                0%   { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
+                100% { opacity: 0; transform: translate(var(--cx), var(--cy)) rotate(340deg) scale(0.4); }
+            }
+
+            /* === ПРЕМИУМ-БАННЕРЫ ПРОФИЛЯ === */
+            .pp-bn-base { position: relative; overflow: hidden; }
+            .pp-bn-base::after {
+                content: ''; position: absolute; inset: 0; pointer-events: none;
+                background: linear-gradient(120deg, transparent 35%, rgba(255,255,255,0.06) 50%, transparent 65%);
+                animation: ppShimmerSweep 8s ease-in-out infinite;
+            }
+            .pp-bn-default   { background: linear-gradient(135deg, #27221c 0%, #151311 100%) !important; }
+            .pp-bn-tavern    { background: radial-gradient(circle at 82% 22%, rgba(245,158,11,0.42), transparent 52%), radial-gradient(circle at 18% 85%, rgba(180,83,9,0.34), transparent 50%), linear-gradient(135deg, #3c2210 0%, #17100b 100%) !important; }
+            .pp-bn-forest    { background: radial-gradient(circle at 78% 18%, rgba(74,222,128,0.28), transparent 48%), radial-gradient(circle at 22% 80%, rgba(16,185,129,0.24), transparent 55%), linear-gradient(135deg, #132c1e 0%, #0b1410 100%) !important; }
+            .pp-bn-frost     { background: radial-gradient(circle at 76% 18%, rgba(125,211,252,0.44), transparent 52%), repeating-linear-gradient(125deg, rgba(255,255,255,0.03) 0 8px, transparent 8px 24px), linear-gradient(135deg, #112a40 0%, #0c1420 100%) !important; }
+            .pp-bn-crimson   { background: radial-gradient(circle at 85% 24%, rgba(239,68,68,0.45), transparent 52%), radial-gradient(circle at 15% 85%, rgba(153,27,27,0.4), transparent 52%), linear-gradient(135deg, #3c1218 0%, #140b0c 100%) !important; }
+            .pp-bn-velvet    { background: radial-gradient(circle at 20% 18%, rgba(250,204,21,0.25), transparent 50%), radial-gradient(circle at 85% 75%, rgba(168,85,247,0.34), transparent 55%), linear-gradient(135deg, #321845 0%, #140d1c 100%) !important; }
+            .pp-bn-sakura    { background: radial-gradient(circle at 80% 20%, rgba(244,114,182,0.42), transparent 50%), radial-gradient(circle at 20% 80%, rgba(192,132,252,0.32), transparent 52%), linear-gradient(135deg, #35182d 0%, #15101b 100%) !important; }
+            .pp-bn-astral    { background: radial-gradient(circle at 18% 25%, rgba(168,85,247,0.45), transparent 45%), radial-gradient(circle at 82% 70%, rgba(56,189,248,0.4), transparent 48%), radial-gradient(circle at 52% 45%, rgba(255,255,255,0.12), transparent 30%), linear-gradient(120deg, #14102c, #1c133a, #0d192b) !important; background-size: 160% 160% !important; animation: ppBgFlow 12s ease infinite; }
+            .pp-bn-emerald   { background: radial-gradient(circle at 78% 22%, rgba(16,185,129,0.48), transparent 48%), repeating-linear-gradient(45deg, rgba(210,178,120,0.06) 0 2px, transparent 2px 18px), linear-gradient(135deg, #0d3228 0%, #0a1714 100%) !important; }
+            .pp-bn-shadow    { background: radial-gradient(circle at 75% 28%, rgba(139,92,246,0.42), transparent 48%), radial-gradient(circle at 25% 75%, rgba(59,130,246,0.24), transparent 50%), linear-gradient(135deg, #1c132b 0%, #09080d 100%) !important; }
+            .pp-bn-aurora    { background: linear-gradient(125deg, #0f2933, #174b3f, #262552, #102432) !important; background-size: 240% 240% !important; animation: ppBgFlow 9s ease infinite; }
+            .pp-bn-dragon    { background: radial-gradient(circle at 82% 20%, rgba(251,191,36,0.55), transparent 48%), radial-gradient(circle at 18% 82%, rgba(220,38,38,0.45), transparent 52%), repeating-linear-gradient(60deg, rgba(251,191,36,0.06) 0 4px, transparent 4px 16px), linear-gradient(125deg, #451e09, #2b1008, #1a0b07) !important; background-size: 170% 170% !important; animation: ppBgFlow 10s ease infinite; }
+            .pp-bn-celestial { background: radial-gradient(circle at 50% 0%, rgba(254,240,138,0.48), transparent 56%), radial-gradient(circle at 85% 85%, rgba(56,189,248,0.44), transparent 50%), radial-gradient(circle at 15% 70%, rgba(192,132,252,0.34), transparent 50%), linear-gradient(130deg, #2b2442, #1b2238, #12121f) !important; background-size: 180% 180% !important; animation: ppBgFlow 11s ease infinite; }
+            .pp-bn-abyss     { background: radial-gradient(circle at 75% 30%, rgba(217,70,239,0.48), transparent 46%), radial-gradient(circle at 25% 70%, rgba(225,29,72,0.42), transparent 48%), linear-gradient(125deg, #270c2e, #12091c, #290b1b) !important; background-size: 200% 200% !important; animation: ppBgFlow 8s ease infinite; }
+
+            /* === РАМКИ АВАТАРА === */
             .pp-fr-default    { border: 2px solid var(--ui-accent, #d2b278) !important; }
-            .pp-fr-bronze     { border: 3px solid #cd7f32 !important; box-shadow: 0 0 0 2px rgba(205,127,50,0.35), 0 4px 10px rgba(0,0,0,0.6) !important; }
-            .pp-fr-silver     { border: 3px solid #cbd5e1 !important; box-shadow: 0 0 0 2px rgba(203,213,225,0.35), 0 0 10px rgba(203,213,225,0.4) !important; }
-            .pp-fr-emerald    { border: 3px solid #22c55e !important; box-shadow: 0 0 0 2px rgba(34,197,94,0.35), 0 0 12px rgba(16,185,129,0.55) !important; }
-            .pp-fr-frost      { border: 3px solid #38bdf8 !important; box-shadow: 0 0 0 2px rgba(125,211,252,0.4), 0 0 14px rgba(56,189,248,0.65) !important; }
-            .pp-fr-ruby       { border: 3px solid #ef4444 !important; box-shadow: 0 0 0 2px rgba(248,113,113,0.4), 0 0 14px rgba(220,38,38,0.65) !important; }
-            .pp-fr-goldrune   { border: 3px solid #eab308 !important; box-shadow: 0 0 0 2px #713f12, 0 0 16px rgba(234,179,8,0.7) !important; }
-            .pp-fr-void       { border: 3px solid #a855f7 !important; animation: ppVoidPulse 2.6s ease-in-out infinite; }
-            .pp-fr-astral     { border: 3px solid #60a5fa !important; animation: ppAstralShift 3s ease-in-out infinite; }
-            .pp-fr-dragonfire { border: 3px solid #f97316 !important; box-shadow: 0 0 0 2px #991b1b, 0 0 18px rgba(249,115,22,0.85) !important; animation: ppGlowPulse 2.2s ease-in-out infinite; }
-            .pp-fr-archmage   { border: 3px solid #fde047 !important; box-shadow: 0 0 0 2px #a855f7, 0 0 20px rgba(250,204,21,0.9) !important; animation: ppGlowPulse 2s ease-in-out infinite; }
+            .pp-fr-bronze     { border: 3px solid #cd7f32 !important; box-shadow: 0 0 0 2px rgba(205,127,50,0.4), 0 4px 12px rgba(0,0,0,0.65) !important; }
+            .pp-fr-silver     { border: 3px solid #e2e8f0 !important; box-shadow: 0 0 0 2px rgba(203,213,225,0.4), 0 0 12px rgba(226,232,240,0.5) !important; }
+            .pp-fr-emerald    { border: 3px solid #22c55e !important; box-shadow: 0 0 0 2px rgba(34,197,94,0.45), 0 0 14px rgba(16,185,129,0.65) !important; }
+            .pp-fr-frost      { border: 3px solid #38bdf8 !important; box-shadow: 0 0 0 2px rgba(186,230,253,0.45), 0 0 16px rgba(56,189,248,0.75) !important; }
+            .pp-fr-ruby       { border: 3px solid #ef4444 !important; box-shadow: 0 0 0 2px rgba(254,202,202,0.38), 0 0 16px rgba(220,38,38,0.75) !important; }
+            .pp-fr-goldrune   { border: 3px solid #facc15 !important; box-shadow: 0 0 0 2px #713f12, 0 0 18px rgba(234,179,8,0.8) !important; }
+            .pp-fr-void       { border: 3px solid #a855f7 !important; animation: ppVoidPulse 2.4s ease-in-out infinite; }
+            .pp-fr-astral     { border: 3px solid #60a5fa !important; animation: ppAstralShift 2.8s ease-in-out infinite; }
+            .pp-fr-prism      { border: 3px solid #f43f5e !important; animation: ppPrismHue 4s linear infinite; }
+            .pp-fr-dragonfire { border: 3px solid #f97316 !important; box-shadow: 0 0 0 2px #991b1b, 0 0 20px rgba(249,115,22,0.9) !important; animation: ppGlowPulse 2.1s ease-in-out infinite; }
+            .pp-fr-archmage   { border: 3px solid #fde047 !important; box-shadow: 0 0 0 2px #9333ea, 0 0 22px rgba(250,204,21,0.95) !important; animation: ppGlowPulse 1.9s ease-in-out infinite; }
 
-            /* Стили сообщений в Общем чате Таверны и Ленте */
-            .pp-ch-amber   { border: 1px solid rgba(217,119,6,0.55) !important; border-left: 3px solid #f59e0b !important; background: linear-gradient(90deg, rgba(217,119,6,0.12), var(--ui-chat-msg,#24211d) 45%) !important; }
-            .pp-ch-forest  { border: 1px solid rgba(34,197,94,0.45) !important; border-left: 3px solid #22c55e !important; background: linear-gradient(90deg, rgba(34,197,94,0.11), var(--ui-chat-msg,#24211d) 45%) !important; }
-            .pp-ch-frost   { border: 1px solid rgba(56,189,248,0.52) !important; border-left: 3px solid #38bdf8 !important; background: linear-gradient(90deg, rgba(56,189,248,0.13), var(--ui-chat-msg,#24211d) 50%) !important; }
-            .pp-ch-crimson { border: 1px solid rgba(239,68,68,0.52) !important; border-left: 3px solid #ef4444 !important; background: linear-gradient(90deg, rgba(239,68,68,0.13), var(--ui-chat-msg,#24211d) 50%) !important; }
-            .pp-ch-arcane  { border: 1px solid rgba(168,85,247,0.62) !important; border-left: 3px solid #c084fc !important; background: linear-gradient(90deg, rgba(168,85,247,0.16), var(--ui-chat-msg,#24211d) 55%) !important; box-shadow: inset 0 0 14px rgba(168,85,247,0.08); }
-            .pp-ch-shadow  { border: 1px solid rgba(129,140,248,0.5) !important; border-left: 3px solid #818cf8 !important; background: linear-gradient(90deg, rgba(49,46,129,0.28), #141318 65%) !important; }
-            .pp-ch-dragon  { border: 1px solid rgba(249,115,22,0.72) !important; border-left: 4px solid #f59e0b !important; background: linear-gradient(90deg, rgba(234,88,12,0.2), rgba(153,27,27,0.12) 45%, var(--ui-chat-msg,#24211d) 85%) !important; box-shadow: 0 0 12px rgba(245,158,11,0.14); }
-            .pp-ch-royal   { border: 1px solid rgba(250,204,21,0.75) !important; border-left: 4px solid #fde047 !important; background: linear-gradient(90deg, rgba(250,204,21,0.18), rgba(126,34,206,0.14) 55%, var(--ui-chat-msg,#24211d) 90%) !important; box-shadow: 0 0 14px rgba(250,204,21,0.16); }
+            /* === СТИЛИ ЧАТА === */
+            .pp-ch-amber   { border: 1px solid rgba(217,119,6,0.58) !important; border-left: 3px solid #f59e0b !important; background: linear-gradient(90deg, rgba(217,119,6,0.14), var(--ui-chat-msg,#24211d) 48%) !important; }
+            .pp-ch-forest  { border: 1px solid rgba(34,197,94,0.48) !important; border-left: 3px solid #22c55e !important; background: linear-gradient(90deg, rgba(34,197,94,0.13), var(--ui-chat-msg,#24211d) 48%) !important; }
+            .pp-ch-frost   { border: 1px solid rgba(56,189,248,0.55) !important; border-left: 3px solid #38bdf8 !important; background: linear-gradient(90deg, rgba(56,189,248,0.15), var(--ui-chat-msg,#24211d) 52%) !important; }
+            .pp-ch-crimson { border: 1px solid rgba(239,68,68,0.55) !important; border-left: 3px solid #ef4444 !important; background: linear-gradient(90deg, rgba(239,68,68,0.15), var(--ui-chat-msg,#24211d) 52%) !important; }
+            .pp-ch-arcane  { border: 1px solid rgba(168,85,247,0.65) !important; border-left: 3px solid #c084fc !important; background: linear-gradient(90deg, rgba(168,85,247,0.18), var(--ui-chat-msg,#24211d) 58%) !important; box-shadow: inset 0 0 14px rgba(168,85,247,0.1); }
+            .pp-ch-shadow  { border: 1px solid rgba(129,140,248,0.55) !important; border-left: 3px solid #818cf8 !important; background: linear-gradient(90deg, rgba(49,46,129,0.32), #141318 65%) !important; }
+            .pp-ch-dragon  { border: 1px solid rgba(249,115,22,0.75) !important; border-left: 4px solid #fbbf24 !important; background: linear-gradient(90deg, rgba(234,88,12,0.22), rgba(153,27,27,0.14) 48%, var(--ui-chat-msg,#24211d) 85%) !important; box-shadow: 0 0 14px rgba(245,158,11,0.18); }
+            .pp-ch-royal   { border: 1px solid rgba(250,204,21,0.8) !important; border-left: 4px solid #fde047 !important; background: linear-gradient(90deg, rgba(250,204,21,0.2), rgba(126,34,206,0.16) 55%, var(--ui-chat-msg,#24211d) 90%) !important; box-shadow: 0 0 16px rgba(250,204,21,0.2); }
 
-            /* UI-компоненты Профиля 2.0 */
+            /* === ВКЛАДКИ И КАРТОЧКИ === */
             .pp-subtabs {
-                display: flex; gap: 6px; flex-wrap: wrap;
+                display: flex; gap: 5px; flex-wrap: wrap;
                 background: var(--ui-panel2, #161412);
                 border: 1px solid var(--ui-border, #3e372f);
-                border-radius: 10px; padding: 5px; margin-bottom: 16px;
+                border-radius: 10px; padding: 5px; margin-bottom: 14px;
             }
             .pp-subtab-btn {
-                flex: 1; min-width: 130px; padding: 8px 12px !important;
-                border-radius: 8px !important; font-size: 0.88rem !important; font-weight: 600 !important;
+                flex: 1; min-width: 118px; padding: 8px 10px !important;
+                border-radius: 8px !important; font-size: 0.85rem !important; font-weight: 600 !important;
                 background: transparent !important; color: var(--ui-muted, #a69e92) !important;
                 border: 1px solid transparent !important; cursor: pointer; box-shadow: none !important;
             }
@@ -461,29 +551,62 @@
             .pp-cos-card {
                 background: var(--ui-panel2, #161412);
                 border: 1px solid var(--ui-border, #3e372f);
-                border-radius: 10px; padding: 10px;
+                border-radius: 11px; padding: 10px;
                 display: flex; flex-direction: column; gap: 8px;
-                position: relative;
+                position: relative; transition: transform 0.14s, border-color 0.14s;
             }
-            .pp-cos-card.is-equipped { border: 2px solid #6cb878; }
-            .pp-cos-card.is-locked   { opacity: 0.84; }
-            .pp-gacha-grid {
-                display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
-                margin-bottom: 16px;
-            }
+            .pp-cos-card:hover { transform: translateY(-2px); }
+            .pp-cos-card.is-equipped { border: 2px solid #4ade80; box-shadow: 0 0 14px rgba(74,222,128,0.18); }
+            .pp-cos-card.is-locked { opacity: 0.86; }
+
+            /* === КИНЕМАТОГРАФИЧНАЯ РУЛЕТКА ГАЧИ === */
+            .pp-gacha-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
             .pp-gacha-card {
                 background: var(--ui-panel2, #161412);
                 border: 1px solid var(--ui-border-strong, #695c4c);
                 border-radius: 12px; padding: 14px;
                 display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
-                text-align: center;
+                text-align: center; transition: transform 0.15s;
             }
-            .pp-gacha-card.is-ready { border-color: #6cb878; box-shadow: 0 0 18px rgba(108,184,120,0.16); }
-            .pp-roulette-track {
-                display: flex; gap: 8px; padding: 10px;
-                background: #100e0d; border: 2px solid var(--ui-accent, #d2b278);
-                border-radius: 10px; overflow: hidden; position: relative;
-                margin-bottom: 14px;
+            .pp-gacha-card.is-ready { border-color: #4ade80; box-shadow: 0 0 20px rgba(74,222,128,0.18); }
+            .pp-gacha-card.is-ready:hover { transform: translateY(-2px); }
+
+            .pp-reel-viewport {
+                position: relative; overflow: hidden; height: 118px;
+                background: radial-gradient(circle at 50% 50%, #1d1915, #0c0a09);
+                border: 2px solid var(--ui-accent, #d2b278);
+                border-radius: 12px; margin-bottom: 14px;
+                box-shadow: inset 0 0 36px rgba(0,0,0,0.9), 0 8px 26px rgba(0,0,0,0.55);
+            }
+            .pp-reel-pointer {
+                position: absolute; top: 0; bottom: 0; left: 50%; width: 3px;
+                transform: translateX(-50%);
+                background: linear-gradient(180deg, #fde047, #f59e0b, #fde047);
+                box-shadow: 0 0 12px #fde047; z-index: 6; pointer-events: none;
+            }
+            .pp-reel-pointer::before, .pp-reel-pointer::after {
+                content: ''; position: absolute; left: 50%; transform: translateX(-50%);
+                border-left: 7px solid transparent; border-right: 7px solid transparent;
+            }
+            .pp-reel-pointer::before { top: 0; border-top: 9px solid #fde047; }
+            .pp-reel-pointer::after  { bottom: 0; border-bottom: 9px solid #fde047; }
+            .pp-reel-strip {
+                display: flex; align-items: center; gap: 8px; height: 100%; padding-left: 0;
+                will-change: transform;
+            }
+            .pp-reel-slot {
+                width: 128px; height: 92px; flex-shrink: 0; border-radius: 10px;
+                display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+                padding: 6px; box-sizing: border-box; text-align: center;
+                background: #171412; border: 2px solid #444;
+            }
+            .pp-drop-reveal {
+                position: relative; overflow: hidden;
+                animation: ppRevealPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            }
+            .pp-confetti {
+                position: absolute; width: 8px; height: 8px; border-radius: 2px;
+                pointer-events: none; animation: ppConfettiFall 0.95s ease-out forwards;
             }
             @media (max-width: 820px) {
                 .pp-gacha-grid { grid-template-columns: 1fr !important; }
@@ -492,34 +615,56 @@
         document.head.appendChild(st);
     }
 
-    function GET_BANNER_STYLE(pp) {
+    function APPLY_BANNER_DECOR(el, pp) {
+        if (!el || !pp) return;
+        Array.from(el.classList).forEach(cl => { if (cl.startsWith('pp-bn-')) el.classList.remove(cl); });
+        el.classList.add('pp-bn-base');
         if (pp.equipped.banner === 'bn_custom' && pp.equipped.customBannerImg) {
-            return `linear-gradient(180deg, rgba(16,14,12,0.52) 0%, rgba(14,12,11,0.88) 100%), url("${pp.equipped.customBannerImg}") center/cover no-repeat`;
+            el.style.background = `linear-gradient(180deg, rgba(16,14,12,0.48) 0%, rgba(14,12,11,0.88) 100%), url("${pp.equipped.customBannerImg}") center/cover no-repeat`;
+            return;
         }
+        el.style.background = '';
         const b = COSMETIC_MAP[pp.equipped.banner] || COSMETIC_MAP.bn_default;
-        return b.css;
+        el.classList.add(b.cls || 'pp-bn-default');
     }
 
-    function GET_FRAME_CLASS(pp) {
-        return (COSMETIC_MAP[pp.equipped.frame] || COSMETIC_MAP.fr_default).cls;
-    }
-
-    function GET_CHAT_STYLE(pp) {
-        return COSMETIC_MAP[pp.equipped.chat] || COSMETIC_MAP.ch_default;
-    }
-
-    function GET_TITLE_NAME(pp) {
-        return (COSMETIC_MAP[pp.equipped.title] || COSMETIC_MAP.tt_wanderer).name;
-    }
+    function GET_FRAME_CLASS(pp) { return (COSMETIC_MAP[pp.equipped.frame] || COSMETIC_MAP.fr_default).cls; }
+    function GET_CHAT_STYLE(pp)  { return COSMETIC_MAP[pp.equipped.chat] || COSMETIC_MAP.ch_default; }
+    function GET_TITLE_NAME(pp)  { return (COSMETIC_MAP[pp.equipped.title] || COSMETIC_MAP.tt_wanderer).name; }
 
     // ================================================================
-    // 6. ГАЧА КОСМЕТИКИ (ПО МСК) + КРАФТ ЗА ПЫЛЬ
+    // 6. ГАЧА-РУЛЕТКА (МСК) С ЗВУКОМ, ПОДСВЕТКОЙ РЕДКОСТИ И КОНФЕТТИ
     // ================================================================
     const GACHA_POOLS = {
-        daily:   { label: 'Ежедневный сундук',   icon: '🎁', resetTxt: 'Обновление в 00:00 МСК',      weights: { common: 55, rare: 33, epic: 10, legendary: 2 },  field: 'lastDaily',   keyProp: 'dayKey',   remProp: 'remDay',   xp: 15 },
-        weekly:  { label: 'Еженедельный ларец',  icon: '💎', resetTxt: 'Понедельник 00:00 МСК',        weights: { common: 0,  rare: 55, epic: 35, legendary: 10 }, field: 'lastWeekly',  keyProp: 'weekKey',  remProp: 'remWeek',  xp: 35 },
-        monthly: { label: 'Ежемесячный реликварий', icon: '👑', resetTxt: '1-го числа в 00:00 МСК',    weights: { common: 0,  rare: 0,  epic: 60, legendary: 40 }, field: 'lastMonthly', keyProp: 'monthKey', remProp: 'remMonth', xp: 75 }
+        daily:   { label: 'Ежедневный сундук',    icon: '🎁', resetTxt: 'Обновление в 00:00 МСК',     weights: { common: 55, rare: 33, epic: 10, legendary: 2 }, field: 'lastDaily',   keyProp: 'dayKey',   remProp: 'remDay',   xp: 15 },
+        weekly:  { label: 'Еженедельный ларец',   icon: '💎', resetTxt: 'Понедельник 00:00 МСК',      weights: { common: 0,  rare: 55, epic: 35, legendary: 10 }, field: 'lastWeekly',  keyProp: 'weekKey',  remProp: 'remWeek',  xp: 35 },
+        monthly: { label: 'Ежемесячный реликварий',icon: '👑', resetTxt: '1-го числа в 00:00 МСК',     weights: { common: 0,  rare: 0,  epic: 60, legendary: 40 }, field: 'lastMonthly', keyProp: 'monthKey', remProp: 'remMonth', xp: 75 }
     };
+
+    function PLAY_GACHA_SOUND(kind) {
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            const ctx = window._ppAudioCtx || (window._ppAudioCtx = new AC());
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const now = ctx.currentTime;
+            if (kind === 'tick') {
+                const o = ctx.createOscillator(), g = ctx.createGain();
+                o.type = 'triangle'; o.frequency.setValueAtTime(520, now);
+                g.gain.setValueAtTime(0.04, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+                o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.035);
+            } else {
+                const notes = kind === 'legendary' ? [523, 659, 784, 1046, 1318] : (kind === 'epic' ? [440, 554, 659, 880] : [392, 523, 659]);
+                notes.forEach((f, i) => {
+                    const o = ctx.createOscillator(), g = ctx.createGain();
+                    o.type = 'triangle'; o.frequency.setValueAtTime(f, now + i * 0.065);
+                    g.gain.setValueAtTime(0.08, now + i * 0.065);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.065 + 0.42);
+                    o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.065); o.stop(now + i * 0.065 + 0.45);
+                });
+            }
+        } catch (e) {}
+    }
 
     function ROLL_RARITY(weights, pityEpic, pityLeg) {
         if (pityLeg >= 14) return 'legendary';
@@ -542,31 +687,28 @@
 
         const msk = GET_MSK_PARTS();
         const data = GET_PP(key);
-        if (data.gacha[cfg.field] === msk[cfg.keyProp]) {
-            showMessage('⏳ Уже получено', `Эта бесплатная крутка уже использована в текущем периоде (МСК). Дождитесь обновления по таймеру.`);
+        const isAdm = IS_BYPASS_ADMIN();
+        if (!isAdm && data.gacha[cfg.field] === msk[cfg.keyProp]) {
+            showMessage('⏳ Уже получено', 'Эта бесплатная крутка уже использована в текущем периоде (МСК). Дождитесь обновления по таймеру.');
             return;
         }
 
-        // Выбираем предмет
         const rarity = ROLL_RARITY(cfg.weights, data.gacha.pityEpic || 0, data.gacha.pityLeg || 0);
         let pool = COSMETICS.filter(c => !c.free && c.rarity === rarity);
         if (!pool.length) pool = COSMETICS.filter(c => !c.free);
-        // Небольшой приоритет новым предметам (70% шанс, если есть невыбитые в этой редкости)
         const unowned = pool.filter(c => !data.unlocked.includes(c.id));
-        const pickFrom = (unowned.length && Math.random() < 0.7) ? unowned : pool;
+        const pickFrom = (unowned.length && Math.random() < 0.72) ? unowned : pool;
         const drop = pickFrom[Math.floor(Math.random() * pickFrom.length)];
         const isDup = data.unlocked.includes(drop.id);
         const rm = RARITY_META[drop.rarity];
 
-        // Обновляем данные сразу, чтобы нельзя было обновить страницу и перекрутить
-        data.gacha[cfg.field] = msk[cfg.keyProp];
+        if (!isAdm) data.gacha[cfg.field] = msk[cfg.keyProp];
         data.gacha.totalRolls = (data.gacha.totalRolls || 0) + 1;
         if (drop.rarity === 'legendary') { data.gacha.pityLeg = 0; data.gacha.pityEpic = 0; }
         else if (drop.rarity === 'epic') { data.gacha.pityEpic = 0; data.gacha.pityLeg = (data.gacha.pityLeg || 0) + 1; }
         else { data.gacha.pityEpic = (data.gacha.pityEpic || 0) + 1; data.gacha.pityLeg = (data.gacha.pityLeg || 0) + 1; }
 
-        let dustGain = 0;
-        let xpGain = cfg.xp;
+        let dustGain = 0, xpGain = cfg.xp;
         if (isDup) {
             dustGain = rm.dust;
             xpGain += rm.xpDup;
@@ -583,31 +725,69 @@
         }
         SAVE_MY_PP(data);
 
-        // Короткая визуальная рулетка (1.1 сек) и показ награды
+        // Запускаем плавную горизонтальную рулетку (38 слотов, призовой слот на индексе 31!)
+        const spinPool = COSMETICS.filter(c => !c.free);
+        const reelItems = [];
+        const WIN_IDX = 31;
+        for (let i = 0; i < 38; i++) {
+            reelItems.push(i === WIN_IDX ? drop : spinPool[Math.floor(Math.random() * spinPool.length)]);
+        }
+
         window._ppUi.gachaSpinning = true;
         window._ppUi.gachaLastDrop = null;
         RENDER_LOBBY_HTML();
 
-        const animEl = document.getElementById('pp-gacha-anim-stage');
-        if (animEl) {
-            let ticks = 0;
-            const spinPool = COSMETICS.filter(c => !c.free);
-            const iv = setInterval(() => {
-                ticks++;
-                const rnd = spinPool[Math.floor(Math.random() * spinPool.length)];
-                const rMeta = RARITY_META[rnd.rarity];
-                animEl.innerHTML = `<div style="padding:14px; border:2px solid ${rMeta.color}; background:${rMeta.bg}; border-radius:10px; font-weight:700; color:${rMeta.color};">🎲 ${ESC(rnd.name)} <small>(${rMeta.label})</small></div>`;
-                if (ticks >= 12) {
-                    clearInterval(iv);
-                    window._ppUi.gachaSpinning = false;
-                    window._ppUi.gachaLastDrop = { item: drop, isDup, dustGain, xpGain };
-                    RENDER_LOBBY_HTML();
-                }
-            }, 85);
-        } else {
+        const stage = document.getElementById('pp-gacha-anim-stage');
+        if (!stage) {
             window._ppUi.gachaSpinning = false;
             window._ppUi.gachaLastDrop = { item: drop, isDup, dustGain, xpGain };
             RENDER_LOBBY_HTML();
+            return;
+        }
+
+        const slotHtml = it => {
+            const m = RARITY_META[it.rarity];
+            const ico = it.icon || it.badge || ({ banner: '🖼️', frame: '⭕', chat: '💬', title: '🏷️' }[it.type] || '✨');
+            return `<div class="pp-reel-slot" style="border-color:${m.color}; background:linear-gradient(180deg, ${m.bg}, #14110f); box-shadow:inset 0 0 12px ${m.bg};">
+                <div style="font-size:1.55rem; line-height:1;">${ico}</div>
+                <div style="font-size:0.74rem; font-weight:700; color:#fff; line-height:1.18; max-width:112px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ESC(it.name)}</div>
+                <div style="font-size:0.65rem; font-weight:700; color:${m.color};">${m.label}</div>
+            </div>`;
+        };
+
+        stage.innerHTML = `
+            <div class="pp-reel-viewport" id="pp-reel-vp">
+                <div class="pp-reel-pointer"></div>
+                <div class="pp-reel-strip" id="pp-reel-strip">${reelItems.map(slotHtml).join('')}</div>
+            </div>`;
+
+        const vp = document.getElementById('pp-reel-vp');
+        const strip = document.getElementById('pp-reel-strip');
+        if (vp && strip) {
+            const slotW = 136; // 128px + 8px gap
+            const vpCenter = (vp.offsetWidth || 560) / 2;
+            const jitter = Math.floor((Math.random() - 0.5) * 34);
+            const targetX = -(WIN_IDX * slotW + 64 - vpCenter + jitter);
+            strip.style.transform = 'translateX(0px)';
+
+            // Серия затухающих щелчков во время вращения
+            [90, 180, 290, 420, 580, 770, 1000, 1280, 1620, 2050, 2550].forEach(ms => {
+                setTimeout(() => { if (window._ppUi.gachaSpinning) PLAY_GACHA_SOUND('tick'); }, ms);
+            });
+
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    strip.style.transition = 'transform 3.15s cubic-bezier(0.08, 0.88, 0.18, 1)';
+                    strip.style.transform = `translateX(${targetX}px)`;
+                });
+            });
+
+            setTimeout(() => {
+                PLAY_GACHA_SOUND(drop.rarity);
+                window._ppUi.gachaSpinning = false;
+                window._ppUi.gachaLastDrop = { item: drop, isDup, dustGain, xpGain, fresh: true };
+                RENDER_LOBBY_HTML();
+            }, 3350);
         }
     };
 
@@ -635,7 +815,8 @@
         const item = COSMETIC_MAP[cosId];
         if (!key || !item) return;
         const data = GET_PP(key);
-        if (!data.unlocked.includes(cosId)) return;
+        if (!data.unlocked.includes(cosId) && !IS_BYPASS_ADMIN()) return;
+        if (!data.unlocked.includes(cosId)) data.unlocked.push(cosId);
         data.equipped[item.type] = cosId;
         SAVE_MY_PP(data);
         RENDER_LOBBY_HTML();
@@ -667,7 +848,7 @@
                     c.getContext('2d').drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, cw, ch);
                     if (CUR_LOGIN() !== key) return;
                     const freshData = GET_PP(key);
-                    freshData.equipped.customBannerImg = c.toDataURL('image/jpeg', 0.8);
+                    freshData.equipped.customBannerImg = c.toDataURL('image/jpeg', 0.82);
                     freshData.equipped.banner = 'bn_custom';
                     SAVE_MY_PP(freshData);
                     RENDER_LOBBY_HTML();
@@ -680,126 +861,167 @@
     };
 
     // ================================================================
-    // 7. МИНИ-ТЕСТЫ D&D (КЛАСС + МИРОВОЗЗРЕНИЕ)
+    // 7. ЛЮБИМЫЕ КЛАССЫ, РОЛЬ И СТИЛЬ ИГРЫ В ПРОФИЛЕ
+    // ================================================================
+    window.PP_TOGGLE_FAV_CLASS = function(clsName) {
+        const key = CUR_LOGIN();
+        if (!key) return;
+        const data = GET_PP(key);
+        const arr = data.favs.classes || [];
+        const idx = arr.indexOf(clsName);
+        if (idx !== -1) arr.splice(idx, 1);
+        else {
+            if (arr.length >= 3) { showMessage('⚔️ Максимум 3 класса', 'Выберите до 3 любимых классов D&D.'); return; }
+            arr.push(clsName);
+        }
+        data.favs.classes = arr;
+        SAVE_MY_PP(data);
+        RENDER_LOBBY_HTML();
+    };
+
+    window.PP_SAVE_FAVS_FORM = function() {
+        const key = CUR_LOGIN();
+        if (!key) return;
+        const data = GET_PP(key);
+        data.favs.role = (document.getElementById('pp-fav-role')?.value || '').trim();
+        data.favs.style = (document.getElementById('pp-fav-style')?.value || '').trim();
+        data.favs.exp = (document.getElementById('pp-fav-exp')?.value || '').trim();
+        data.favs.motto = (document.getElementById('pp-fav-motto')?.value || '').trim().slice(0, 120);
+        window._ppUi.editingFavs = false;
+        SAVE_MY_PP(data);
+        RENDER_LOBBY_HTML();
+    };
+
+    function BUILD_FAVS_PILLS_HTML(pp) {
+        const f = pp.favs || {};
+        const pills = [];
+        if (Array.isArray(f.classes) && f.classes.length) {
+            f.classes.forEach(cn => {
+                const meta = ALL_DND_CLASSES.find(x => x.id === cn);
+                pills.push(`<span style="background:rgba(210,178,120,0.14); border:1px solid rgba(210,178,120,0.45); color:var(--ui-accent,#e6c88c); padding:2px 8px; border-radius:10px; font-size:0.75rem;">${meta ? meta.icon + ' ' : ''}${ESC(cn)}</span>`);
+            });
+        }
+        if (f.role)  pills.push(`<span style="background:rgba(56,189,248,0.13); border:1px solid rgba(56,189,248,0.4); color:#bae6fd; padding:2px 8px; border-radius:10px; font-size:0.75rem;">${ESC(f.role)}</span>`);
+        if (f.style) pills.push(`<span style="background:rgba(192,132,252,0.13); border:1px solid rgba(192,132,252,0.4); color:#e9d5ff; padding:2px 8px; border-radius:10px; font-size:0.75rem;">${ESC(f.style)}</span>`);
+        if (f.exp)   pills.push(`<span style="background:rgba(74,222,128,0.12); border:1px solid rgba(74,222,128,0.38); color:#bbf7d0; padding:2px 8px; border-radius:10px; font-size:0.75rem;">${ESC(f.exp)}</span>`);
+        return pills.join(' ');
+    }
+
+    // ================================================================
+    // 8. МИНИ-ТЕСТЫ D&D (КЛАСС + МИРОВОЗЗРЕНИЕ + РАСА)
     // ================================================================
     const CLASS_QUIZ = [
-        {
-            q: 'Перед вами запертая дверь в древнем подземелье. Ваше первое действие?',
-            opts: [
-                { t: 'Вышибу её плечом или топором — зачем тратить время?', s: { 'Варвар': 3, 'Воин': 2, 'Паладин': 1 } },
-                { t: 'Достану отмычки и бесшумно проверю замок на ловушки.', s: { 'Плут': 3, 'Следопыт': 2, 'Бард': 1 } },
-                { t: 'Изучу руны на косяке — вдруг она открывается магией?', s: { 'Волшебник': 3, 'Колдун': 2, 'Чародей': 2 } },
-                { t: 'Прислушаюсь, попрошу благословения и прикрою союзников.', s: { 'Жрец': 3, 'Друид': 2, 'Монах': 2 } }
-            ]
-        },
-        {
-            q: 'Как вы ведёте себя в разгар тяжёлого боя?',
-            opts: [
-                { t: 'Стою на передовой и принимаю главный удар на себя.', s: { 'Воин': 3, 'Паладин': 3, 'Варвар': 2 } },
-                { t: 'Обрушиваю разрушительную магию с безопасной дистанции.', s: { 'Чародей': 3, 'Волшебник': 2, 'Колдун': 3 } },
-                { t: 'Маневрирую, бью в уязвимые места и исчезаю из виду.', s: { 'Плут': 3, 'Монах': 3, 'Следопыт': 2 } },
-                { t: 'Управляю полем боя: лечу, усиливаю отряд и сбиваю врагов.', s: { 'Жрец': 3, 'Бард': 3, 'Друид': 3 } }
-            ]
-        },
-        {
-            q: 'Вы заходите в шумную таверну в незнакомом городе. Чем займётесь?',
-            opts: [
-                { t: 'Закажу выпивку всему залу и соберу все свежие слухи.', s: { 'Бард': 3, 'Плут': 2, 'Паладин': 1 } },
-                { t: 'Сяду в тёмном углу, наблюдая за всеми вполуха.', s: { 'Следопыт': 3, 'Колдун': 2, 'Монах': 2 } },
-                { t: 'Сразу спрошу трактирщика про работу и награду за чудовищ.', s: { 'Воин': 3, 'Варвар': 2, 'Паладин': 2 } },
-                { t: 'Поищу местного мудреца, лекаря или библиотеку поблизости.', s: { 'Волшебник': 3, 'Жрец': 2, 'Друид': 2 } }
-            ]
-        },
-        {
-            q: 'Какой источник силы ближе всего вам по духу?',
-            opts: [
-                { t: 'Годы тренировок, дисциплина тела и стальной характер.', s: { 'Воин': 3, 'Монах': 3, 'Варвар': 2 } },
-                { t: 'Знания, древние фолианты и тонкие законы мироздания.', s: { 'Волшебник': 3, 'Бард': 2, 'Плут': 1 } },
-                { t: 'Связь с природой, стихиями или высшими силами.', s: { 'Друид': 3, 'Жрец': 3, 'Следопыт': 2, 'Паладин': 2 } },
-                { t: 'Врождённый дар или дерзкая сделка ради могущества.', s: { 'Чародей': 3, 'Колдун': 3 } }
-            ]
-        },
-        {
-            q: 'Злодей предлагает сдаться и обещает исполнить ваше заветное желание. Ваш ответ?',
-            opts: [
-                { t: '«Никаких сделок со злом!» — и сразу в атаку.', s: { 'Паладин': 3, 'Варвар': 2, 'Жрец': 2 } },
-                { t: 'Выслушаю условия... вдруг я смогу перехитрить его?', s: { 'Колдун': 3, 'Плут': 3, 'Бард': 2 } },
-                { t: 'Оценю его магию и слабости, пока он болтает.', s: { 'Волшебник': 3, 'Следопыт': 2, 'Воин': 2 } },
-                { t: 'Сохраню полное спокойствие — его иллюзии на меня не действуют.', s: { 'Монах': 3, 'Друид': 2, 'Чародей': 2 } }
-            ]
-        },
-        {
-            q: 'Что для вас самое кайфовое в D&D-сессии?',
-            opts: [
-                { t: 'Нанести сокрушительный крит и перевернуть исход боя!', s: { 'Варвар': 3, 'Паладин': 3, 'Воин': 2, 'Чародей': 2 } },
-                { t: 'Придумать гениальный хитрый план и обвести врага вокруг пальца.', s: { 'Плут': 3, 'Бард': 3, 'Волшебник': 2 } },
-                { t: 'Спасти отряд в критический момент, когда у всех осталось по 2 ХП.', s: { 'Жрец': 3, 'Друид': 3, 'Паладин': 2 } },
-                { t: 'Атмосферный отыгрыш, тайны, расследования и драма персонажа.', s: { 'Колдун': 3, 'Монах': 2, 'Следопыт': 3, 'Бард': 2 } }
-            ]
-        }
+        { q: 'Перед вами запертая дверь в древнем подземелье. Ваше первое действие?', opts: [
+            { t: 'Вышибу её плечом или топором — зачем тратить время?', s: { 'Варвар': 3, 'Воин': 2, 'Паладин': 1 } },
+            { t: 'Достану отмычки и бесшумно проверю замок на ловушки.', s: { 'Плут': 3, 'Следопыт': 2, 'Бард': 1 } },
+            { t: 'Изучу руны на косяке — вдруг она открывается магией?', s: { 'Волшебник': 3, 'Колдун': 2, 'Чародей': 2 } },
+            { t: 'Прислушаюсь, попрошу благословения и прикрою союзников.', s: { 'Жрец': 3, 'Друид': 2, 'Монах': 2 } }
+        ]},
+        { q: 'Как вы ведёте себя в разгар тяжёлого боя?', opts: [
+            { t: 'Стою на передовой и принимаю главный удар на себя.', s: { 'Воин': 3, 'Паладин': 3, 'Варвар': 2 } },
+            { t: 'Обрушиваю разрушительную магию с безопасной дистанции.', s: { 'Чародей': 3, 'Волшебник': 2, 'Колдун': 3 } },
+            { t: 'Маневрирую, бью в уязвимые места и исчезаю из виду.', s: { 'Плут': 3, 'Монах': 3, 'Следопыт': 2 } },
+            { t: 'Управляю полем боя: лечу, усиливаю отряд и сбиваю врагов.', s: { 'Жрец': 3, 'Бард': 3, 'Друид': 3 } }
+        ]},
+        { q: 'Вы заходите в шумную таверну в незнакомом городе. Чем займётесь?', opts: [
+            { t: 'Закажу выпивку всему залу и соберу все свежие слухи.', s: { 'Бард': 3, 'Плут': 2, 'Паладин': 1 } },
+            { t: 'Сяду в тёмном углу, наблюдая за всеми вполуха.', s: { 'Следопыт': 3, 'Колдун': 2, 'Монах': 2 } },
+            { t: 'Сразу спрошу трактирщика про работу и награду за чудовищ.', s: { 'Воин': 3, 'Варвар': 2, 'Паладин': 2 } },
+            { t: 'Поищу местного мудреца, лекаря или библиотеку поблизости.', s: { 'Волшебник': 3, 'Жрец': 2, 'Друид': 2 } }
+        ]},
+        { q: 'Какой источник силы ближе всего вам по духу?', opts: [
+            { t: 'Годы тренировок, дисциплина тела и стальной характер.', s: { 'Воин': 3, 'Монах': 3, 'Варвар': 2 } },
+            { t: 'Знания, древние фолианты и тонкие законы мироздания.', s: { 'Волшебник': 3, 'Бард': 2, 'Плут': 1 } },
+            { t: 'Связь с природой, стихиями или высшими силами.', s: { 'Друид': 3, 'Жрец': 3, 'Следопыт': 2, 'Паладин': 2 } },
+            { t: 'Врождённый дар или дерзкая сделка ради могущества.', s: { 'Чародей': 3, 'Колдун': 3 } }
+        ]},
+        { q: 'Злодей предлагает сдаться и обещает исполнить ваше заветное желание. Ваш ответ?', opts: [
+            { t: '«Никаких сделок со злом!» — и сразу в атаку.', s: { 'Паладин': 3, 'Варвар': 2, 'Жрец': 2 } },
+            { t: 'Выслушаю условия... вдруг я смогу перехитрить его?', s: { 'Колдун': 3, 'Плут': 3, 'Бард': 2 } },
+            { t: 'Оценю его магию и слабости, пока он болтает.', s: { 'Волшебник': 3, 'Следопыт': 2, 'Воин': 2 } },
+            { t: 'Сохраню полное спокойствие — его иллюзии на меня не действуют.', s: { 'Монах': 3, 'Друид': 2, 'Чародей': 2 } }
+        ]},
+        { q: 'Что для вас самое кайфовое в D&D-сессии?', opts: [
+            { t: 'Нанести сокрушительный крит и перевернуть исход боя!', s: { 'Варвар': 3, 'Паладин': 3, 'Воин': 2, 'Чародей': 2 } },
+            { t: 'Придумать гениальный хитрый план и обвести врага вокруг пальца.', s: { 'Плут': 3, 'Бард': 3, 'Волшебник': 2 } },
+            { t: 'Спасти отряд в критический момент, когда у всех осталось по 2 ХП.', s: { 'Жрец': 3, 'Друид': 3, 'Паладин': 2 } },
+            { t: 'Атмосферный отыгрыш, тайны, расследования и драма персонажа.', s: { 'Колдун': 3, 'Монах': 2, 'Следопыт': 3, 'Бард': 2 } }
+        ]}
     ];
 
     const CLASS_DESC = {
-        'Варвар':    'Неудержимая ярость и чистое действие. Вы не ищете обходных путей — вы сами прокладываете дорогу.',
-        'Бард':      'Душа партии, мастер слова, хитрости и неожиданных решений. Там, где меч бессилен, вы побеждаете харизмой.',
-        'Воин':      'Надёжная опора любого отряда. Тактика, выдержка и мастерское владение любым оружием.',
+        'Варвар': 'Неудержимая ярость и чистое действие. Вы не ищете обходных путей — вы сами прокладываете дорогу.',
+        'Бард': 'Душа партии, мастер слова, хитрости и неожиданных решений. Там, где меч бессилен, вы побеждаете харизмой.',
+        'Воин': 'Надёжная опора любого отряда. Тактика, выдержка и мастерское владение любым оружием.',
         'Волшебник': 'Интеллект и контроль над реальностью. У вас всегда найдётся правильное заклинание на любой случай.',
-        'Друид':     'Гармония со стихиями и гибкость: в одну секунду вы целитель, в другую — грозный зверь на передовой.',
-        'Жрец':      'Хребет выживания партии. Вы умеете и поднять павшего союзника, и обрушить на врагов небесный гнев.',
-        'Колдун':    'Тайные сделки, мрачная харизма и мощная магия, которая всегда возвращается после короткой передышки.',
-        'Монах':     'Скорость, баланс и самообладание. Вам не нужны ни латы, ни мечи, чтобы стать самым опасным в комнате.',
-        'Паладин':   'Свет, клятва и сокрушительная кара. Вы защищаете друзей и не отступаете перед лицом тьмы.',
-        'Плут':      'Острый ум, идеальный расчёт и удар из тени. Ни один замок и ни одна тайна от вас не скроются.',
-        'Следопыт':  'Охотник и проводник, который видит опасность задолго до остальных и бьёт точно в цель.',
-        'Чародей':   'Чистая стихийная магия в крови. Импровизация, яркие вспышки силы и метамагия под настроение.'
+        'Друид': 'Гармония со стихиями и гибкость: в одну секунду вы целитель, в другую — грозный зверь на передовой.',
+        'Жрец': 'Хребет выживания партии. Вы умеете и поднять павшего союзника, и обрушить на врагов небесный гнев.',
+        'Колдун': 'Тайные сделки, мрачная харизма и мощная магия, которая всегда возвращается после короткой передышки.',
+        'Монах': 'Скорость, баланс и самообладание. Вам не нужны ни латы, ни мечи, чтобы стать самым опасным в комнате.',
+        'Паладин': 'Свет, клятва и сокрушительная кара. Вы защищаете друзей и не отступаете перед лицом тьмы.',
+        'Плут': 'Острый ум, идеальный расчёт и удар из тени. Ни один замок и ни одна тайна от вас не скроются.',
+        'Следопыт': 'Охотник и проводник, который видит опасность задолго до остальных и бьёт точно в цель.',
+        'Чародей': 'Чистая стихийная магия в крови. Импровизация, яркие вспышки силы и метамагия под настроение.'
     };
 
     const ALIGN_QUIZ = [
-        {
-            q: 'Вы нашли на дороге кошелёк с 100 золотых и печатью местного купца.',
-            opts: [
-                { t: 'Найду купца и верну всё до последней монеты — так правильно.', l: 2, g: 2 },
-                { t: 'Верну, если он порядочный человек, иначе отдам бедным.', l: -1, g: 2 },
-                { t: 'Оставлю себе: кто потерял, тот сам виноват.', l: 0, g: -1 },
-                { t: 'Заберу золото, а печать использую для собственной выгоды.', l: 1, g: -2 }
-            ]
-        },
-        {
-            q: 'Городской закон запрещает входить в лес, где пропал ребёнок.',
-            opts: [
-                { t: 'Добьюсь официального разрешения у стражи и пойду с отрядом.', l: 2, g: 2 },
-                { t: 'Плевать на запрет — спасу ребёнка, а со стражей разберусь потом.', l: -2, g: 2 },
-                { t: 'Не стану лезть в чужие беды без хорошей платы.', l: 0, g: -1 },
-                { t: 'Воспользуюсь суматохой, пока стража занята поисками.', l: -2, g: -2 }
-            ]
-        },
-        {
-            q: 'Как вы относитесь к правилам, клятвам и обещаниям?',
-            opts: [
-                { t: 'Данное слово — свято, даже если оно дорого мне обойдётся.', l: 2, g: 1 },
-                { t: 'Правила нужны для порядка, но здравый смысл важнее.', l: 1, g: 0 },
-                { t: 'Свобода превыше всего — каждый сам решает, как жить.', l: -2, g: 0 },
-                { t: 'Обещания — отличный инструмент, чтобы управлять доверчивыми.', l: 0, g: -2 }
-            ]
-        },
-        {
-            q: 'Побеждённый разбойник умоляет о пощаде.',
-            opts: [
-                { t: 'Свяжу и сдам под честный суд в ближайшем городе.', l: 2, g: 1 },
-                { t: 'Отпущу, взяв с него слово больше не грабить путников.', l: -1, g: 2 },
-                { t: 'Вытрясу всю информацию и трофеи, потом пусть убирается.', l: -1, g: -1 },
-                { t: 'Пощада порождает слабость — решу проблему раз и навсегда.', l: 1, g: -2 }
-            ]
-        },
-        {
-            q: 'Какой мир кажется вам идеальным?',
-            opts: [
-                { t: 'Мир честных законов, где сильные защищают слабых.', l: 2, g: 2 },
-                { t: 'Мир полной свободы, доброты и приключений без тиранов.', l: -2, g: 2 },
-                { t: 'Мир равновесия, где никто не навязывает свою волю другим.', l: 0, g: 0 },
-                { t: 'Мир, в котором правят самые сильные и расчётливые.', l: 1, g: -2 }
-            ]
-        }
+        { q: 'Вы нашли на дороге кошелёк с 100 золотых и печатью местного купца.', opts: [
+            { t: 'Найду купца и верну всё до последней монеты — так правильно.', l: 2, g: 2 },
+            { t: 'Верну, если он порядочный человек, иначе отдам бедным.', l: -1, g: 2 },
+            { t: 'Оставлю себе: кто потерял, тот сам виноват.', l: 0, g: -1 },
+            { t: 'Заберу золото, а печать использую для собственной выгоды.', l: 1, g: -2 }
+        ]},
+        { q: 'Городской закон запрещает входить в лес, где пропал ребёнок.', opts: [
+            { t: 'Добьюсь официального разрешения у стражи и пойду с отрядом.', l: 2, g: 2 },
+            { t: 'Плевать на запрет — спасу ребёнка, а со стражей разберусь потом.', l: -2, g: 2 },
+            { t: 'Не стану лезть в чужие беды без хорошей платы.', l: 0, g: -1 },
+            { t: 'Воспользуюсь суматохой, пока стража занята поисками.', l: -2, g: -2 }
+        ]},
+        { q: 'Как вы относитесь к правилам, клятвам и обещаниям?', opts: [
+            { t: 'Данное слово — свято, даже если оно дорого мне обойдётся.', l: 2, g: 1 },
+            { t: 'Правила нужны для порядка, но здравый смысл важнее.', l: 1, g: 0 },
+            { t: 'Свобода превыше всего — каждый сам решает, как жить.', l: -2, g: 0 },
+            { t: 'Обещания — отличный инструмент, чтобы управлять доверчивыми.', l: 0, g: -2 }
+        ]},
+        { q: 'Побеждённый разбойник умоляет о пощаде.', opts: [
+            { t: 'Свяжу и сдам под честный суд в ближайшем городе.', l: 2, g: 1 },
+            { t: 'Отпущу, взяв с него слово больше не грабить путников.', l: -1, g: 2 },
+            { t: 'Вытрясу всю информацию и трофеи, потом пусть убирается.', l: -1, g: -1 },
+            { t: 'Пощада порождает слабость — решу проблему раз и навсегда.', l: 1, g: -2 }
+        ]},
+        { q: 'Какой мир кажется вам идеальным?', opts: [
+            { t: 'Мир честных законов, где сильные защищают слабых.', l: 2, g: 2 },
+            { t: 'Мир полной свободы, доброты и приключений без тиранов.', l: -2, g: 2 },
+            { t: 'Мир равновесия, где никто не навязывает свою волю другим.', l: 0, g: 0 },
+            { t: 'Мир, в котором правят самые сильные и расчётливые.', l: 1, g: -2 }
+        ]}
+    ];
+
+    const RACE_QUIZ = [
+        { q: 'Где вы чувствуете себя как дома?', opts: [
+            { t: 'В древнем звёздном лесу или тихой башне знаний.', s: { 'Эльф': 3, 'Аасимар': 2, 'Фирболг': 2 } },
+            { t: 'В тёплой шумной таверне или уютной мастерской в горах.', s: { 'Дварф': 3, 'Полурослик': 3, 'Гном': 2 } },
+            { t: 'На оживлённых улицах мегаполиса, где кипят интриги.', s: { 'Тифлинг': 3, 'Чейнджлинг': 3, 'Человек': 2 } },
+            { t: 'В бесконечном пути — горы, степи и неизведанные руины.', s: { 'Табакси': 3, 'Драконорождённый': 3, 'Голиаф': 2 } }
+        ]},
+        { q: 'Какая черта характера описывает вас точнее всего?', opts: [
+            { t: 'Любопытство: я сую нос в каждую тайну и люблю новизну.', s: { 'Табакси': 3, 'Гном': 3, 'Полурослик': 2 } },
+            { t: 'Гордость, верность клану и твёрдость в убеждениях.', s: { 'Драконорождённый': 3, 'Дварф': 3, 'Голиаф': 2 } },
+            { t: 'Загадочность и умение очаровывать или удивлять других.', s: { 'Тифлинг': 3, 'Чейнджлинг': 3, 'Эльф': 2 } },
+            { t: 'Амбициозность и способность подстроиться под любой мир.', s: { 'Человек': 3, 'Аасимар': 2, 'Эльф': 1 } }
+        ]},
+        { q: 'Какой врождённый дар вы бы выбрали?', opts: [
+            { t: 'Свободно менять внешность и вживаться в любую роль.', s: { 'Чейнджлинг': 4, 'Тифлинг': 1 } },
+            { t: 'Дыхание стихии, драконье величие или небесное сияние.', s: { 'Драконорождённый': 3, 'Аасимар': 3, 'Тифлинг': 2 } },
+            { t: 'Сверхъестественное везение, ловкость и неуловимость.', s: { 'Полурослик': 3, 'Табакси': 3, 'Эльф': 2 } },
+            { t: 'Несгибаемая стойкость, сила духа и ремесленный талант.', s: { 'Дварф': 3, 'Голиаф': 3, 'Гном': 2, 'Человек': 2 } }
+        ]},
+        { q: 'Как вы поступаете, когда вас недооценивают?', opts: [
+            { t: 'Усмехнусь — пусть так и думают, пока не станет поздно.', s: { 'Тифлинг': 3, 'Полурослик': 2, 'Чейнджлинг': 3 } },
+            { t: 'Докажу делом на глазах у всех.', s: { 'Человек': 3, 'Драконорождённый': 3, 'Голиаф': 2 } },
+            { t: 'Спокойно пройду мимо — мнение суетливых мне безразлично.', s: { 'Эльф': 3, 'Дварф': 2, 'Аасимар': 2 } },
+            { t: 'Изобрету или придумаю нечто такое, от чего все ахнут.', s: { 'Гном': 3, 'Табакси': 2 } }
+        ]}
     ];
 
     function COMPUTE_ALIGNMENT(lScore, gScore) {
@@ -810,10 +1032,10 @@
     }
 
     window.PP_START_TEST = function(kind) {
-        if (!CUR_LOGIN() || !['class', 'align'].includes(kind)) return;
+        if (!CUR_LOGIN() || !['class', 'align', 'race'].includes(kind)) return;
         window._ppUi.activeTest = kind;
         window._ppUi.testStep = 0;
-        window._ppUi.testScores = (kind === 'class') ? {} : { l: 0, g: 0 };
+        window._ppUi.testScores = (kind === 'align') ? { l: 0, g: 0 } : {};
         RENDER_LOBBY_HTML();
     };
 
@@ -821,27 +1043,34 @@
         const kind = window._ppUi.activeTest;
         const step = window._ppUi.testStep || 0;
 
-        if (kind === 'class') {
-            const q = CLASS_QUIZ[step];
+        if (kind === 'class' || kind === 'race') {
+            const quiz = kind === 'class' ? CLASS_QUIZ : RACE_QUIZ;
+            const q = quiz[step];
             const opt = q && q.opts[optIdx];
             if (!opt) return;
-            Object.entries(opt.s).forEach(([cls, pts]) => {
-                window._ppUi.testScores[cls] = (window._ppUi.testScores[cls] || 0) + pts;
+            Object.entries(opt.s).forEach(([k, pts]) => {
+                window._ppUi.testScores[k] = (window._ppUi.testScores[k] || 0) + pts;
             });
-            if (step + 1 < CLASS_QUIZ.length) {
+            if (step + 1 < quiz.length) {
                 window._ppUi.testStep = step + 1;
                 RENDER_LOBBY_HTML();
                 return;
             }
-            // Подводим итог теста класса
             const sorted = Object.entries(window._ppUi.testScores).sort((a, b) => b[1] - a[1]);
-            const topCls = sorted[0] ? sorted[0][0] : 'Воин';
-            const secondCls = sorted[1] ? sorted[1][0] : 'Бард';
+            const top = sorted[0] ? sorted[0][0] : (kind === 'class' ? 'Воин' : 'Человек');
+            const second = sorted[1] ? sorted[1][0] : (kind === 'class' ? 'Бард' : 'Эльф');
             const data = GET_PP(CUR_LOGIN());
-            const firstTime = !data.tests.dndClass;
-            data.tests.dndClass = { main: topCls, second: secondCls, date: GET_MSK_PARTS().dateStr };
-            SAVE_MY_PP(data);
-            if (firstTime) window.PP_ADD_XP(50, `Пройден тест класса: «${topCls}»`);
+            if (kind === 'class') {
+                const first = !data.tests.dndClass;
+                data.tests.dndClass = { main: top, second, date: GET_MSK_PARTS().dateStr };
+                SAVE_MY_PP(data);
+                if (first) window.PP_ADD_XP(50, `Пройден тест класса: «${top}»`);
+            } else {
+                const first = !data.tests.dndRace;
+                data.tests.dndRace = { main: top, second, date: GET_MSK_PARTS().dateStr };
+                SAVE_MY_PP(data);
+                if (first) window.PP_ADD_XP(35, `Пройден тест расы: «${top}»`);
+            }
             window._ppUi.activeTest = null;
             RENDER_LOBBY_HTML();
         } else if (kind === 'align') {
@@ -857,10 +1086,10 @@
             }
             const alignRes = COMPUTE_ALIGNMENT(window._ppUi.testScores.l, window._ppUi.testScores.g);
             const data = GET_PP(CUR_LOGIN());
-            const firstTime = !data.tests.alignment;
+            const first = !data.tests.alignment;
             data.tests.alignment = { value: alignRes, date: GET_MSK_PARTS().dateStr };
             SAVE_MY_PP(data);
-            if (firstTime) window.PP_ADD_XP(35, `Определено мировоззрение: «${alignRes}»`);
+            if (first) window.PP_ADD_XP(35, `Определено мировоззрение: «${alignRes}»`);
             window._ppUi.activeTest = null;
             RENDER_LOBBY_HTML();
         }
@@ -874,10 +1103,10 @@
     };
 
     // ================================================================
-    // 8. ИНТЕРФЕЙС ВКЛАДОК ВНУТРИ «👤 ПРОФИЛЬ»
+    // 9. ИНТЕРФЕЙС ВКЛАДОК ВНУТРИ «👤 ПРОФИЛЬ»
     // ================================================================
     window.PP_SET_SUBTAB = function(tab) {
-        if (!['overview', 'customize', 'gacha', 'tests'].includes(tab)) return;
+        if (!['overview', 'customize', 'gacha', 'tests', 'progress'].includes(tab)) return;
         window._ppUi.subTab = tab;
         window._ppUi.activeTest = null;
         RENDER_LOBBY_HTML();
@@ -891,7 +1120,8 @@
 
     function BUILD_CUSTOMIZE_TAB_HTML(pp, lvInfo) {
         const cat = window._ppUi.custCat || 'banner';
-        const lim = GET_ACCOUNT_LIMITS(lvInfo.level, IS_BYPASS_ADMIN());
+        const isAdm = IS_BYPASS_ADMIN();
+        const lim = GET_ACCOUNT_LIMITS(lvInfo.level, isAdm);
         const cats = [
             { id: 'banner', lbl: '🖼️ Баннеры' },
             { id: 'frame',  lbl: '⭕ Рамки аватара' },
@@ -899,6 +1129,10 @@
             { id: 'title',  lbl: '🏷️ Титулы' }
         ];
         const items = COSMETICS.filter(c => c.type === cat);
+
+        const adminNote = isAdm
+            ? `<div style="background:rgba(168,85,247,0.14); border:1px solid #a855f7; border-radius:9px; padding:7px 12px; margin-bottom:10px; font-size:0.8rem; color:#e9d5ff; text-align:left;">👑 <b>Режим Администратора:</b> вся косметика всех редкостей и кастомный баннер открыты для вас сразу!</div>`
+            : '';
 
         const customBannerRow = (cat === 'banner') ? `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px dashed var(--ui-accent,#d2b278); border-radius:10px; padding:10px 14px; margin-bottom:12px; text-align:left;">
@@ -910,30 +1144,32 @@
             </div>` : '';
 
         const cards = items.map(it => {
-            const owned = pp.unlocked.includes(it.id);
+            const owned = isAdm || pp.unlocked.includes(it.id);
             const eq = pp.equipped[it.type] === it.id;
             const rm = RARITY_META[it.rarity];
 
             let preview = '';
             if (it.type === 'banner') {
-                preview = `<div style="height:56px; border-radius:8px; background:${it.css}; border:1px solid ${rm.color};"></div>`;
+                preview = `<div class="pp-bn-base ${it.cls}" style="height:64px; border-radius:8px; border:1px solid ${rm.color}; display:flex; align-items:flex-end; padding:6px 8px;">
+                    <span style="font-size:0.75rem; background:rgba(0,0,0,0.55); padding:2px 7px; border-radius:6px; color:#fff; position:relative; z-index:2;">${it.icon || '🖼️'} Предпросмотр</span>
+                </div>`;
             } else if (it.type === 'frame') {
-                preview = `<div style="display:flex; justify-content:center; padding:6px 0;"><div class="${it.cls}" style="width:52px; height:52px; border-radius:50%; background:var(--ui-panel,#221f1c); display:flex; align-items:center; justify-content:center; font-size:1.4rem;">👤</div></div>`;
+                preview = `<div style="display:flex; justify-content:center; padding:8px 0;"><div class="${it.cls}" style="width:56px; height:56px; border-radius:50%; background:var(--ui-panel,#221f1c); display:flex; align-items:center; justify-content:center; font-size:1.45rem;">${it.icon || '👤'}</div></div>`;
             } else if (it.type === 'chat') {
-                preview = `<div class="${it.cls}" style="padding:7px 9px; border-radius:8px; font-size:0.78rem;"><b style="color:var(--ui-accent,#d2b278);">${it.badge ? it.badge + ' ' : ''}Вы</b><div style="color:var(--ui-text,#ddd); margin-top:2px;">Готов к походу!</div></div>`;
+                preview = `<div class="${it.cls}" style="padding:8px 10px; border-radius:8px; font-size:0.79rem;"><b style="color:var(--ui-accent,#d2b278);">${it.badge ? it.badge + ' ' : ''}Вы</b><div style="color:var(--ui-text,#ddd); margin-top:2px;">Готов к великому походу!</div></div>`;
             } else {
-                preview = `<div style="padding:10px; text-align:center; background:var(--ui-panel,#221f1c); border-radius:8px; border:1px solid ${rm.color}; color:${rm.color}; font-weight:700; font-size:0.9rem;">«${ESC(it.name)}»</div>`;
+                preview = `<div style="padding:11px; text-align:center; background:linear-gradient(135deg, ${rm.bg}, var(--ui-panel,#221f1c)); border-radius:8px; border:1px solid ${rm.color}; color:${rm.color}; font-weight:800; font-size:0.9rem;">«${ESC(it.name)}»</div>`;
             }
 
             let actionBtn = '';
             if (eq) {
-                actionBtn = `<button class="btn-small" disabled style="width:100%; opacity:0.65;">✅ Надето</button>`;
+                actionBtn = `<button class="btn-small" disabled style="width:100%; opacity:0.7;">✅ Надето</button>`;
             } else if (owned) {
-                actionBtn = `<button class="btn-small btn-save" style="width:100%;" onclick="PP_EQUIP_COSMETIC('${it.id}')">Надеть</button>`;
+                actionBtn = `<button class="btn-small btn-save" style="width:100%;" onclick="PP_EQUIP_COSMETIC('${it.id}')">✨ Надеть</button>`;
             } else {
                 const unlockHint = it.unlockLv ? `Ур. ${it.unlockLv} или ` : '';
                 actionBtn = `<button class="btn-small" style="width:100%;" onclick="PP_CRAFT_COSMETIC('${it.id}')">✨ Создать (${rm.craftCost} пыли)</button>
-                             <small style="color:var(--ui-muted,#888); font-size:0.7rem !important; text-align:center;">${unlockHint}выпадает в Гаче</small>`;
+                    <small style="color:var(--ui-muted,#888); font-size:0.7rem !important; text-align:center;">${unlockHint}выпадает в Гаче</small>`;
             }
 
             return `
@@ -948,6 +1184,7 @@
         }).join('');
 
         return `
+            ${adminNote}
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
                 <div style="display:flex; gap:6px; flex-wrap:wrap;">
                     ${cats.map(c => `<button class="btn-small ${cat === c.id ? 'btn-save' : ''}" onclick="PP_SET_CUST_CAT('${c.id}')">${c.lbl}</button>`).join('')}
@@ -957,35 +1194,47 @@
                 </span>
             </div>
             ${customBannerRow}
-            <div class="pp-card-grid">${cards}</div>
-        `;
+            <div class="pp-card-grid">${cards}</div>`;
     }
 
     function BUILD_GACHA_TAB_HTML(pp) {
         const msk = GET_MSK_PARTS();
+        const isAdm = IS_BYPASS_ADMIN();
         const drop = window._ppUi.gachaLastDrop;
 
         const dropBanner = drop ? (() => {
             const rm = RARITY_META[drop.item.rarity];
             const typeLbl = { banner: 'Баннер профиля', frame: 'Рамка аватара', chat: 'Стиль чата', title: 'Титул' }[drop.item.type] || 'Косметика';
+            const ico = drop.item.icon || drop.item.badge || '✨';
+            const confettiHtml = drop.fresh ? Array.from({ length: 16 }, (_, i) => {
+                const ang = (Math.PI * 2 * i) / 16;
+                const d = 45 + Math.random() * 75;
+                const cols = [rm.color, '#fde047', '#fff', '#c084fc', '#38bdf8'];
+                return `<span class="pp-confetti" style="left:50%; top:50%; background:${cols[i % cols.length]}; --cx:${Math.round(Math.cos(ang)*d)}px; --cy:${Math.round(Math.sin(ang)*d)}px;"></span>`;
+            }).join('') : '';
+            drop.fresh = false;
             return `
-                <div style="background:${rm.bg}; border:2px solid ${rm.color}; border-radius:12px; padding:14px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
-                    <div>
-                        <div style="font-size:0.78rem; color:${rm.color}; font-weight:700; text-transform:uppercase;">${rm.label} • ${typeLbl}</div>
-                        <div style="font-size:1.18rem; font-weight:800; color:var(--ui-text,#fff); margin:2px 0;">✨ ${ESC(drop.item.name)}</div>
-                        <div style="font-size:0.84rem; color:var(--ui-muted,#ddd);">
-                            ${drop.isDup
-                                ? `Дубликат превращён в <b style="color:#c084fc;">+${drop.dustGain} ✨ пыли</b> и <b>+${drop.xpGain} XP профиля</b>!`
-                                : `Новый предмет добавлен в вашу коллекцию! <b>+${drop.xpGain} XP профиля</b>.`}
+                <div class="pp-drop-reveal" style="background:linear-gradient(135deg, ${rm.bg}, #161412); border:2px solid ${rm.color}; box-shadow:0 0 26px ${rm.glow}; border-radius:12px; padding:15px 18px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
+                    ${confettiHtml}
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div style="width:52px; height:52px; border-radius:12px; background:rgba(0,0,0,0.45); border:2px solid ${rm.color}; display:flex; align-items:center; justify-content:center; font-size:1.75rem;">${ico}</div>
+                        <div>
+                            <div style="font-size:0.78rem; color:${rm.color}; font-weight:800; text-transform:uppercase;">${rm.label} • ${typeLbl}</div>
+                            <div style="font-size:1.2rem; font-weight:800; color:#fff; margin:2px 0;">✨ ${ESC(drop.item.name)}</div>
+                            <div style="font-size:0.83rem; color:#ddd;">
+                                ${drop.isDup
+                                    ? `Дубликат превращён в <b style="color:#c084fc;">+${drop.dustGain} ✨ пыли</b> и <b>+${drop.xpGain} XP профиля</b>!`
+                                    : `Новый предмет добавлен в вашу коллекцию! <b>+${drop.xpGain} XP профиля</b>.`}
+                            </div>
                         </div>
                     </div>
-                    ${!drop.isDup ? `<button class="btn-save" onclick="PP_EQUIP_COSMETIC('${drop.item.id}')">✨ Надеть сразу</button>` : ''}
+                    <button class="btn-save" onclick="PP_EQUIP_COSMETIC('${drop.item.id}')">✨ Надеть сразу</button>
                 </div>`;
         })() : '';
 
         const tiersHTML = ['daily', 'weekly', 'monthly'].map(tk => {
             const cfg = GACHA_POOLS[tk];
-            const ready = pp.gacha[cfg.field] !== msk[cfg.keyProp];
+            const ready = isAdm || (pp.gacha[cfg.field] !== msk[cfg.keyProp]);
             const remMs = msk[cfg.remProp];
             const chanceTxt = tk === 'daily' ? 'Обыч. 55% • Редк. 33% • Эпик 10% • Лег. 2%'
                 : (tk === 'weekly' ? 'Гарант Редкая+: Редк. 55% • Эпик 35% • Лег. 10%' : 'Гарант Эпическая+: Эпик 60% • Лег. 40%');
@@ -993,16 +1242,16 @@
             return `
                 <div class="pp-gacha-card ${ready ? 'is-ready' : ''}">
                     <div>
-                        <div style="font-size:2.1rem; margin-bottom:4px;">${cfg.icon}</div>
+                        <div style="font-size:2.2rem; margin-bottom:4px;">${cfg.icon}</div>
                         <div style="font-weight:700; font-size:1.02rem; color:var(--ui-accent,#d2b278);">${cfg.label}</div>
                         <div style="font-size:0.76rem; color:var(--ui-muted,#888); margin-top:3px;">${cfg.resetTxt}</div>
                         <div style="font-size:0.76rem; color:var(--ui-muted,#aaa); margin-top:6px; background:var(--ui-panel,#221f1c); padding:5px 7px; border-radius:6px;">${chanceTxt}</div>
                     </div>
                     <div>
                         ${ready
-                            ? `<button class="btn-save" style="width:100%; padding:10px; font-size:0.94rem;" ${window._ppUi.gachaSpinning ? 'disabled' : ''} onclick="PP_ROLL_GACHA('${tk}')">🎁 Открыть бесплатно</button>`
+                            ? `<button class="btn-save" style="width:100%; padding:10px; font-size:0.94rem;" ${window._ppUi.gachaSpinning ? 'disabled' : ''} onclick="PP_ROLL_GACHA('${tk}')">🎁 ${isAdm ? 'Крутить (Админ ∞)' : 'Открыть бесплатно'}</button>`
                             : `<div style="background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); border-radius:8px; padding:8px; font-size:0.82rem; color:var(--ui-muted,#aaa);">
-                                   ✅ Получено<br>До обновления: <b data-pp-rem="${tk}" style="color:var(--ui-accent,#e6c88c);">${FORMAT_REMAINING(remMs)}</b>
+                                ✅ Получено<br>До обновления: <b data-pp-rem="${tk}" style="color:var(--ui-accent,#e6c88c);">${FORMAT_REMAINING(remMs)}</b>
                                </div>`}
                     </div>
                 </div>`;
@@ -1012,7 +1261,7 @@
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:10px 14px; margin-bottom:14px; text-align:left;">
                 <div style="font-size:0.86rem;">
                     🕒 Серверное время: <b id="pp-msk-clock" style="color:var(--ui-accent,#e6c88c);">${msk.clockStr}</b>
-                    <small style="color:var(--ui-muted,#888);">(${msk.dateStr} • таймеры привязаны к серверу МСК)</small>
+                    <small style="color:var(--ui-muted,#888);">(${msk.dateStr} • таймеры по МСК)</small>
                 </div>
                 <div style="display:flex; gap:12px; font-size:0.84rem;">
                     <span>✨ Пыль: <b style="color:#c084fc;">${pp.dust || 0}</b></span>
@@ -1020,32 +1269,68 @@
                     <span title="Гарантированная легендарка на 15-й крутке">👑 Гарант Лег.: <b>${pp.gacha.pityLeg || 0}/15</b></span>
                 </div>
             </div>
-
-            ${window._ppUi.gachaSpinning ? `<div id="pp-gacha-anim-stage" style="margin-bottom:14px;"></div>` : dropBanner}
+            ${window._ppUi.gachaSpinning ? `<div id="pp-gacha-anim-stage"></div>` : dropBanner}
             <div class="pp-gacha-grid">${tiersHTML}</div>
-
             <div style="font-size:0.82rem; color:var(--ui-muted,#888); text-align:left; line-height:1.45;">
-                💡 <b>Как работает Гача:</b> все крутки полностью бесплатные и сбрасываются по <b>Московскому времени</b>. Повторная косметика автоматически даёт <b>✨ Эфирную пыль</b> и бонусный <b>XP профиля</b> — за пыль можно открыть любой предмет во вкладке «🎨 Кастомизация».
-            </div>
-        `;
+                💡 <b>Как работает Гача:</b> все крутки бесплатные и сбрасываются по <b>Московскому времени</b>. Повторная косметика даёт <b>✨ Эфирную пыль</b> и бонусный <b>XP профиля</b> — за пыль можно создать любой предмет во вкладке «🎨 Кастомизация».
+            </div>`;
+    }
+
+    function BUILD_PROGRESS_TAB_HTML(pp, lvInfo) {
+        const msk = GET_MSK_PARTS();
+        const caps = (pp.dailyCaps && pp.dailyCaps.day === msk.dayKey) ? pp.dailyCaps : { chatCnt: 0, postCnt: 0, reactCnt: 0, visitDone: false };
+        const isAdm = IS_BYPASS_ADMIN();
+
+        const milestonesHtml = LEVEL_MILESTONES.map(m => {
+            const done = isAdm || lvInfo.level >= m.lv;
+            return `
+                <div style="display:flex; align-items:center; gap:10px; padding:8px 11px; border-radius:8px; background:var(--ui-panel,#221f1c); border:1px solid ${done ? '#4d7c58' : 'var(--ui-border,#3e372f)'}; opacity:${done ? '1' : '0.82'};">
+                    <span style="min-width:58px; font-weight:800; color:${done ? '#86efac' : 'var(--ui-accent,#d2b278)'};">${done ? '✅' : '🔒'} Ур.${m.lv}</span>
+                    <span style="font-size:0.83rem; color:var(--ui-text,#ddd);">${m.reward}</span>
+                </div>`;
+        }).join('');
+
+        const sourcesHtml = XP_SOURCES_GUIDE.map(s => `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 10px; border-radius:7px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); font-size:0.82rem;">
+                <span>${s.icon} ${s.label}</span>
+                <span style="white-space:nowrap;"><b style="color:#86efac;">${s.xp}</b> <small style="color:var(--ui-muted,#888);">(${s.cap})</small></span>
+            </div>`).join('');
+
+        return `
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px; text-align:left;">
+                <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:11px; padding:14px; display:flex; flex-direction:column; gap:7px;">
+                    <b style="color:var(--ui-accent,#e6c88c); font-size:0.96rem;">⚡ От чего зависит прокачка (XP профиля)</b>
+                    <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); margin-bottom:2px;">
+                        Сегодня получено: визит <b>${caps.visitDone ? '✅' : '—'}</b> • чат <b>${caps.chatCnt || 0}/5</b> • посты/темы <b>${caps.postCnt || 0}/2</b> • реакции <b>${caps.reactCnt || 0}/4</b>
+                    </div>
+                    ${sourcesHtml}
+                </div>
+                <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:11px; padding:14px; display:flex; flex-direction:column; gap:7px;">
+                    <b style="color:var(--ui-accent,#e6c88c); font-size:0.96rem;">🏆 Награды и расширение лимитов по уровням</b>
+                    <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); margin-bottom:2px;">
+                        Текущий уровень: <b style="color:#86efac;">Ур. ${lvInfo.level}</b> (${lvInfo.xp} / ${lvInfo.nextCeil} XP до след. уровня)
+                    </div>
+                    ${milestonesHtml}
+                </div>
+            </div>`;
     }
 
     function BUILD_TESTS_TAB_HTML(pp) {
         const active = window._ppUi.activeTest;
-        if (active === 'class' || active === 'align') {
-            const list = (active === 'class') ? CLASS_QUIZ : ALIGN_QUIZ;
+        if (active === 'class' || active === 'align' || active === 'race') {
+            const list = active === 'class' ? CLASS_QUIZ : (active === 'race' ? RACE_QUIZ : ALIGN_QUIZ);
+            const titles = { class: '⚔️ Тест: Какой класс D&D тебе подходит?', align: '⚖️ Тест: Твоё мировоззрение D&D', race: '🧬 Тест: Какая раса D&D тебе близка?' };
             const step = window._ppUi.testStep || 0;
             const q = list[step];
             return `
                 <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-accent,#d2b278); border-radius:12px; padding:18px; text-align:left; max-width:680px; margin:0 auto;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-                        <b style="color:var(--ui-accent,#d2b278);">${active === 'class' ? '⚔️ Тест: Какой класс D&D тебе подходит?' : '⚖️ Тест: Твоё мировоззрение D&D'}</b>
+                        <b style="color:var(--ui-accent,#d2b278);">${titles[active]}</b>
                         <small style="color:var(--ui-muted,#aaa);">Вопрос ${step + 1} из ${list.length}</small>
                     </div>
                     <div style="font-size:1.05rem; font-weight:600; margin-bottom:14px; line-height:1.4;">${ESC(q.q)}</div>
                     <div style="display:flex; flex-direction:column; gap:8px;">
-                        ${q.opts.map((o, idx) => `
-                            <button class="btn-small" style="text-align:left; padding:11px 14px; font-size:0.9rem; line-height:1.35;" onclick="PP_ANSWER_TEST(${idx})">${ESC(o.t)}</button>`).join('')}
+                        ${q.opts.map((o, idx) => `<button class="btn-small" style="text-align:left; padding:11px 14px; font-size:0.9rem; line-height:1.35;" onclick="PP_ANSWER_TEST(${idx})">${ESC(o.t)}</button>`).join('')}
                     </div>
                     <div style="margin-top:14px; text-align:right;">
                         <button class="btn-small" onclick="window._ppUi.activeTest=null; RENDER_LOBBY_HTML();">Отменить</button>
@@ -1055,60 +1340,117 @@
 
         const clsRes = pp.tests.dndClass;
         const algRes = pp.tests.alignment;
+        const raceRes = pp.tests.dndRace;
 
         return `
-            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px; text-align:left;">
-                <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:12px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px; text-align:left;">
+                <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:12px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
                     <div>
-                        <div style="font-size:1.1rem; font-weight:700; color:var(--ui-accent,#d2b278); margin-bottom:6px;">⚔️ Какой класс D&D тебе идеален?</div>
-                        <p style="font-size:0.86rem; color:var(--ui-muted,#aaa); margin:0 0 10px 0;">6 ролевых ситуаций определят твой главный класс, подходящий мультикласс и дадут значок в профиль (+50 XP за первое прохождение).</p>
-                        ${clsRes ? `
-                            <div style="background:var(--ui-panel,#221f1c); border:1px solid #6cb878; border-radius:9px; padding:10px 12px;">
-                                <div style="font-weight:700; color:#86efac; font-size:1rem;">🧭 Твой класс: ${ESC(clsRes.main)}</div>
-                                <div style="font-size:0.82rem; color:var(--ui-accent,#d2b278); margin:3px 0;">Близкий для мультикласса: ${ESC(clsRes.second)}</div>
-                                <div style="font-size:0.82rem; color:var(--ui-text,#ddd); line-height:1.4; margin-top:4px;">${ESC(CLASS_DESC[clsRes.main] || '')}</div>
-                            </div>` : ''}
+                        <div style="font-size:1.05rem; font-weight:700; color:var(--ui-accent,#d2b278); margin-bottom:5px;">⚔️ Какой класс D&D тебе идеален?</div>
+                        <p style="font-size:0.83rem; color:var(--ui-muted,#aaa); margin:0 0 9px 0;">6 ролевых ситуаций определят главный класс, мультикласс и выдадут значок в профиль (+50 XP).</p>
+                        ${clsRes ? `<div style="background:var(--ui-panel,#221f1c); border:1px solid #6cb878; border-radius:8px; padding:9px 11px;">
+                            <div style="font-weight:700; color:#86efac;">🧭 Класс: ${ESC(clsRes.main)}</div>
+                            <div style="font-size:0.8rem; color:var(--ui-accent,#d2b278); margin:2px 0;">Для мультикласса: ${ESC(clsRes.second)}</div>
+                            <div style="font-size:0.8rem; color:var(--ui-text,#ddd); line-height:1.36; margin-top:3px;">${ESC(CLASS_DESC[clsRes.main] || '')}</div>
+                        </div>` : ''}
                     </div>
-                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                        <button class="btn-save" style="flex:1;" onclick="PP_START_TEST('class')">${clsRes ? '🔄 Пройти заново' : '▶️ Пройти тест (+50 XP)'}</button>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <button class="btn-save btn-small" style="flex:1; padding:8px;" onclick="PP_START_TEST('class')">${clsRes ? '🔄 Пройти заново' : '▶️ Пройти (+50 XP)'}</button>
                         ${clsRes ? `<button class="btn-small" onclick="SET_HUB_MAIN_TAB('play', 'player_chars', 'create')">⚔️ Создать героя</button>` : ''}
                     </div>
                 </div>
 
-                <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:12px; padding:16px; display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+                <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:12px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
                     <div>
-                        <div style="font-size:1.1rem; font-weight:700; color:var(--ui-accent,#d2b278); margin-bottom:6px;">⚖️ Твоё мировоззрение D&D</div>
-                        <p style="font-size:0.86rem; color:var(--ui-muted,#aaa); margin:0 0 10px 0;">5 моральных дилемм определят твоё истинное мировоззрение по шкалам Закон/Хаос и Добро/Зло (+35 XP за первое прохождение).</p>
-                        ${algRes ? `
-                            <div style="background:var(--ui-panel,#221f1c); border:1px solid var(--ui-accent,#d2b278); border-radius:9px; padding:10px 12px;">
-                                <div style="font-weight:700; color:var(--ui-accent,#e6c88c); font-size:1rem;">⚖️ Мировоззрение: ${ESC(algRes.value)}</div>
-                                <small style="color:var(--ui-muted,#888);">Пройдено ${ESC(algRes.date || '')}</small>
-                            </div>` : ''}
+                        <div style="font-size:1.05rem; font-weight:700; color:var(--ui-accent,#d2b278); margin-bottom:5px;">⚖️ Твоё мировоззрение D&D</div>
+                        <p style="font-size:0.83rem; color:var(--ui-muted,#aaa); margin:0 0 9px 0;">5 моральных дилемм определят твоё мировоззрение по шкалам Закон/Хаос и Добро/Зло (+35 XP).</p>
+                        ${algRes ? `<div style="background:var(--ui-panel,#221f1c); border:1px solid var(--ui-accent,#d2b278); border-radius:8px; padding:9px 11px;">
+                            <div style="font-weight:700; color:var(--ui-accent,#e6c88c);">⚖️ ${ESC(algRes.value)}</div>
+                            <small style="color:var(--ui-muted,#888);">Пройдено ${ESC(algRes.date || '')}</small>
+                        </div>` : ''}
                     </div>
-                    <button class="btn-save" onclick="PP_START_TEST('align')">${algRes ? '🔄 Пройти заново' : '▶️ Пройти тест (+35 XP)'}</button>
+                    <button class="btn-save btn-small" style="padding:8px;" onclick="PP_START_TEST('align')">${algRes ? '🔄 Пройти заново' : '▶️ Пройти (+35 XP)'}</button>
+                </div>
+
+                <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:12px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
+                    <div>
+                        <div style="font-size:1.05rem; font-weight:700; color:var(--ui-accent,#d2b278); margin-bottom:5px;">🧬 Какая раса тебе близка?</div>
+                        <p style="font-size:0.83rem; color:var(--ui-muted,#aaa); margin:0 0 9px 0;">4 быстрых вопроса подберут твой фэнтезийный народ и откроют значок в шапке профиля (+35 XP).</p>
+                        ${raceRes ? `<div style="background:var(--ui-panel,#221f1c); border:1px solid #38bdf8; border-radius:8px; padding:9px 11px;">
+                            <div style="font-weight:700; color:#7dd3fc;">🧬 Раса: ${ESC(raceRes.main)}</div>
+                            <div style="font-size:0.8rem; color:var(--ui-muted,#aaa); margin-top:2px;">Также близко: ${ESC(raceRes.second)}</div>
+                        </div>` : ''}
+                    </div>
+                    <button class="btn-save btn-small" style="padding:8px;" onclick="PP_START_TEST('race')">${raceRes ? '🔄 Пройти заново' : '▶️ Пройти (+35 XP)'}</button>
                 </div>
             </div>
 
-            <label style="display:inline-flex; align-items:center; gap:8px; margin-top:14px; cursor:pointer; font-size:0.86rem;">
+            <label style="display:inline-flex; align-items:center; gap:8px; margin-top:13px; cursor:pointer; font-size:0.85rem;">
                 <input type="checkbox" ${pp.tests.showBadges !== false ? 'checked' : ''} onchange="PP_TOGGLE_TEST_BADGES()" style="width:auto;">
                 <span>Показывать значки результатов тестов в шапке моего профиля для других пользователей</span>
-            </label>
-        `;
+            </label>`;
     }
 
     // ================================================================
-    // 9. ДЕКОРИРОВАНИЕ ПРОФИЛЯ, ЧУЖИХ ПРОФИЛЕЙ, ЧАТА И ЛЕНТЫ
+    // 10. ДЕКОРИРОВАНИЕ ПРОФИЛЯ, ЧУЖИХ ПРОФИЛЕЙ, ЧАТА И ЛЕНТЫ
     // ================================================================
     function BUILD_BADGES_ROW_HTML(pp, lvInfo) {
         const title = GET_TITLE_NAME(pp);
         const badges = [
-            `<span style="background:rgba(14,13,12,0.75); border:1px solid var(--ui-accent,#d2b278); color:var(--ui-accent,#e6c88c); padding:2px 9px; border-radius:12px; font-size:0.78rem; font-weight:700;">⭐ Ур. ${lvInfo.level} • ${ESC(title)}</span>`
+            `<span style="background:rgba(14,13,12,0.78); border:1px solid var(--ui-accent,#d2b278); color:var(--ui-accent,#e6c88c); padding:2px 9px; border-radius:12px; font-size:0.78rem; font-weight:700;">⭐ Ур. ${lvInfo.level} • ${ESC(title)}</span>`
         ];
         if (pp.tests.showBadges !== false) {
-            if (pp.tests.dndClass?.main) badges.push(`<span style="background:rgba(20,38,26,0.82); border:1px solid #4d7c58; color:#9be5a8; padding:2px 9px; border-radius:12px; font-size:0.76rem;">🧭 По духу: <b>${ESC(pp.tests.dndClass.main)}</b></span>`);
-            if (pp.tests.alignment?.value) badges.push(`<span style="background:rgba(30,24,42,0.82); border:1px solid #7c58a8; color:#e9d5ff; padding:2px 9px; border-radius:12px; font-size:0.76rem;">⚖️ ${ESC(pp.tests.alignment.value)}</span>`);
+            if (pp.tests.dndClass?.main) badges.push(`<span style="background:rgba(20,38,26,0.85); border:1px solid #4d7c58; color:#9be5a8; padding:2px 9px; border-radius:12px; font-size:0.76rem;">🧭 ${ESC(pp.tests.dndClass.main)}</span>`);
+            if (pp.tests.dndRace?.main)  badges.push(`<span style="background:rgba(16,35,52,0.85); border:1px solid #38bdf8; color:#bae6fd; padding:2px 9px; border-radius:12px; font-size:0.76rem;">🧬 ${ESC(pp.tests.dndRace.main)}</span>`);
+            if (pp.tests.alignment?.value) badges.push(`<span style="background:rgba(30,24,42,0.85); border:1px solid #7c58a8; color:#e9d5ff; padding:2px 9px; border-radius:12px; font-size:0.76rem;">⚖️ ${ESC(pp.tests.alignment.value)}</span>`);
         }
         return badges.join(' ');
+    }
+
+    function BUILD_MY_FAVS_CARD_HTML(pp) {
+        const f = pp.favs || {};
+        if (window._ppUi.editingFavs) {
+            const selClasses = Array.isArray(f.classes) ? f.classes : [];
+            const selStyle = 'padding:6px 8px; background:var(--ui-input-bg,#141210); color:var(--ui-text,#e5e0d7); border:1px solid var(--ui-border-strong,#52483c); border-radius:7px; text-align:left; color-scheme:dark; width:100%;';
+            return `
+                <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-accent,#d2b278); border-radius:10px; padding:12px 14px; margin-bottom:14px; text-align:left; display:flex; flex-direction:column; gap:9px;">
+                    <b style="color:var(--ui-accent,#e6c88c);">🎭 Игровая визитка (любимые классы, роль и стиль)</b>
+                    <div>
+                        <small style="color:var(--ui-muted,#aaa);">Любимые классы D&D (выберите до 3):</small>
+                        <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:5px;">
+                            ${ALL_DND_CLASSES.map(cl => {
+                                const on = selClasses.includes(cl.id);
+                                return `<button class="btn-small ${on ? 'btn-save' : ''}" style="padding:3px 8px; font-size:0.76rem;" onclick="PP_TOGGLE_FAV_CLASS('${cl.id}')">${cl.icon} ${cl.id}</button>`;
+                            }).join('')}
+                        </div>
+                    </div>
+                    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px;">
+                        <div><small style="color:var(--ui-muted,#aaa);">Любимая роль:</small><select id="pp-fav-role" style="${selStyle} margin-top:3px;"><option value="">— Не выбрано —</option>${FAV_ROLES.map(r => `<option value="${ESC(r)}" ${f.role === r ? 'selected' : ''}>${ESC(r)}</option>`).join('')}</select></div>
+                        <div><small style="color:var(--ui-muted,#aaa);">Любимый стиль игр:</small><select id="pp-fav-style" style="${selStyle} margin-top:3px;"><option value="">— Не выбрано —</option>${FAV_STYLES.map(s => `<option value="${ESC(s)}" ${f.style === s ? 'selected' : ''}>${ESC(s)}</option>`).join('')}</select></div>
+                        <div><small style="color:var(--ui-muted,#aaa);">Опыт в НРИ:</small><select id="pp-fav-exp" style="${selStyle} margin-top:3px;"><option value="">— Не выбрано —</option>${EXP_LEVELS.map(e => `<option value="${ESC(e)}" ${f.exp === e ? 'selected' : ''}>${ESC(e)}</option>`).join('')}</select></div>
+                    </div>
+                    <div>
+                        <small style="color:var(--ui-muted,#aaa);">Девиз / любимая фраза игрока:</small>
+                        <input type="text" id="pp-fav-motto" value="${ESC(f.motto || '')}" placeholder="Напр.: Бросаю на харизму, даже если передо мной дракон!" style="${selStyle} margin-top:3px;">
+                    </div>
+                    <div style="display:flex; gap:7px; justify-content:flex-end;">
+                        <button class="btn-small" onclick="window._ppUi.editingFavs=false; RENDER_LOBBY_HTML();">Отмена</button>
+                        <button class="btn-small btn-save" onclick="PP_SAVE_FAVS_FORM()">💾 Сохранить визитку</button>
+                    </div>
+                </div>`;
+        }
+
+        const pills = BUILD_FAVS_PILLS_HTML(pp);
+        return `
+            <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:10px 13px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; text-align:left;">
+                <div style="flex:1; min-width:220px;">
+                    ${pills
+                        ? `<div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">${pills}</div>`
+                        : `<span style="font-size:0.82rem; color:var(--ui-muted,#888);">🎭 Игровая визитка не заполнена — укажите любимые классы, роль и стиль игр!</span>`}
+                    ${f.motto ? `<div style="font-size:0.8rem; color:var(--ui-muted,#bbb); font-style:italic; margin-top:5px;">«${ESC(f.motto)}»</div>` : ''}
+                </div>
+                <button class="btn-small" onclick="window._ppUi.editingFavs=true; RENDER_LOBBY_HTML();">🎭 ${pills ? 'Изменить визитку' : 'Указать любимые классы'}</button>
+            </div>`;
     }
 
     function ENHANCE_MY_PROFILE_SCREEN() {
@@ -1122,10 +1464,9 @@
         const lim = GET_ACCOUNT_LIMITS(lvInfo.level, IS_BYPASS_ADMIN());
         const freeGacha = COUNT_FREE_GACHA_READY(key);
 
-        // 1. Украшаем баннер профиля и аватар (если не режим редактирования формы)
         const banner = panel.querySelector('.hub-profile-banner');
         if (banner && !window._hubEditingProfile) {
-            banner.style.background = GET_BANNER_STYLE(pp);
+            APPLY_BANNER_DECOR(banner, pp);
             const avEl = banner.querySelector('img, div[style*="border-radius:50%"]');
             if (avEl) avEl.classList.add(GET_FRAME_CLASS(pp));
 
@@ -1133,15 +1474,15 @@
             if (h2 && !banner.querySelector('[data-pp-xp-box]')) {
                 const xpBox = document.createElement('div');
                 xpBox.setAttribute('data-pp-xp-box', '1');
-                xpBox.style.cssText = 'margin-top:8px;';
+                xpBox.style.cssText = 'margin-top:8px; position:relative; z-index:2;';
                 xpBox.innerHTML = `
                     <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:7px;">${BUILD_BADGES_ROW_HTML(pp, lvInfo)}</div>
-                    <div style="max-width:420px;">
-                        <div style="display:flex; justify-content:space-between; font-size:0.74rem; color:#d5cfc5; margin-bottom:3px;">
+                    <div style="max-width:430px;">
+                        <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#e5dfd5; margin-bottom:3px;">
                             <span>Прогресс профиля (Ур. ${lvInfo.level})</span>
                             <span>${lvInfo.xp} / ${lvInfo.nextCeil} XP • ✨ ${pp.dust || 0} пыли</span>
                         </div>
-                        <div style="height:6px; background:rgba(0,0,0,0.55); border-radius:4px; overflow:hidden; border:1px solid rgba(255,255,255,0.16);">
+                        <div style="height:6px; background:rgba(0,0,0,0.58); border-radius:4px; overflow:hidden; border:1px solid rgba(255,255,255,0.18);">
                             <div style="width:${lvInfo.pct}%; height:100%; background:linear-gradient(90deg, #c8a66a, #fde047); transition:width 0.3s;"></div>
                         </div>
                     </div>`;
@@ -1149,7 +1490,6 @@
             }
         }
 
-        // 2. Вставляем подвкладки Профиля 2.0 (Обзор / Кастомизация / Гача / Тесты) сразу под баннером
         if (banner && !panel.querySelector('[data-pp-subtabs]')) {
             const st = window._ppUi.subTab || 'overview';
             const gBadge = freeGacha > 0 ? ` <span style="background:#4d7c58; color:#fff; border-radius:10px; padding:1px 6px; font-size:0.7rem; margin-left:3px;">${freeGacha}</span>` : '';
@@ -1159,14 +1499,14 @@
             subBar.className = 'pp-subtabs';
             subBar.setAttribute('data-pp-subtabs', '1');
             subBar.innerHTML = `
-                ${mkBtn('overview', '👤 Обзор и Герои')}
+                ${mkBtn('overview',  '👤 Обзор и Герои')}
                 ${mkBtn('customize', '🎨 Кастомизация')}
-                ${mkBtn('gacha', `🎁 Гача (МСК)${gBadge}`)}
-                ${mkBtn('tests', '🧭 Тесты D&D')}
+                ${mkBtn('gacha',     `🎁 Гача (МСК)${gBadge}`)}
+                ${mkBtn('tests',     '🧭 Тесты D&D')}
+                ${mkBtn('progress',  '⭐ Уровень и XP')}
             `;
             banner.after(subBar);
 
-            // Если выбрана не вкладка Обзор — скрываем стандартный контент ниже и рисуем выбранную вкладку
             if (st !== 'overview') {
                 let sib = subBar.nextElementSibling;
                 while (sib) { sib.style.display = 'none'; sib = sib.nextElementSibling; }
@@ -1175,9 +1515,9 @@
                 if (st === 'customize') body.innerHTML = BUILD_CUSTOMIZE_TAB_HTML(pp, lvInfo);
                 else if (st === 'gacha') body.innerHTML = BUILD_GACHA_TAB_HTML(pp);
                 else if (st === 'tests') body.innerHTML = BUILD_TESTS_TAB_HTML(pp);
+                else if (st === 'progress') body.innerHTML = BUILD_PROGRESS_TAB_HTML(pp, lvInfo);
                 subBar.after(body);
             } else {
-                // Во вкладке «Обзор» добавляем аккуратную полоску текущих лимитов аккаунта
                 const u = CUR_USER();
                 const cs = (typeof GC === 'function') ? GC() : [];
                 const myH = cs.filter(c => typeof IS_MY_HERO === 'function' && IS_MY_HERO(c, u)).length;
@@ -1185,21 +1525,22 @@
                 const myR = rooms.filter(r => (typeof GET_ROOM_META === 'function') && GET_ROOM_META(r.code).ownerLogin === key).length;
                 const myT = ((typeof GET_SHARED_TEMPLATES === 'function') ? GET_SHARED_TEMPLATES() : []).filter(t => SAFE_KEY(t.authorLogin) === key).length;
 
-                const limStrip = document.createElement('div');
-                limStrip.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:9px; padding:8px 12px; margin-bottom:14px; font-size:0.82rem; color:var(--ui-muted,#aaa);';
-                limStrip.innerHTML = `
-                    <span>📊 <b>Лимиты уровня ${lvInfo.level}:</b>
-                        Герои <b>${myH}/${lim.isUnlimited ? '∞' : lim.heroes}</b> •
-                        Комнаты ГМ <b>${myR}/${lim.isUnlimited ? '∞' : lim.rooms}</b> •
-                        Шаблоны <b>${myT}/${lim.isUnlimited ? '∞' : lim.templates}</b>
-                    </span>
-                    <small style="color:var(--ui-accent,#d2b278);">Повышайте уровень профиля, чтобы открывать новые слоты и косметику!</small>`;
-                subBar.after(limStrip);
+                const overviewExtras = document.createElement('div');
+                overviewExtras.innerHTML = `
+                    ${BUILD_MY_FAVS_CARD_HTML(pp)}
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:9px; padding:8px 12px; margin-bottom:14px; font-size:0.82rem; color:var(--ui-muted,#aaa);">
+                        <span>📊 <b>Лимиты уровня ${lvInfo.level}:</b>
+                            Герои <b>${myH}/${lim.isUnlimited ? '∞' : lim.heroes}</b> •
+                            Комнаты ГМ <b>${myR}/${lim.isUnlimited ? '∞' : lim.rooms}</b> •
+                            Шаблоны <b>${myT}/${lim.isUnlimited ? '∞' : lim.templates}</b>
+                        </span>
+                        <button class="btn-small" style="padding:2px 8px; font-size:0.75rem;" onclick="PP_SET_SUBTAB('progress')">⭐ Как качать XP →</button>
+                    </div>`;
+                subBar.after(overviewExtras);
             }
         }
     }
 
-    // Бейдж доступной бесплатной крутки Гачи на кнопке «👤 Профиль» в шапке Хаба + рамка мини-аватара
     function DECORATE_HUB_NAV() {
         const key = CUR_LOGIN();
         if (!key) return;
@@ -1217,9 +1558,7 @@
         }
     }
 
-    // Стилизация сообщений в Общем чате Таверны и постов в Ленте (рамки, стили чата, уровни)
     function DECORATE_CHAT_AND_FEED() {
-        // 1. Общий чат Таверны
         document.querySelectorAll('#hub-chat-messages .hub-chat-msg').forEach(msgEl => {
             const av = msgEl.querySelector('.hub-avatar-sm');
             const m = (av?.getAttribute('onclick') || '').match(/'([^']+)'/);
@@ -1235,17 +1574,13 @@
                 Array.from(av.classList).forEach(cl => { if (cl.startsWith('pp-fr-')) av.classList.remove(cl); });
                 av.classList.add(GET_FRAME_CLASS(pp));
             }
-
             const nameB = msgEl.querySelector('b');
             if (nameB && !msgEl.querySelector('[data-pp-chat-lv]')) {
-                if (chStyle.badge && !nameB.textContent.startsWith(chStyle.badge)) {
-                    nameB.textContent = `${chStyle.badge} ${nameB.textContent}`;
-                }
+                if (chStyle.badge && !nameB.textContent.startsWith(chStyle.badge)) nameB.textContent = `${chStyle.badge} ${nameB.textContent}`;
                 nameB.insertAdjacentHTML('afterend', `<span data-pp-chat-lv="1" title="${ESC(GET_TITLE_NAME(pp))}" style="font-size:0.68rem; color:var(--ui-accent,#d2b278); background:rgba(0,0,0,0.35); border:1px solid rgba(210,178,120,0.35); border-radius:6px; padding:0 4px; margin-left:4px;">Ур.${lvInfo.level}</span>`);
             }
         });
 
-        // 2. Посты в Ленте
         document.querySelectorAll('#hub-feed-stream .hub-feed-card').forEach(card => {
             const av = card.querySelector('.hub-avatar-sm');
             const m = (av?.getAttribute('onclick') || '').match(/'([^']+)'/);
@@ -1286,15 +1621,14 @@
         if (typeof GET_SESSION === 'function' && GET_SESSION()) return;
         if (!CUR_USER()) return;
         DECORATE_HUB_NAV();
-        if (window._hubMainTab === 'home') {
-            DECORATE_CHAT_AND_FEED();
-        } else if (window._hubMainTab === 'profile' && !window._hubEditingProfile && !window._ppUi.gachaSpinning && !window._ppUi.activeTest) {
+        if (window._hubMainTab === 'home') DECORATE_CHAT_AND_FEED();
+        else if (window._hubMainTab === 'profile' && !window._hubEditingProfile && !window._ppUi.editingFavs && !window._ppUi.gachaSpinning && !window._ppUi.activeTest) {
             if (typeof RENDER_LOBBY_HTML === 'function') RENDER_LOBBY_HTML();
         }
     }
 
     // ================================================================
-    // 10. БАЛАНСНЫЕ ЛИМИТЫ (ПЕРСОНАЖИ / КОМНАТЫ / ШАБЛОНЫ)
+    // 11. БАЛАНСНЫЕ ЛИМИТЫ (ПЕРСОНАЖИ / КОМНАТЫ / ШАБЛОНЫ)
     // ================================================================
     function CHECK_HERO_LIMIT_BEFORE_CREATE() {
         if (IS_BYPASS_ADMIN()) return true;
@@ -1343,7 +1677,7 @@
     }
 
     // ================================================================
-    // 11. ХУКИ В ПРИЛОЖЕНИЕ (ЛОББИ, ЧУЖИЕ ПРОФИЛИ, ЛИЧКА, XP И ЛИМИТЫ)
+    // 12. ХУКИ В ПРИЛОЖЕНИЕ (ЛОББИ, ЧУЖИЕ ПРОФИЛИ, ЛИЧКА, XP И ЛИМИТЫ)
     // ================================================================
     const _ORIG_LOBBY_PP = window.RENDER_LOBBY_HTML;
     if (typeof _ORIG_LOBBY_PP === 'function') {
@@ -1357,7 +1691,6 @@
         };
     }
 
-    // Публичная карточка чужого профиля (по клику из Таверны/Онлайна/Ленты)
     const _ORIG_PUB_PROF_PP = window.OPEN_PUBLIC_USER_PROFILE;
     if (typeof _ORIG_PUB_PROF_PP === 'function') {
         window.OPEN_PUBLIC_USER_PROFILE = function(loginKey) {
@@ -1371,20 +1704,24 @@
 
             const hdr = cont.firstElementChild;
             if (hdr) {
-                hdr.style.background = GET_BANNER_STYLE(pp);
+                APPLY_BANNER_DECOR(hdr, pp);
                 hdr.style.padding = '14px';
                 hdr.style.borderRadius = '10px';
                 const av = hdr.querySelector('img, div[style*="border-radius:50%"]');
                 if (av) av.classList.add(GET_FRAME_CLASS(pp));
                 const infoDiv = hdr.children[1];
                 if (infoDiv) {
-                    infoDiv.insertAdjacentHTML('beforeend', `<div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:7px;">${BUILD_BADGES_ROW_HTML(pp, lvInfo)}</div>`);
+                    const favPills = BUILD_FAVS_PILLS_HTML(pp);
+                    infoDiv.insertAdjacentHTML('beforeend',
+                        `<div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:7px;">${BUILD_BADGES_ROW_HTML(pp, lvInfo)}</div>` +
+                        (favPills ? `<div style="display:flex; gap:4px; flex-wrap:wrap; margin-top:5px;">${favPills}</div>` : '') +
+                        (pp.favs?.motto ? `<div style="font-size:0.78rem; color:#ddd; font-style:italic; margin-top:4px;">«${ESC(pp.favs.motto)}»</div>` : '')
+                    );
                 }
             }
         };
     }
 
-    // Боковая карточка профиля в окне Лички пользователей
     const _ORIG_DM_RENDER_PP = window.RENDER_USER_DM_MODAL;
     if (typeof _ORIG_DM_RENDER_PP === 'function') {
         window.RENDER_USER_DM_MODAL = function() {
@@ -1397,7 +1734,7 @@
             const lvInfo = CALC_PROFILE_LEVEL(pp.xp);
             const topCard = profCol.children[1];
             if (topCard) {
-                topCard.style.background = GET_BANNER_STYLE(pp);
+                APPLY_BANNER_DECOR(topCard, pp);
                 topCard.style.padding = '12px 8px';
                 topCard.style.borderRadius = '9px';
                 const av = topCard.querySelector('img, div[style*="border-radius:50%"]');
@@ -1407,7 +1744,6 @@
         };
     }
 
-    // Хуки начисления XP за активность
     const _ORIG_HUB_CHAT_PP = window.HUB_SEND_CHAT_MSG;
     if (typeof _ORIG_HUB_CHAT_PP === 'function') {
         window.HUB_SEND_CHAT_MSG = function() {
@@ -1440,7 +1776,6 @@
         };
     }
 
-    // Хуки балансных лимитов + XP на создание героев, комнат и шаблонов
     ['PLAYER_CREATE_AND_FILL_NOW_IN_LOBBY', 'PLAYER_CREATE_MANUAL_HERO', 'PLAYER_CREATE_AUTO_HERO', 'PLAYER_CREATE_FROM_TEMPLATE', 'PLAYER_USE_SHARED_USER_TEMPLATE'].forEach(fnName => {
         const orig = window[fnName];
         if (typeof orig !== 'function') return;
@@ -1487,7 +1822,6 @@
         };
     }
 
-    // Старт синхронизации и живого таймера МСК
     SYNC_SERVER_TIME();
     SYNC_PP_CLOUD();
     if (mskCountdownTimer) clearInterval(mskCountdownTimer);
