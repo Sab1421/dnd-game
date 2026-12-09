@@ -1,0 +1,25 @@
+{
+  "name": "DnD Кампания — Таверна и Стол",
+  "short_name": "DnD Таверна",
+  "description": "Онлайн-стол для D&D кампаний, мастерская, форум и личные сообщения.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#191715",
+  "theme_color": "#191715",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='36' fill='%23191715'/%3E%3Cpolygon points='96,18 164,57 164,135 96,174 28,135 28,57' fill='%2328231d' stroke='%23d2b278' stroke-width='8'/%3E%3Ctext x='96' y='118' font-family='Georgia,serif' font-size='64' font-weight='bold' fill='%23d2b278' text-anchor='middle'%3E20%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%23191715'/%3E%3Cpolygon points='256,48 438,152 438,360 256,464 74,360 74,152' fill='%2328231d' stroke='%23d2b278' stroke-width='20'/%3E%3Ctext x='256' y='310' font-family='Georgia,serif' font-size='170' font-weight='bold' fill='%23d2b278' text-anchor='middle'%3E20%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
