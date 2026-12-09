@@ -159,7 +159,7 @@ async function SUBMIT_AUTH_FORM() {
 
     if (loginKey.length < 2) { showErr('Логин должен содержать минимум 2 символа.'); return; }
     if (pass.length < 2) { showErr('Введите пароль.'); return; }
-    if (/[.#$\\[\\]\\/\\u0000-\\u001f\\u007f]/.test(loginKey) || ['__proto__', 'constructor', 'prototype'].includes(loginKey)) {
+    if (/[.#$\[\]\/\u0000-\u001f\u007f]/.test(loginKey) || ['__proto__', 'constructor', 'prototype'].includes(loginKey)) {
         showErr('Логин содержит недопустимые символы.');
         return;
     }
