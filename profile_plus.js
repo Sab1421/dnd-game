@@ -1,11 +1,11 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 4.0: АСТРАЛЬНАЯ ГАЧА (ПРИЗЫВ ×1/×10), КЕЙСЫ ЗА ПЫЛЬ (РУЛЕТКА),
-// ПРЕМИУМ-ГРАФОН (SVG-БАННЕРЫ, ВЕНЦЫ-РАМКИ, ДИЗАЙНЕРСКИЕ ТИТУЛЫ И ЧАТ),
-// ПРОЗРАЧНАЯ ПРОКАЧКА, ВИЗИТКА И МИНИ-ТЕСТЫ D&D (profile_plus.js)
+// 🏆 ПРОФИЛЬ 5.0: 40 БАННЕРОВ, 40 РАМОК, 5 УРОВНЕЙ РЕДКОСТИ (ДО МИФИКА),
+// НАРИСОВАННЫЕ АРТЫ (.webp), ЖИВЫЕ ЧАСТИЦЫ, КОЛЛЕКЦИИ-СЕТЫ,
+// АСТРАЛЬНАЯ ГАЧА (×1/×10) И КЕЙСЫ ЗА ПЫЛЬ (profile_plus.js)
 // Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
 // Полностью обратно совместим со всеми старыми ID косметики и данными игроков
 // ================================================================
-(function INIT_PROFILE_PLUS_V4() {
+(function INIT_PROFILE_PLUS_V5() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
     const LS_SPEED_KEY = 'dnd_pp_anim_speed_v1';
@@ -19,131 +19,231 @@
     const IS_BYPASS_ADMIN = () => (typeof window.IS_ADMIN === 'function') && window.IS_ADMIN();
 
     // ================================================================
-    // 1. КАТАЛОГ ПРЕМИУМ-КОСМЕТИКИ (С ДЕТАЛЬНЫМИ SVG-АРТАМИ И ОРНАМЕНТАМИ)
+    // 1. ПЯТЬ УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ)
     // ================================================================
+    const RARITY_ORDER = { common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
     const RARITY_META = {
-        common:    { label: 'Обычная',     stars: '★★★',   color: '#b0b8c4', bg: 'rgba(148,163,184,0.14)', glow: 'rgba(148,163,184,0.4)',  beam: '#cbd5e1', dust: 20,  xpDup: 15, craftCost: 60 },
-        rare:      { label: 'Редкая',      stars: '★★★★',  color: '#38bdf8', bg: 'rgba(56,189,248,0.18)',  glow: 'rgba(56,189,248,0.6)',   beam: '#38bdf8', dust: 45,  xpDup: 25, craftCost: 140 },
-        epic:      { label: 'Эпическая',   stars: '★★★★☆', color: '#c084fc', bg: 'rgba(192,132,252,0.2)',  glow: 'rgba(192,132,252,0.75)', beam: '#c084fc', dust: 90,  xpDup: 40, craftCost: 280 },
-        legendary: { label: 'Легендарная', stars: '★★★★★', color: '#fbbf24', bg: 'rgba(245,158,11,0.24)',  glow: 'rgba(251,191,36,0.92)',  beam: '#fde047', dust: 180, xpDup: 65, craftCost: 520 }
+        common:    { label: 'Обычная',     stars: '★★',      color: '#a1a8b3', bg: 'rgba(148,163,184,0.14)', glow: 'rgba(148,163,184,0.38)', beam: '#cbd5e1', dust: 15,  xpDup: 10,  craftCost: 50 },
+        rare:      { label: 'Редкая',      stars: '★★★',     color: '#38bdf8', bg: 'rgba(56,189,248,0.16)',  glow: 'rgba(56,189,248,0.58)',  beam: '#38bdf8', dust: 35,  xpDup: 20,  craftCost: 110 },
+        epic:      { label: 'Эпическая',   stars: '★★★★',    color: '#c084fc', bg: 'rgba(192,132,252,0.19)', glow: 'rgba(192,132,252,0.72)', beam: '#c084fc', dust: 70,  xpDup: 35,  craftCost: 220 },
+        legendary: { label: 'Легендарная', stars: '★★★★★',   color: '#fbbf24', bg: 'rgba(245,158,11,0.22)',  glow: 'rgba(251,191,36,0.88)',  beam: '#fde047', dust: 160, xpDup: 60,  craftCost: 480 },
+        mythic:    { label: 'Мифическая',  stars: '✦ 6★ ✦',  color: '#ff4d8d', bg: 'rgba(244,63,94,0.25)',   glow: 'rgba(255,77,141,0.96)',  beam: '#ff3e81', dust: 320, xpDup: 110, craftCost: 900 }
     };
 
-    // SVG-оверлеи поверх баннеров (витражи, астролябии, силуэты гор, драконья филигрань, сакура, руны)
+    // ================================================================
+    // 2. ТЕМАТИЧЕСКИЕ КОЛЛЕКЦИИ-СЕТЫ (РАЗНЫЕ ХУДОЖЕСТВЕННЫЕ СТИЛИ)
+    // ================================================================
+    const COLLECTIONS = [
+        { id: 'set_dragon',       name: 'Сокровищница Дракона',  style: 'Тёмный Эпик (BG3)',       icon: '🐉', accent: '#fbbf24', rarity: 'mythic' },
+        { id: 'set_astral',       name: 'Астральная Библиотека', style: 'Сияющее Аниме (HSR)',     icon: '🌌', accent: '#818cf8', rarity: 'mythic' },
+        { id: 'set_sakura',       name: 'Лунная Сакура',         style: 'Японская акварель',       icon: '🌸', accent: '#f472b6', rarity: 'mythic' },
+        { id: 'set_neon',         name: 'Неоновый Маготех',      style: 'Киберпанк (Arcane)',      icon: '⚡', accent: '#22d3ee', rarity: 'mythic' },
+        { id: 'set_averno',       name: 'Врата Аверно',          style: 'Дарк-масло (Diablo)',     icon: '🔥', accent: '#f97316', rarity: 'mythic' },
+        { id: 'set_vampire',      name: 'Замок Кровавой Луны',   style: 'Готика (Castlevania)',    icon: '🦇', accent: '#ef4444', rarity: 'mythic' },
+        { id: 'set_celestial',    name: 'Небесное Святилище',    style: 'Высокое фэнтези',         icon: '🪽', accent: '#fef08a', rarity: 'mythic' },
+        { id: 'set_eldritch',     name: 'Разлом Древних',        style: 'Космический Лавкрафт',    icon: '🐙', accent: '#c084fc', rarity: 'mythic' },
+        { id: 'set_nouveau',      name: 'Витраж Ар-Нуво',        style: 'Стиль Альфонса Мухи',     icon: '💎', accent: '#34d399', rarity: 'mythic' },
+        { id: 'set_kitsune',      name: 'Дух Кицунэ',            style: 'Тушь и Укиё-э (Okami)',   icon: '🦊', accent: '#38bdf8', rarity: 'mythic' },
+        { id: 'set_underdark',    name: 'Грибное Подземье',      style: 'Биолюминесценция D&D',    icon: '🍄', accent: '#e879f9', rarity: 'mythic' },
+        { id: 'set_synthwave',    name: 'Синтвейв Дракон',       style: 'Ретровейв 80-х',          icon: '🌆', accent: '#f43f5e', rarity: 'mythic' },
+        { id: 'set_arcane_relics',name: 'Артефакты Судьбы',      style: 'Элитные реликвии',        icon: '⏳', accent: '#fbbf24', rarity: 'mythic' },
+        { id: 'set_gothic',       name: 'Готический Собор',      style: 'Тушь (Darkest Dungeon)',  icon: '🕯️', accent: '#a855f7', rarity: 'legendary' },
+        { id: 'set_pixel',        name: 'Пиксельный Замок',      style: '16-bit Ретро-пиксель',    icon: '👾', accent: '#60a5fa', rarity: 'legendary' },
+        { id: 'set_woodland',     name: 'Лесная Таверна',        style: 'Уютная сказка (Ghibli)',  icon: '🌿', accent: '#4ade80', rarity: 'legendary' },
+        { id: 'set_frost',        name: 'Северное Сияние',       style: 'Скандинавский концепт',   icon: '❄️', accent: '#7dd3fc', rarity: 'legendary' },
+        { id: 'set_steampunk',    name: 'Небесный Стимпанк',     style: 'Викторианская латунь',    icon: '⚙️', accent: '#f59e0b', rarity: 'legendary' },
+        { id: 'set_atlantis',     name: 'Подводная Атлантида',   style: 'Глубинное фэнтези',       icon: '🌊', accent: '#2dd4bf', rarity: 'legendary' },
+        { id: 'set_egypt',        name: 'Пески Древнего Египта', style: 'Пустынный эпос',          icon: '🏜️', accent: '#eab308', rarity: 'legendary' },
+        { id: 'set_pirate',       name: 'Корсары и Кракен',      style: 'Морские легенды',         icon: '🏴‍☠️', accent: '#38bdf8', rarity: 'legendary' },
+        { id: 'set_alchemy',      name: 'Лаборатория Алхимика',  style: 'Уютная иллюстрация',      icon: '🧪', accent: '#4ade80', rarity: 'legendary' },
+        { id: 'set_autumn',       name: 'Осенняя Сказка',        style: 'Тёплая живопись',         icon: '🍁', accent: '#fb923c', rarity: 'legendary' },
+        { id: 'set_knight',       name: 'Цитадель Рыцарей',      style: 'Суровый реализм',         icon: '⚔️', accent: '#94a3b8', rarity: 'legendary' },
+        { id: 'set_wildwest',     name: 'Магический Фронтир',    style: 'Графический роман',       icon: '🤠', accent: '#f59e0b', rarity: 'legendary' }
+    ];
+    const COLLECTION_MAP = {};
+    COLLECTIONS.forEach(c => { COLLECTION_MAP[c.id] = c; });
+
+    // ================================================================
+    // 3. РЕЗЕРВНЫЕ SVG-ОВЕРЛЕИ ДЛЯ БАЗОВЫХ (ОБЫЧНЫХ–ЭПИЧЕСКИХ) ПРЕДМЕТОВ
+    // ================================================================
     const BANNER_SVG_ARTS = {
-        bn_frost: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><defs><linearGradient id="gfr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bae6fd" stop-opacity="0.32"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0"/></linearGradient></defs><polygon points="0,160 95,55 180,160" fill="url(#gfr)"/><polygon points="120,160 245,28 360,160" fill="url(#gfr)" opacity="0.8"/><polygon points="410,160 520,38 600,160" fill="url(#gfr)"/><g stroke="#e0f2fe" stroke-opacity="0.32" stroke-width="1.4" fill="none"><path d="M510 34 L510 74 M490 54 L530 54 M496 40 L524 68 M524 40 L496 68"/><path d="M445 20 L445 42 M434 31 L456 31 M438 24 L452 38 M452 24 L438 38"/></g></svg>`,
-        bn_crimson: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><path d="M0 160 L0 110 L40 110 L40 80 L60 80 L60 110 L110 110 L125 45 L140 110 L470 110 L490 30 L515 70 L535 20 L555 85 L600 85 L600 160 Z" fill="rgba(0,0,0,0.42)"/><circle cx="515" cy="46" r="34" fill="rgba(239,68,68,0.28)" stroke="rgba(252,165,165,0.45)" stroke-width="1.5"/><path d="M0 18 H600 M0 142 H600" stroke="rgba(248,113,113,0.25)" stroke-dasharray="10 6"/></svg>`,
-        bn_velvet: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><pattern id="pv" width="44" height="44" patternUnits="userSpaceOnUse"><path d="M22 2 L42 22 L22 42 L2 22 Z" fill="none" stroke="rgba(250,204,21,0.16)" stroke-width="1"/></pattern><rect width="600" height="160" fill="url(#pv)"/><path d="M460 120 L478 46 L505 88 L525 32 L545 88 L572 46 L590 120 Z" fill="rgba(250,204,21,0.18)" stroke="rgba(253,224,71,0.45)" stroke-width="1.5"/></svg>`,
-        bn_sakura: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><circle cx="515" cy="52" r="38" fill="rgba(254,240,138,0.22)" stroke="rgba(253,164,175,0.45)" stroke-width="1.5"/><path d="M350 0 Q430 48 595 22" fill="none" stroke="rgba(90,45,65,0.75)" stroke-width="5"/><g fill="rgba(249,168,212,0.58)"><ellipse cx="420" cy="36" rx="9" ry="5" transform="rotate(-25 420 36)"/><ellipse cx="470" cy="48" rx="8" ry="4" transform="rotate(20 470 48)"/><ellipse cx="545" cy="32" rx="10" ry="5" transform="rotate(-15 545 32)"/><ellipse cx="380" cy="82" rx="7" ry="4" transform="rotate(35 380 82)"/><ellipse cx="452" cy="108" rx="6" ry="3.5" transform="rotate(-30 452 108)"/><ellipse cx="560" cy="96" rx="8" ry="4" transform="rotate(15 560 96)"/></g></svg>`,
-        bn_astral: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><g stroke="rgba(192,132,252,0.38)" fill="none"><circle cx="485" cy="80" r="62" stroke-width="1.4" stroke-dasharray="6 4"/><circle cx="485" cy="80" r="44" stroke-width="1.2"/><circle cx="485" cy="80" r="22" stroke-width="1.2" stroke="rgba(56,189,248,0.55)"/><line x1="410" y1="80" x2="560" y2="80" stroke-width="1"/><line x1="485" y1="6" x2="485" y2="154" stroke-width="1"/><polyline points="110,45 185,78 265,36 330,92 415,52" stroke="rgba(125,211,252,0.35)" stroke-width="1.2"/></g><g fill="#e0f2fe"><circle cx="110" cy="45" r="2.6"/><circle cx="185" cy="78" r="2"/><circle cx="265" cy="36" r="3"/><circle cx="330" cy="92" r="2.2"/><circle cx="485" cy="80" r="4" fill="#fde047"/></g></svg>`,
-        bn_emerald: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><g fill="none" stroke="rgba(52,211,153,0.36)" stroke-width="1.5"><path d="M440 160 V58 A55 55 0 0 1 550 58 V160"/><path d="M456 160 V64 A39 39 0 0 1 534 64 V160" stroke="rgba(250,204,21,0.35)"/><polygon points="495,46 514,76 495,106 476,76" fill="rgba(16,185,129,0.28)" stroke="#6ee7b7"/></g><path d="M0 144 H600 M0 14 H600" stroke="rgba(110,231,183,0.2)" stroke-width="1.5"/></svg>`,
-        bn_shadow: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><path d="M510 22 A46 46 0 1 0 546 112 A36 36 0 1 1 510 22 Z" fill="rgba(196,181,253,0.32)" stroke="rgba(167,139,250,0.55)" stroke-width="1.5"/><path d="M0 155 Q160 110 310 145 T600 120 L600 160 L0 160 Z" fill="rgba(15,10,28,0.65)"/><g fill="#ddd6fe" opacity="0.65"><circle cx="390" cy="34" r="2"/><circle cx="430" cy="65" r="1.5"/><circle cx="280" cy="28" r="2.2"/><circle cx="565" cy="40" r="2"/></g></svg>`,
-        bn_aurora: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><defs><linearGradient id="gau" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.38"/><stop offset="50%" stop-color="#818cf8" stop-opacity="0.42"/><stop offset="100%" stop-color="#34d399" stop-opacity="0.35"/></linearGradient></defs><path d="M0 78 Q120 12 240 62 T480 42 T600 72 L600 115 Q480 85 360 105 T120 92 T0 118 Z" fill="url(#gau)"/><polygon points="0,160 85,108 175,160 280,98 380,160 510,90 600,160" fill="rgba(6,12,18,0.55)"/></svg>`,
-        bn_dragon: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><defs><pattern id="pdr" width="36" height="24" patternUnits="userSpaceOnUse"><path d="M0 24 Q18 0 36 24" fill="none" stroke="rgba(251,191,36,0.22)" stroke-width="1.4"/></pattern></defs><rect width="600" height="160" fill="url(#pdr)"/><path d="M12 12 H588 V148 H12 Z" fill="none" stroke="rgba(251,191,36,0.45)" stroke-width="1.8"/><path d="M435 130 C465 80 455 32 518 22 C495 54 510 74 548 56 C526 92 544 114 578 134 C534 128 510 144 480 148 Z" fill="rgba(251,191,36,0.22)" stroke="#fbbf24" stroke-width="1.6"/><g fill="#fde047"><circle cx="420" cy="40" r="2.5"/><circle cx="565" cy="28" r="2"/><circle cx="370" cy="112" r="2"/></g></svg>`,
-        bn_celestial: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><g stroke="rgba(254,240,138,0.42)" fill="none"><circle cx="495" cy="80" r="32" fill="rgba(254,240,138,0.16)" stroke-width="2"/><circle cx="495" cy="80" r="56" stroke-dasharray="8 5" stroke-width="1.4"/><line x1="495" y1="4" x2="495" y2="156" stroke-width="1.5"/><line x1="415" y1="80" x2="575" y2="80" stroke-width="1.5"/><line x1="440" y1="25" x2="550" y2="135" stroke-width="1.1"/><line x1="550" y1="25" x2="440" y2="135" stroke-width="1.1"/></g><path d="M10 10 L38 10 L10 38 Z M590 10 L562 10 L590 38 Z M10 150 L38 150 L10 122 Z M590 150 L562 150 L590 122 Z" fill="rgba(254,240,138,0.38)"/></svg>`,
-        bn_abyss: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><path d="M490 0 L472 52 L505 74 L462 126 L496 160" fill="none" stroke="#f0abfc" stroke-width="3.2" style="filter:drop-shadow(0 0 10px #d946ef);"/><path d="M490 0 L472 52 L505 74 L462 126 L496 160" fill="none" stroke="#fff" stroke-width="1.2"/><circle cx="485" cy="78" r="54" fill="none" stroke="rgba(232,121,249,0.35)" stroke-width="1.8" stroke-dasharray="14 6"/><circle cx="485" cy="78" r="36" fill="none" stroke="rgba(244,63,94,0.45)" stroke-width="1.4"/></svg>`,
-        bn_averno: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><path d="M0 160 L50 96 L95 130 L165 65 L230 140 L340 80 L430 135 L520 50 L600 120 L600 160 Z" fill="rgba(0,0,0,0.52)"/><path d="M465 160 C465 88 492 26 525 26 C558 26 585 88 585 160" fill="none" stroke="#f97316" stroke-width="2.5" stroke-opacity="0.65"/><circle cx="525" cy="74" r="18" fill="rgba(251,146,60,0.45)" stroke="#fde047" stroke-width="1.5"/></svg>`,
-        bn_starlib: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><g fill="none" stroke="rgba(210,178,120,0.35)" stroke-width="1.3"><rect x="14" y="12" width="572" height="136" rx="6"/><path d="M430 148 V48 A65 65 0 0 1 560 48 V148"/><line x1="455" y1="30" x2="455" y2="148"/><line x1="535" y1="30" x2="535" y2="148"/></g><polygon points="495,38 504,64 530,72 504,80 495,106 486,80 460,72 486,64" fill="rgba(253,224,71,0.34)" stroke="#fde047" stroke-width="1.4"/></svg>`
+        bn_frost: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><defs><linearGradient id="gfr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bae6fd" stop-opacity="0.32"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0"/></linearGradient></defs><polygon points="0,160 95,55 180,160" fill="url(#gfr)"/><polygon points="120,160 245,28 360,160" fill="url(#gfr)" opacity="0.8"/><polygon points="410,160 520,38 600,160" fill="url(#gfr)"/></svg>`,
+        bn_crimson: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><path d="M0 160 L0 110 L40 110 L40 80 L60 80 L60 110 L110 110 L125 45 L140 110 L470 110 L490 30 L515 70 L535 20 L555 85 L600 85 L600 160 Z" fill="rgba(0,0,0,0.42)"/><circle cx="515" cy="46" r="34" fill="rgba(239,68,68,0.28)"/></svg>`,
+        bn_velvet: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><path d="M460 120 L478 46 L505 88 L525 32 L545 88 L572 46 L590 120 Z" fill="rgba(250,204,21,0.18)" stroke="rgba(253,224,71,0.45)" stroke-width="1.5"/></svg>`,
+        bn_sakura: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><circle cx="515" cy="52" r="38" fill="rgba(254,240,138,0.22)"/><path d="M350 0 Q430 48 595 22" fill="none" stroke="rgba(90,45,65,0.75)" stroke-width="5"/></svg>`,
+        bn_astral: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><g stroke="rgba(192,132,252,0.38)" fill="none"><circle cx="485" cy="80" r="62" stroke-width="1.4" stroke-dasharray="6 4"/><circle cx="485" cy="80" r="44" stroke-width="1.2"/><circle cx="485" cy="80" r="22" stroke="rgba(56,189,248,0.55)"/></g></svg>`,
+        bn_emerald: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><g fill="none" stroke="rgba(52,211,153,0.36)" stroke-width="1.5"><path d="M440 160 V58 A55 55 0 0 1 550 58 V160"/><polygon points="495,46 514,76 495,106 476,76" fill="rgba(16,185,129,0.28)"/></g></svg>`,
+        bn_shadow: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><path d="M510 22 A46 46 0 1 0 546 112 A36 36 0 1 1 510 22 Z" fill="rgba(196,181,253,0.32)"/></svg>`,
+        bn_aurora: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><polygon points="0,160 85,108 175,160 280,98 380,160 510,90 600,160" fill="rgba(6,12,18,0.55)"/></svg>`,
+        bn_dragon: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><path d="M12 12 H588 V148 H12 Z" fill="none" stroke="rgba(251,191,36,0.45)" stroke-width="1.8"/></svg>`,
+        bn_celestial: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><circle cx="495" cy="80" r="32" fill="rgba(254,240,138,0.16)" stroke="rgba(254,240,138,0.45)" stroke-width="2"/></svg>`,
+        bn_abyss: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><path d="M490 0 L472 52 L505 74 L462 126 L496 160" fill="none" stroke="#f0abfc" stroke-width="3"/></svg>`,
+        bn_averno: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><path d="M465 160 C465 88 492 26 525 26 C558 26 585 88 585 160" fill="none" stroke="#f97316" stroke-width="2.5"/></svg>`,
+        bn_starlib: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><polygon points="495,38 504,64 530,72 504,80 495,106 486,80 460,72 486,64" fill="rgba(253,224,71,0.34)" stroke="#fde047"/></svg>`
     };
 
-    // SVG-венцы поверх аватара для Редких / Эпических / Легендарных рамок!
     const FRAME_SVG_ORNAMENTS = {
-        fr_emerald: `<svg viewBox="0 0 100 100" class="pp-fr-svg"><circle cx="50" cy="50" r="46" fill="none" stroke="#22c55e" stroke-width="2.2" stroke-dasharray="8 4"/><g fill="#4ade80" stroke="#14532d" stroke-width="0.9"><path d="M50 2 C43 10 43 17 50 18 C57 17 57 10 50 2 Z"/><path d="M50 98 C43 90 43 83 50 82 C57 83 57 90 50 98 Z"/><path d="M2 50 C10 43 17 43 18 50 C17 57 10 57 2 50 Z"/><path d="M98 50 C90 43 83 43 82 50 C83 57 90 57 98 50 Z"/></g></svg>`,
-        fr_frost: `<svg viewBox="0 0 100 100" class="pp-fr-svg"><circle cx="50" cy="50" r="45" fill="none" stroke="#7dd3fc" stroke-width="2.2"/><g fill="#e0f2fe" stroke="#0284c7" stroke-width="1"><polygon points="50,0 55,13 50,18 45,13"/><polygon points="50,100 55,87 50,82 45,87"/><polygon points="0,50 13,45 18,50 13,55"/><polygon points="100,50 87,45 82,50 87,55"/></g></svg>`,
-        fr_ruby: `<svg viewBox="0 0 100 100" class="pp-fr-svg"><circle cx="50" cy="50" r="45" fill="none" stroke="#dc2626" stroke-width="2.8"/><circle cx="50" cy="50" r="41" fill="none" stroke="#fca5a5" stroke-width="0.9" stroke-dasharray="4 4"/><polygon points="50,1 57,10 50,19 43,10" fill="#ef4444" stroke="#fecaca" stroke-width="1.2"/><polygon points="50,99 57,90 50,81 43,90" fill="#ef4444" stroke="#fecaca" stroke-width="1.2"/></svg>`,
-        fr_goldrune: `<svg viewBox="0 0 100 100" class="pp-fr-svg pp-fr-spin"><circle cx="50" cy="50" r="46" fill="none" stroke="#facc15" stroke-width="2.4" stroke-dasharray="12 5 3 5"/><polygon points="50,2 54,10 46,10" fill="#fde047"/><polygon points="50,98 54,90 46,90" fill="#fde047"/><polygon points="2,50 10,46 10,54" fill="#fde047"/><polygon points="98,50 90,46 90,54" fill="#fde047"/></svg>`,
-        fr_void: `<svg viewBox="0 0 100 100" class="pp-fr-svg pp-fr-spin"><path d="M50 4 A46 46 0 0 1 96 50" fill="none" stroke="#c084fc" stroke-width="3.5" stroke-linecap="round"/><path d="M50 96 A46 46 0 0 1 4 50" fill="none" stroke="#7e22ce" stroke-width="3.5" stroke-linecap="round"/><circle cx="50" cy="4" r="3.5" fill="#f0abfc"/><circle cx="50" cy="96" r="3.5" fill="#f0abfc"/></svg>`,
-        fr_astral: `<svg viewBox="0 0 100 100" class="pp-fr-svg pp-fr-spin"><circle cx="50" cy="50" r="46" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="10 6"/><circle cx="50" cy="50" r="42" fill="none" stroke="#c084fc" stroke-width="1.4" stroke-dasharray="4 8"/><polygon points="50,0 53,9 62,12 53,15 50,24 47,15 38,12 47,9" fill="#fde047"/></svg>`,
-        fr_prism: `<svg viewBox="0 0 100 100" class="pp-fr-svg pp-fr-spin"><polygon points="50,2 84,16 98,50 84,84 50,98 16,84 2,50 16,16" fill="none" stroke="#f472b6" stroke-width="2.4"/><polygon points="50,7 80,20 93,50 80,80 50,93 20,80 7,50 20,20" fill="none" stroke="#38bdf8" stroke-width="1.4"/></svg>`,
-        fr_dragonfire: `<svg viewBox="0 0 100 100" class="pp-fr-svg"><circle cx="50" cy="50" r="45" fill="none" stroke="#f97316" stroke-width="3"/><path d="M10 38 C2 20 12 8 24 16 C18 24 20 32 24 38 Z" fill="#f97316" stroke="#fde047" stroke-width="1"/><path d="M90 38 C98 20 88 8 76 16 C82 24 80 32 76 38 Z" fill="#f97316" stroke="#fde047" stroke-width="1"/><polygon points="50,0 56,14 50,18 44,14" fill="#fde047" stroke="#ea580c" stroke-width="1"/></svg>`,
-        fr_archmage: `<svg viewBox="0 0 100 100" class="pp-fr-svg"><circle cx="50" cy="52" r="43" fill="none" stroke="#fde047" stroke-width="2.5"/><path d="M27 18 L34 3 L45 12 L50 0 L55 12 L66 3 L73 18 Z" fill="#facc15" stroke="#713f12" stroke-width="1.2"/><circle cx="50" cy="11" r="3" fill="#c084fc"/></svg>`,
-        fr_celestial: `<svg viewBox="0 0 100 100" class="pp-fr-svg"><circle cx="50" cy="50" r="45" fill="none" stroke="#fde047" stroke-width="2.6"/><path d="M3 50 Q12 24 26 24 Q14 40 16 50 Q14 60 26 76 Q12 76 3 50 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/><path d="M97 50 Q88 24 74 24 Q86 40 84 50 Q86 60 74 76 Q88 76 97 50 Z" fill="#fef08a" stroke="#ca8a04" stroke-width="1"/></svg>`
+        fr_emerald: `<svg viewBox="0 0 100 100" class="pp-fr-svg"><circle cx="50" cy="50" r="46" fill="none" stroke="#22c55e" stroke-width="2.2" stroke-dasharray="8 4"/></svg>`,
+        fr_frost: `<svg viewBox="0 0 100 100" class="pp-fr-svg"><circle cx="50" cy="50" r="45" fill="none" stroke="#7dd3fc" stroke-width="2.2"/><polygon points="50,0 55,14 50,18 45,14" fill="#e0f2fe"/><polygon points="50,100 55,86 50,82 45,86" fill="#e0f2fe"/></svg>`,
+        fr_ruby: `<svg viewBox="0 0 100 100" class="pp-fr-svg"><circle cx="50" cy="50" r="45" fill="none" stroke="#dc2626" stroke-width="2.8"/><polygon points="50,1 57,10 50,19 43,10" fill="#ef4444" stroke="#fecaca"/></svg>`,
+        fr_goldrune: `<svg viewBox="0 0 100 100" class="pp-fr-svg pp-fr-spin"><circle cx="50" cy="50" r="46" fill="none" stroke="#facc15" stroke-width="2.4" stroke-dasharray="12 5 3 5"/></svg>`,
+        fr_void: `<svg viewBox="0 0 100 100" class="pp-fr-svg pp-fr-spin"><path d="M50 4 A46 46 0 0 1 96 50" fill="none" stroke="#c084fc" stroke-width="3.2" stroke-linecap="round"/><path d="M50 96 A46 46 0 0 1 4 50" fill="none" stroke="#7e22ce" stroke-width="3.2" stroke-linecap="round"/></svg>`,
+        fr_astral: `<svg viewBox="0 0 100 100" class="pp-fr-svg pp-fr-spin"><circle cx="50" cy="50" r="46" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="10 6"/><polygon points="50,0 53,10 62,12 53,15 50,24 47,15 38,12 47,10" fill="#fde047"/></svg>`,
+        fr_prism: `<svg viewBox="0 0 100 100" class="pp-fr-svg pp-fr-spin"><polygon points="50,2 84,16 98,50 84,84 50,98 16,84 2,50 16,16" fill="none" stroke="#f472b6" stroke-width="2.4"/></svg>`,
+        fr_dragonfire: `<svg viewBox="0 0 100 100" class="pp-fr-svg"><circle cx="50" cy="50" r="45" fill="none" stroke="#f97316" stroke-width="3"/><polygon points="50,0 56,14 50,18 44,14" fill="#fde047"/></svg>`,
+        fr_archmage: `<svg viewBox="0 0 100 100" class="pp-fr-svg"><circle cx="50" cy="52" r="43" fill="none" stroke="#fde047" stroke-width="2.5"/><path d="M27 18 L34 3 L45 12 L50 0 L55 12 L66 3 L73 18 Z" fill="#facc15" stroke="#713f12"/></svg>`,
+        fr_celestial: `<svg viewBox="0 0 100 100" class="pp-fr-svg"><circle cx="50" cy="50" r="45" fill="none" stroke="#fde047" stroke-width="2.6"/></svg>`
     };
 
+    // ================================================================
+    // 4. ПОЛНЫЙ КАТАЛОГ КОСМЕТИКИ (40 БАННЕРОВ + 40 РАМОК + 12 ЧАТОВ + 14 ТИТУЛОВ)
+    // ================================================================
     const COSMETICS = [
-        // --- БАННЕРЫ ПРОФИЛЯ ---
-        { id: 'bn_default',   type: 'banner', rarity: 'common',    name: 'Каменный очаг',      free: true,  cls: 'pp-bn-default',   icon: '🏰' },
-        { id: 'bn_tavern',    type: 'banner', rarity: 'common',    name: 'Тёплая таверна',     unlockLv: 3, cls: 'pp-bn-tavern',    icon: '🍺' },
-        { id: 'bn_forest',    type: 'banner', rarity: 'common',    name: 'Сумеречный лес',     cls: 'pp-bn-forest',    icon: '🌲' },
-        { id: 'bn_frost',     type: 'banner', rarity: 'rare',      name: 'Ледяной пик',        cls: 'pp-bn-frost',     icon: '❄️' },
-        { id: 'bn_crimson',   type: 'banner', rarity: 'rare',      name: 'Багровая цитадель',  cls: 'pp-bn-crimson',   icon: '🩸' },
-        { id: 'bn_velvet',    type: 'banner', rarity: 'rare',      name: 'Королевский бархат', cls: 'pp-bn-velvet',    icon: '👑' },
-        { id: 'bn_sakura',    type: 'banner', rarity: 'rare',      name: 'Лунная сакура',      cls: 'pp-bn-sakura',    icon: '🌸' },
-        { id: 'bn_astral',    type: 'banner', rarity: 'epic',      name: 'Звёздный Астрал',    unlockLv: 6, cls: 'pp-bn-astral',    icon: '🌌' },
-        { id: 'bn_emerald',   type: 'banner', rarity: 'epic',      name: 'Изумрудные врата',   cls: 'pp-bn-emerald',   icon: '💎' },
-        { id: 'bn_shadow',    type: 'banner', rarity: 'epic',      name: 'Теневой орден',      cls: 'pp-bn-shadow',    icon: '🌙' },
-        { id: 'bn_aurora',    type: 'banner', rarity: 'epic',      name: 'Северное сияние',    cls: 'pp-bn-aurora',    icon: '✨' },
-        { id: 'bn_dragon',    type: 'banner', rarity: 'legendary', name: 'Драконье золото',    cls: 'pp-bn-dragon',    icon: '🐉' },
-        { id: 'bn_celestial', type: 'banner', rarity: 'legendary', name: 'Небесный престол',   cls: 'pp-bn-celestial', icon: '☀️' },
-        { id: 'bn_abyss',     type: 'banner', rarity: 'legendary', name: 'Разлом Бездны',      cls: 'pp-bn-abyss',     icon: '🔮' },
-        { id: 'bn_averno',    type: 'banner', rarity: 'legendary', name: 'Врата Аверно',       cls: 'pp-bn-averno',    icon: '🔥' },
-        { id: 'bn_starlib',   type: 'banner', rarity: 'legendary', name: 'Звёздный Архив',     cls: 'pp-bn-starlib',   icon: '📚' },
+        // --- БАННЕРЫ CSS/SVG (16 шт. — Обычная / Редкая / Эпическая) ---
+        { id: 'bn_default',   type: 'banner', rarity: 'common',    name: 'Каменный очаг',       free: true,  cls: 'pp-bn-default',   icon: '🏰' },
+        { id: 'bn_tavern',    type: 'banner', rarity: 'common',    name: 'Тёплая таверна',      unlockLv: 3, cls: 'pp-bn-tavern',    icon: '🍺' },
+        { id: 'bn_forest',    type: 'banner', rarity: 'common',    name: 'Сумеречный лес',      cls: 'pp-bn-forest',    icon: '🌲' },
+        { id: 'bn_frost',     type: 'banner', rarity: 'rare',      name: 'Ледяной склон',       cls: 'pp-bn-frost',     icon: '❄️' },
+        { id: 'bn_crimson',   type: 'banner', rarity: 'rare',      name: 'Багровая стена',      cls: 'pp-bn-crimson',   icon: '🩸' },
+        { id: 'bn_velvet',    type: 'banner', rarity: 'rare',      name: 'Королевский бархат',  cls: 'pp-bn-velvet',    icon: '👑' },
+        { id: 'bn_sakura',    type: 'banner', rarity: 'rare',      name: 'Розовый ветер',       cls: 'pp-bn-sakura',    icon: '🌸' },
+        { id: 'bn_emerald',   type: 'banner', rarity: 'rare',      name: 'Изумрудные врата',    cls: 'pp-bn-emerald',   icon: '💎' },
+        { id: 'bn_shadow',    type: 'banner', rarity: 'rare',      name: 'Теневой орден',       cls: 'pp-bn-shadow',    icon: '🌙' },
+        { id: 'bn_aurora',    type: 'banner', rarity: 'rare',      name: 'Полярный свет',       cls: 'pp-bn-aurora',    icon: '✨' },
+        { id: 'bn_astral',    type: 'banner', rarity: 'epic',      name: 'Звёздный Астрал',     unlockLv: 6, cls: 'pp-bn-astral',    icon: '🌌' },
+        { id: 'bn_dragon',    type: 'banner', rarity: 'epic',      name: 'Золото чешуи',        cls: 'pp-bn-dragon',    icon: '🐉' },
+        { id: 'bn_celestial', type: 'banner', rarity: 'epic',      name: 'Небесный луч',        cls: 'pp-bn-celestial', icon: '☀️' },
+        { id: 'bn_abyss',     type: 'banner', rarity: 'epic',      name: 'Разлом Бездны',       cls: 'pp-bn-abyss',     icon: '🔮' },
+        { id: 'bn_averno',    type: 'banner', rarity: 'epic',      name: 'Огненная арка',       cls: 'pp-bn-averno',    icon: '🔥' },
+        { id: 'bn_starlib',   type: 'banner', rarity: 'epic',      name: 'Звёздный Архив',      cls: 'pp-bn-starlib',   icon: '📚' },
 
-        // --- РАМКИ АВАТАРА ---
+        // --- НАРИСОВАННЫЕ БАННЕРЫ .WEBP (12 Легендарных + 12 Мифических = 24 арта → 40 всего) ---
+        { id: 'bn_art_tavern',         type: 'banner', rarity: 'legendary', name: 'Лесная Таверна',         img: 'assets/banners/bn_art_tavern.webp',         fx: 'fireflies', set: 'set_woodland',  icon: '🌿' },
+        { id: 'bn_art_autumn',         type: 'banner', rarity: 'legendary', name: 'Осенняя Сказка',         img: 'assets/banners/bn_art_autumn.webp',         fx: 'leaves',    set: 'set_autumn',    icon: '🍁' },
+        { id: 'bn_art_pixel',          type: 'banner', rarity: 'legendary', name: 'Пиксельный Замок',       img: 'assets/banners/bn_art_pixel.webp',          fx: 'stars',     set: 'set_pixel',     icon: '👾' },
+        { id: 'bn_art_steampunk',      type: 'banner', rarity: 'legendary', name: 'Небесный Стимпанк',      img: 'assets/banners/bn_art_steampunk.webp',      fx: 'embers',    set: 'set_steampunk', icon: '⚙️' },
+        { id: 'bn_art_alchemy',        type: 'banner', rarity: 'legendary', name: 'Лаборатория Алхимика',   img: 'assets/banners/bn_art_alchemy.webp',        fx: 'spores',    set: 'set_alchemy',   icon: '🧪' },
+        { id: 'bn_art_egypt',          type: 'banner', rarity: 'legendary', name: 'Пески Древнего Египта',  img: 'assets/banners/bn_art_egypt.webp',          fx: 'golddust',  set: 'set_egypt',     icon: '🏜️' },
+        { id: 'bn_art_pirate',         type: 'banner', rarity: 'legendary', name: 'Корсары и Кракен',       img: 'assets/banners/bn_art_pirate.webp',         fx: 'rain',      set: 'set_pirate',    icon: '🏴‍☠️' },
+        { id: 'bn_art_knight',         type: 'banner', rarity: 'legendary', name: 'Цитадель Рыцарей',       img: 'assets/banners/bn_art_knight.webp',         fx: 'embers',    set: 'set_knight',    icon: '⚔️' },
+        { id: 'bn_art_wildwest',       type: 'banner', rarity: 'legendary', name: 'Магический Фронтир',     img: 'assets/banners/bn_art_wildwest.webp',       fx: 'golddust',  set: 'set_wildwest',  icon: '🤠' },
+        { id: 'bn_art_gothic',         type: 'banner', rarity: 'legendary', name: 'Готический Собор',       img: 'assets/banners/bn_art_gothic.webp',         fx: 'void',      set: 'set_gothic',    icon: '🕯️' },
+        { id: 'bn_art_aurora',         type: 'banner', rarity: 'legendary', name: 'Северное Сияние',        img: 'assets/banners/bn_art_aurora.webp',         fx: 'snow',      set: 'set_frost',     icon: '❄️' },
+        { id: 'bn_art_atlantis',       type: 'banner', rarity: 'legendary', name: 'Подводная Атлантида',    img: 'assets/banners/bn_art_atlantis.webp',       fx: 'bubbles',   set: 'set_atlantis',  icon: '🌊' },
+
+        { id: 'bn_art_dragon_hoard',   type: 'banner', rarity: 'mythic',    name: 'Сокровищница Дракона',   img: 'assets/banners/bn_art_dragon_hoard.webp',   fx: 'embers',    set: 'set_dragon',    icon: '🐉' },
+        { id: 'bn_art_astral_library', type: 'banner', rarity: 'mythic',    name: 'Астральная Библиотека',  img: 'assets/banners/bn_art_astral_library.webp', fx: 'stars',     set: 'set_astral',    icon: '🌌' },
+        { id: 'bn_art_sakura',         type: 'banner', rarity: 'mythic',    name: 'Лунная Сакура',          img: 'assets/banners/bn_art_sakura.webp',         fx: 'petals',    set: 'set_sakura',    icon: '🌸' },
+        { id: 'bn_art_neon',           type: 'banner', rarity: 'mythic',    name: 'Неоновый Маготех',       img: 'assets/banners/bn_art_neon.webp',           fx: 'neon',      set: 'set_neon',      icon: '⚡' },
+        { id: 'bn_art_averno',         type: 'banner', rarity: 'mythic',    name: 'Врата Аверно',           img: 'assets/banners/bn_art_averno.webp',         fx: 'embers',    set: 'set_averno',    icon: '🔥' },
+        { id: 'bn_art_vampire',        type: 'banner', rarity: 'mythic',    name: 'Замок Кровавой Луны',    img: 'assets/banners/bn_art_vampire.webp',        fx: 'blood',     set: 'set_vampire',   icon: '🦇' },
+        { id: 'bn_art_celestial',      type: 'banner', rarity: 'mythic',    name: 'Небесное Святилище',     img: 'assets/banners/bn_art_celestial.webp',      fx: 'feathers',  set: 'set_celestial', icon: '🪽' },
+        { id: 'bn_art_eldritch',       type: 'banner', rarity: 'mythic',    name: 'Разлом Древних',         img: 'assets/banners/bn_art_eldritch.webp',       fx: 'void',      set: 'set_eldritch',  icon: '🐙' },
+        { id: 'bn_art_nouveau',        type: 'banner', rarity: 'mythic',    name: 'Витраж Ар-Нуво',         img: 'assets/banners/bn_art_nouveau.webp',        fx: 'golddust',  set: 'set_nouveau',   icon: '💎' },
+        { id: 'bn_art_kitsune',        type: 'banner', rarity: 'mythic',    name: 'Дух Кицунэ',             img: 'assets/banners/bn_art_kitsune.webp',        fx: 'foxfire',   set: 'set_kitsune',   icon: '🦊' },
+        { id: 'bn_art_underdark',      type: 'banner', rarity: 'mythic',    name: 'Грибное Подземье',       img: 'assets/banners/bn_art_underdark.webp',      fx: 'spores',    set: 'set_underdark', icon: '🍄' },
+        { id: 'bn_art_synthwave',      type: 'banner', rarity: 'mythic',    name: 'Синтвейв Дракон 80-х',   img: 'assets/banners/bn_art_synthwave.webp',      fx: 'neon',      set: 'set_synthwave', icon: '🌆' },
+
+        // --- РАМКИ CSS/SVG (13 шт. — Обычная / Редкая / Эпическая) ---
         { id: 'fr_default',    type: 'frame', rarity: 'common',    name: 'Базовая',            free: true,  cls: 'pp-fr-default',    icon: '⭕' },
         { id: 'fr_bronze',     type: 'frame', rarity: 'common',    name: 'Бронзовый щит',      unlockLv: 2, cls: 'pp-fr-bronze',     icon: '🛡️' },
         { id: 'fr_silver',     type: 'frame', rarity: 'common',    name: 'Серебро стража',     cls: 'pp-fr-silver',     icon: '⚔️' },
-        { id: 'fr_emerald',    type: 'frame', rarity: 'rare',      name: 'Венок друида',       cls: 'pp-fr-emerald',    icon: '🌿' },
+        { id: 'fr_emerald',    type: 'frame', rarity: 'rare',      name: 'Изумрудный обод',    cls: 'pp-fr-emerald',    icon: '🌿' },
         { id: 'fr_frost',      type: 'frame', rarity: 'rare',      name: 'Морозный кристалл',  cls: 'pp-fr-frost',      icon: '❄️' },
         { id: 'fr_ruby',       type: 'frame', rarity: 'rare',      name: 'Рубиновый жар',      cls: 'pp-fr-ruby',       icon: '♦️' },
-        { id: 'fr_goldrune',   type: 'frame', rarity: 'epic',      name: 'Золотой рунник',     unlockLv: 5, cls: 'pp-fr-goldrune',   icon: '✨' },
-        { id: 'fr_void',       type: 'frame', rarity: 'epic',      name: 'Теневой вихрь',      cls: 'pp-fr-void',       icon: '🌀' },
-        { id: 'fr_astral',     type: 'frame', rarity: 'epic',      name: 'Астральное сияние',  cls: 'pp-fr-astral',     icon: '🌌' },
-        { id: 'fr_prism',      type: 'frame', rarity: 'legendary', name: 'Радужная призма',    cls: 'pp-fr-prism',      icon: '🌈' },
-        { id: 'fr_dragonfire', type: 'frame', rarity: 'legendary', name: 'Пламя дракона',      cls: 'pp-fr-dragonfire', icon: '🔥' },
-        { id: 'fr_archmage',   type: 'frame', rarity: 'legendary', name: 'Корона Архимага',    unlockLv: 10, cls: 'pp-fr-archmage',  icon: '👑' },
-        { id: 'fr_celestial',  type: 'frame', rarity: 'legendary', name: 'Крылья Серафима',    cls: 'pp-fr-celestial',  icon: '🪽' },
+        { id: 'fr_goldrune',   type: 'frame', rarity: 'rare',      name: 'Золотой рунник',     unlockLv: 5, cls: 'pp-fr-goldrune',   icon: '✨' },
+        { id: 'fr_void',       type: 'frame', rarity: 'rare',      name: 'Теневой вихрь',      cls: 'pp-fr-void',       icon: '🌀' },
+        { id: 'fr_astral',     type: 'frame', rarity: 'epic',      name: 'Астральный круг',    cls: 'pp-fr-astral',     icon: '🌌' },
+        { id: 'fr_prism',      type: 'frame', rarity: 'epic',      name: 'Радужная призма',    cls: 'pp-fr-prism',      icon: '🌈' },
+        { id: 'fr_dragonfire', type: 'frame', rarity: 'epic',      name: 'Огненный венец',     cls: 'pp-fr-dragonfire', icon: '🔥' },
+        { id: 'fr_archmage',   type: 'frame', rarity: 'epic',      name: 'Корона Архимага',    unlockLv: 10, cls: 'pp-fr-archmage',  icon: '👑' },
+        { id: 'fr_celestial',  type: 'frame', rarity: 'epic',      name: 'Нимб Света',         cls: 'pp-fr-celestial',  icon: '☀️' },
 
-        // --- ДИЗАЙНЕРСКИЕ СТИЛИ СООБЩЕНИЙ В ЧАТЕ ---
-        { id: 'ch_default', type: 'chat', rarity: 'common',    name: 'Обычный стиль',    free: true,  cls: 'pp-ch-default', badge: '' },
-        { id: 'ch_amber',   type: 'chat', rarity: 'common',    name: 'Тёплый свиток',    unlockLv: 3, cls: 'pp-ch-amber',   badge: '🕯️' },
-        { id: 'ch_forest',  type: 'chat', rarity: 'common',    name: 'Лесной шёпот',     cls: 'pp-ch-forest',  badge: '🌿' },
-        { id: 'ch_frost',   type: 'chat', rarity: 'rare',      name: 'Морозное стекло',  cls: 'pp-ch-frost',   badge: '❄️' },
-        { id: 'ch_crimson', type: 'chat', rarity: 'rare',      name: 'Клятва паладина',  cls: 'pp-ch-crimson', badge: '⚔️' },
-        { id: 'ch_arcane',  type: 'chat', rarity: 'epic',      name: 'Эфирный манускрипт',cls: 'pp-ch-arcane', badge: '🔮' },
-        { id: 'ch_shadow',  type: 'chat', rarity: 'epic',      name: 'Чернила полуночи', cls: 'pp-ch-shadow',  badge: '🌙' },
-        { id: 'ch_dragon',  type: 'chat', rarity: 'legendary', name: 'Драконье пламя',   unlockLv: 8, cls: 'pp-ch-dragon',  badge: '🐉' },
-        { id: 'ch_royal',   type: 'chat', rarity: 'legendary', name: 'Королевский указ', cls: 'pp-ch-royal',   badge: '👑' },
-        { id: 'ch_oracle',  type: 'chat', rarity: 'legendary', name: 'Звёздный оракул',  cls: 'pp-ch-oracle',  badge: '🌠' },
+        // --- НАРИСОВАННЫЕ РАМКИ .WEBP (13 Легендарных + 14 Мифических = 27 артов → 40 всего) ---
+        { id: 'fr_art_druid',       type: 'frame', rarity: 'legendary', name: 'Лесной Друид',          img: 'assets/frames/fr_art_druid.webp',       set: 'set_woodland',      icon: '🌿' },
+        { id: 'fr_art_autumn',      type: 'frame', rarity: 'legendary', name: 'Осенний Венок',         img: 'assets/frames/fr_art_autumn.webp',      set: 'set_autumn',        icon: '🍁' },
+        { id: 'fr_art_pixel',       type: 'frame', rarity: 'legendary', name: 'Пиксельная Корона',     img: 'assets/frames/fr_art_pixel.webp',       set: 'set_pixel',         icon: '👾' },
+        { id: 'fr_art_steampunk',   type: 'frame', rarity: 'legendary', name: 'Латунный Механизм',     img: 'assets/frames/fr_art_steampunk.webp',   set: 'set_steampunk',     icon: '⚙️' },
+        { id: 'fr_art_alchemy',     type: 'frame', rarity: 'legendary', name: 'Колбы Алхимика',        img: 'assets/frames/fr_art_alchemy.webp',     set: 'set_alchemy',       icon: '🧪' },
+        { id: 'fr_art_egypt',       type: 'frame', rarity: 'legendary', name: 'Крылатый Скарабей',     img: 'assets/frames/fr_art_egypt.webp',       set: 'set_egypt',         icon: '🏜️' },
+        { id: 'fr_art_pirate',      type: 'frame', rarity: 'legendary', name: 'Штурвал Кракена',       img: 'assets/frames/fr_art_pirate.webp',      set: 'set_pirate',        icon: '🏴‍☠️' },
+        { id: 'fr_art_knight',      type: 'frame', rarity: 'legendary', name: 'Доспех Рыцаря',         img: 'assets/frames/fr_art_knight.webp',      set: 'set_knight',        icon: '⚔️' },
+        { id: 'fr_art_wildwest',    type: 'frame', rarity: 'legendary', name: 'Звезда Фронтира',       img: 'assets/frames/fr_art_wildwest.webp',    set: 'set_wildwest',      icon: '🤠' },
+        { id: 'fr_art_gothic',      type: 'frame', rarity: 'legendary', name: 'Готические Шипы',       img: 'assets/frames/fr_art_gothic.webp',      set: 'set_gothic',        icon: '🕯️' },
+        { id: 'fr_art_frost',       type: 'frame', rarity: 'legendary', name: 'Северные Руны Льда',    img: 'assets/frames/fr_art_frost.webp',       set: 'set_frost',         icon: '❄️' },
+        { id: 'fr_art_atlantis',    type: 'frame', rarity: 'legendary', name: 'Жемчуг Атлантиды',      img: 'assets/frames/fr_art_atlantis.webp',    set: 'set_atlantis',      icon: '🌊' },
+        { id: 'fr_art_tarot',       type: 'frame', rarity: 'legendary', name: 'Аркана Таро',           img: 'assets/frames/fr_art_tarot.webp',       set: 'set_arcane_relics', icon: '🃏' },
 
-        // --- ДИЗАЙНЕРСКИЕ ПЛАШКИ-ТИТУЛЫ ---
-        { id: 'tt_wanderer',    type: 'title', rarity: 'common',    name: 'Путник',                free: true,  icon: '🥾', cls: 'pp-tt-common' },
-        { id: 'tt_regular',     type: 'title', rarity: 'common',    name: 'Завсегдатай таверны',   icon: '🍺', cls: 'pp-tt-common' },
-        { id: 'tt_seeker',      type: 'title', rarity: 'common',    name: 'Искатель приключений',  unlockLv: 4, icon: '🧭', cls: 'pp-tt-common' },
-        { id: 'tt_slayer',      type: 'title', rarity: 'rare',      name: 'Охотник на чудовищ',    icon: '⚔️', cls: 'pp-tt-rare-red' },
-        { id: 'tt_loremaster',  type: 'title', rarity: 'rare',      name: 'Хранитель лора',        icon: '📜', cls: 'pp-tt-rare-blue' },
-        { id: 'tt_storyteller', type: 'title', rarity: 'rare',      name: 'Сказитель хроник',      icon: '🪕', cls: 'pp-tt-rare-teal' },
-        { id: 'tt_dicemaster',  type: 'title', rarity: 'epic',      name: 'Повелитель кубиков',    icon: '🎲', cls: 'pp-tt-epic-gold' },
-        { id: 'tt_archmage',    type: 'title', rarity: 'epic',      name: 'Верховный чародей',     icon: '🔮', cls: 'pp-tt-epic-arcane' },
-        { id: 'tt_dragonborn',  type: 'title', rarity: 'legendary', name: 'Драконоборец',          icon: '🐉', cls: 'pp-tt-leg-fire' },
-        { id: 'tt_architect',   type: 'title', rarity: 'legendary', name: 'Архитектор Миров',      icon: '🌌', cls: 'pp-tt-leg-astral' },
-        { id: 'tt_legend',      type: 'title', rarity: 'legendary', name: 'Легенда Притишья',      unlockLv: 10, icon: '👑', cls: 'pp-tt-leg-royal' },
-        { id: 'tt_starlord',    type: 'title', rarity: 'legendary', name: 'Владыка Созвездий',     icon: '🌠', cls: 'pp-tt-leg-astral' }
+        { id: 'fr_art_dragon_ruby', type: 'frame', rarity: 'mythic',    name: 'Драконье Золото',       img: 'assets/frames/fr_art_dragon_ruby.webp', set: 'set_dragon',        icon: '🐉' },
+        { id: 'fr_art_astral',      type: 'frame', rarity: 'mythic',    name: 'Астральная Астролябия', img: 'assets/frames/fr_art_astral.webp',      set: 'set_astral',        icon: '🌌' },
+        { id: 'fr_art_sakura',      type: 'frame', rarity: 'mythic',    name: 'Сакура Кинцуги',        img: 'assets/frames/fr_art_sakura.webp',      set: 'set_sakura',        icon: '🌸' },
+        { id: 'fr_art_neon',        type: 'frame', rarity: 'mythic',    name: 'Голограмма Неона',      img: 'assets/frames/fr_art_neon.webp',        set: 'set_neon',          icon: '⚡' },
+        { id: 'fr_art_averno',      type: 'frame', rarity: 'mythic',    name: 'Обсидиан Аверно',       img: 'assets/frames/fr_art_averno.webp',      set: 'set_averno',        icon: '🔥' },
+        { id: 'fr_art_vampire',     type: 'frame', rarity: 'mythic',    name: 'Крылья Вампира',        img: 'assets/frames/fr_art_vampire.webp',     set: 'set_vampire',       icon: '🦇' },
+        { id: 'fr_art_celestial',   type: 'frame', rarity: 'mythic',    name: 'Крылья Серафима',       img: 'assets/frames/fr_art_celestial.webp',   set: 'set_celestial',     icon: '🪽' },
+        { id: 'fr_art_eldritch',    type: 'frame', rarity: 'mythic',    name: 'Око Бездны',            img: 'assets/frames/fr_art_eldritch.webp',    set: 'set_eldritch',      icon: '🐙' },
+        { id: 'fr_art_nouveau',     type: 'frame', rarity: 'mythic',    name: 'Витражные Опалы',       img: 'assets/frames/fr_art_nouveau.webp',     set: 'set_nouveau',       icon: '💎' },
+        { id: 'fr_art_kitsune',     type: 'frame', rarity: 'mythic',    name: 'Маска Кицунэ',          img: 'assets/frames/fr_art_kitsune.webp',     set: 'set_kitsune',       icon: '🦊' },
+        { id: 'fr_art_underdark',   type: 'frame', rarity: 'mythic',    name: 'Споры Подземья',        img: 'assets/frames/fr_art_underdark.webp',   set: 'set_underdark',     icon: '🍄' },
+        { id: 'fr_art_synthwave',   type: 'frame', rarity: 'mythic',    name: 'Хромированный Синтвейв',img: 'assets/frames/fr_art_synthwave.webp',   set: 'set_synthwave',     icon: '🌆' },
+        { id: 'fr_art_chrono',      type: 'frame', rarity: 'mythic',    name: 'Пески Времени',         img: 'assets/frames/fr_art_chrono.webp',      set: 'set_arcane_relics', icon: '⏳' },
+        { id: 'fr_art_phoenix',     type: 'frame', rarity: 'mythic',    name: 'Крылья Феникса',        img: 'assets/frames/fr_art_phoenix.webp',     set: 'set_arcane_relics', icon: '🔥' },
+
+        // --- ДИЗАЙНЕРСКИЕ СТИЛИ ЧАТА (12 шт., включая Легендарные и Мифические) ---
+        { id: 'ch_default',        type: 'chat', rarity: 'common',    name: 'Обычный стиль',      free: true,  cls: 'pp-ch-default', badge: '' },
+        { id: 'ch_amber',          type: 'chat', rarity: 'common',    name: 'Тёплый свиток',      unlockLv: 3, cls: 'pp-ch-amber',   badge: '🕯️' },
+        { id: 'ch_forest',         type: 'chat', rarity: 'common',    name: 'Лесной шёпот',       cls: 'pp-ch-forest',  badge: '🌿' },
+        { id: 'ch_frost',          type: 'chat', rarity: 'rare',      name: 'Морозное стекло',    cls: 'pp-ch-frost',   badge: '❄️' },
+        { id: 'ch_crimson',        type: 'chat', rarity: 'rare',      name: 'Клятва паладина',    cls: 'pp-ch-crimson', badge: '⚔️' },
+        { id: 'ch_arcane',         type: 'chat', rarity: 'epic',      name: 'Эфирный манускрипт', cls: 'pp-ch-arcane',  badge: '🔮' },
+        { id: 'ch_shadow',         type: 'chat', rarity: 'epic',      name: 'Чернила полуночи',   cls: 'pp-ch-shadow',  badge: '🌙' },
+        { id: 'ch_dragon',         type: 'chat', rarity: 'legendary', name: 'Драконье пламя',     unlockLv: 8, cls: 'pp-ch-dragon',  badge: '🐉' },
+        { id: 'ch_royal',          type: 'chat', rarity: 'legendary', name: 'Королевский указ',   cls: 'pp-ch-royal',   badge: '👑' },
+        { id: 'ch_oracle',         type: 'chat', rarity: 'legendary', name: 'Звёздный оракул',    cls: 'pp-ch-oracle',  badge: '🌠' },
+        { id: 'ch_mythic_astral',  type: 'chat', rarity: 'mythic',    name: 'Астральный Призма',  cls: 'pp-ch-mythic-astral',  badge: '✦' },
+        { id: 'ch_mythic_inferno', type: 'chat', rarity: 'mythic',    name: 'Печать Аверно',      cls: 'pp-ch-mythic-inferno', badge: '🔥' },
+
+        // --- ДИЗАЙНЕРСКИЕ ПЛАШКИ-ТИТУЛЫ (14 шт., включая Мифические) ---
+        { id: 'tt_wanderer',      type: 'title', rarity: 'common',    name: 'Путник',                free: true,  icon: '🥾', cls: 'pp-tt-common' },
+        { id: 'tt_regular',       type: 'title', rarity: 'common',    name: 'Завсегдатай таверны',   icon: '🍺', cls: 'pp-tt-common' },
+        { id: 'tt_seeker',        type: 'title', rarity: 'common',    name: 'Искатель приключений',  unlockLv: 4, icon: '🧭', cls: 'pp-tt-common' },
+        { id: 'tt_slayer',        type: 'title', rarity: 'rare',      name: 'Охотник на чудовищ',    icon: '⚔️', cls: 'pp-tt-rare-red' },
+        { id: 'tt_loremaster',    type: 'title', rarity: 'rare',      name: 'Хранитель лора',        icon: '📜', cls: 'pp-tt-rare-blue' },
+        { id: 'tt_storyteller',   type: 'title', rarity: 'rare',      name: 'Сказитель хроник',      icon: '🪕', cls: 'pp-tt-rare-teal' },
+        { id: 'tt_dicemaster',    type: 'title', rarity: 'epic',      name: 'Повелитель кубиков',    icon: '🎲', cls: 'pp-tt-epic-gold' },
+        { id: 'tt_archmage',      type: 'title', rarity: 'epic',      name: 'Верховный чародей',     icon: '🔮', cls: 'pp-tt-epic-arcane' },
+        { id: 'tt_dragonborn',    type: 'title', rarity: 'legendary', name: 'Драконоборец',          icon: '🐉', cls: 'pp-tt-leg-fire' },
+        { id: 'tt_architect',     type: 'title', rarity: 'legendary', name: 'Архитектор Миров',      icon: '🌌', cls: 'pp-tt-leg-astral' },
+        { id: 'tt_legend',        type: 'title', rarity: 'legendary', name: 'Легенда Притишья',      unlockLv: 10, icon: '👑', cls: 'pp-tt-leg-royal' },
+        { id: 'tt_starlord',      type: 'title', rarity: 'legendary', name: 'Владыка Созвездий',     icon: '🌠', cls: 'pp-tt-leg-astral' },
+        { id: 'tt_mythic_prism',  type: 'title', rarity: 'mythic',    name: 'Хранитель Миров',       icon: '✦',  cls: 'pp-tt-mythic-prism' },
+        { id: 'tt_mythic_eternal',type: 'title', rarity: 'mythic',    name: 'Вечное Пламя',          icon: '🔥', cls: 'pp-tt-mythic-flame' }
     ];
 
     const COSMETIC_MAP = {};
     COSMETICS.forEach(c => { COSMETIC_MAP[c.id] = c; });
 
-    // 4 отдельных тематических Кейса за Эфирную пыль (рулетка CS-стиля)
+    // 4 Кейса за Эфирную пыль с реальными нарисованными сундуками .webp
     const DUST_CASES = [
         {
-            id: 'case_wanderer', icon: '📦', name: 'Кейс Странника', cost: 50, accent: '#94a3b8',
-            desc: 'Бюджетный кейс с шансом поймать редкую или эпическую косметику.',
-            weights: { common: 52, rare: 34, epic: 11, legendary: 3 }, filterType: null
+            id: 'case_wanderer', img: 'assets/gacha/chest_wanderer.webp', icon: '📦', name: 'Кейс Странника', cost: 55, accent: '#94a3b8',
+            desc: 'Стартовый деревянный сундук — шанс выбить редкую, эпическую или легендарную косметику.',
+            weights: { common: 46, rare: 32, epic: 15, legendary: 6, mythic: 1 }, filterType: null
         },
         {
-            id: 'case_visual', icon: '🖼️', name: 'Кейс Облика (Баннеры и Рамки)', cost: 110, accent: '#38bdf8',
-            desc: 'Выпадают только баннеры профиля и венцы-рамки для аватара (Редкая+ в 68%).',
-            weights: { common: 32, rare: 42, epic: 20, legendary: 6 }, filterType: ['banner', 'frame']
+            id: 'case_visual', img: 'assets/gacha/chest_visual.webp', icon: '🖼️', name: 'Кейс Облика (Баннеры и Рамки)', cost: 130, accent: '#38bdf8',
+            desc: 'Только баннеры профиля и рамки аватаров! Повышенный шанс нарисованных Легендарок и Мификов.',
+            weights: { common: 18, rare: 34, epic: 26, legendary: 17, mythic: 5 }, filterType: ['banner', 'frame']
         },
         {
-            id: 'case_archmage', icon: '💎', name: 'Ларец Архимага', cost: 160, accent: '#c084fc',
-            desc: 'Гарантированно Редкая косметика и выше! Высокий шанс Эпика и Легендарки.',
-            weights: { common: 0, rare: 50, epic: 36, legendary: 14 }, filterType: null
+            id: 'case_archmage', img: 'assets/gacha/chest_archmage.webp', icon: '💎', name: 'Ларец Архимага', cost: 220, accent: '#c084fc',
+            desc: 'Гарант Редкая+! Высокий шанс Эпической, Легендарной и Мифической косметики.',
+            weights: { common: 0, rare: 34, epic: 34, legendary: 23, mythic: 9 }, filterType: null
         },
         {
-            id: 'case_dragon', icon: '🐉', name: 'Сокровищница Дракона', cost: 340, accent: '#fbbf24',
-            desc: 'Элитный сундук: только Эпическая и Легендарная косметика (45% Легендарка!).',
-            weights: { common: 0, rare: 0, epic: 55, legendary: 45 }, filterType: null
+            id: 'case_dragon', img: 'assets/gacha/chest_dragon.webp', icon: '🐉', name: 'Сокровищница Дракона', cost: 480, accent: '#ff4d8d',
+            desc: 'Элитный сундук: только Эпик, Легендарные арты (52%) и Мифические шедевры (28%)!',
+            weights: { common: 0, rare: 0, epic: 20, legendary: 52, mythic: 28 }, filterType: null
         }
     ];
 
@@ -158,7 +258,7 @@
     const EXP_LEVELS = ['🌱 Новичок', '🥾 Играл пару раз', '⚔️ Опытный игрок', '👑 Ветеран / Мастер'];
 
     // ================================================================
-    // 2. УРОВНИ, ПРОЗРАЧНЫЕ ИСТОЧНИКИ XP И БАЛАНСНЫЕ ЛИМИТЫ
+    // 5. УРОВНИ, XP, МСК-ВРЕМЯ И ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ
     // ================================================================
     function XP_FOR_LEVEL(lv) {
         if (lv <= 1) return 0;
@@ -212,9 +312,6 @@
         { icon: '💬', label: 'Общение в Таверне, ответы на форуме, лайки', xp: '+5–8 XP', cap: 'до 5 раз/день' }
     ];
 
-    // ================================================================
-    // 3. МОСКОВСКОЕ ВРЕМЯ (МСК, UTC+3) ПО СЕРВЕРУ FIREBASE
-    // ================================================================
     window._ppServerOffsetMs = 0;
     window._ppServerTimeSynced = false;
     let mskCountdownTimer = null;
@@ -243,10 +340,7 @@
                 const dateHdr = r.headers && r.headers.get('Date');
                 if (dateHdr && !window._ppServerTimeSynced) {
                     const srv = Date.parse(dateHdr);
-                    if (!isNaN(srv)) {
-                        window._ppServerOffsetMs = srv - Date.now();
-                        window._ppServerTimeSynced = true;
-                    }
+                    if (!isNaN(srv)) { window._ppServerOffsetMs = srv - Date.now(); window._ppServerTimeSynced = true; }
                 }
             }).catch(() => {});
     }
@@ -259,7 +353,6 @@
         const Y = d.getUTCFullYear(), M = d.getUTCMonth() + 1, D = d.getUTCDate();
         const H = d.getUTCHours(), Min = d.getUTCMinutes(), Sec = d.getUTCSeconds();
         const pad = n => String(n).padStart(2, '0');
-
         const dayKey = `${Y}-${pad(M)}-${pad(D)}`;
         const monthKey = `${Y}-${pad(M)}`;
         const dow = d.getUTCDay();
@@ -267,18 +360,13 @@
         const monStartMs = Date.UTC(Y, M - 1, D - daysSinceMon, 0, 0, 0);
         const monD = new Date(monStartMs);
         const weekKey = `W_${monD.getUTCFullYear()}-${pad(monD.getUTCMonth() + 1)}-${pad(monD.getUTCDate())}`;
-
-        const nextDayMs = Date.UTC(Y, M - 1, D + 1, 0, 0, 0);
-        const nextWeekMs = monStartMs + 7 * 86400 * 1000;
-        const nextMonthMs = Date.UTC(Y, M, 1, 0, 0, 0);
-
         return {
             ms, dayKey, weekKey, monthKey,
             clockStr: `${pad(H)}:${pad(Min)}:${pad(Sec)} МСК`,
             dateStr: `${pad(D)}.${pad(M)}.${Y}`,
-            remDay: Math.max(0, nextDayMs - ms),
-            remWeek: Math.max(0, nextWeekMs - ms),
-            remMonth: Math.max(0, nextMonthMs - ms)
+            remDay: Math.max(0, Date.UTC(Y, M - 1, D + 1, 0, 0, 0) - ms),
+            remWeek: Math.max(0, monStartMs + 7 * 86400 * 1000 - ms),
+            remMonth: Math.max(0, Date.UTC(Y, M, 1, 0, 0, 0) - ms)
         };
     }
 
@@ -289,29 +377,23 @@
         const mins = Math.floor((totSec % 3600) / 60);
         const secs = totSec % 60;
         const pad = n => String(n).padStart(2, '0');
-        if (days > 0) return `${days}д ${pad(hrs)}ч ${pad(mins)}м`;
-        return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+        return days > 0 ? `${days}д ${pad(hrs)}ч ${pad(mins)}м` : `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
     }
 
-    // ================================================================
-    // 4. КЭШ И СОСТОЯНИЕ UI (С СОХРАНЕНИЕМ СКОРОСТИ: ОБЫЧНОЕ / БЫСТРОЕ)
-    // ================================================================
     let savedSpeed = 'normal';
-    try {
-        const sp = localStorage.getItem(LS_SPEED_KEY);
-        if (sp === 'fast' || sp === 'normal') savedSpeed = sp;
-    } catch (e) {}
+    try { const sp = localStorage.getItem(LS_SPEED_KEY); if (sp === 'fast' || sp === 'normal') savedSpeed = sp; } catch (e) {}
 
     window._ppCache = {};
     window._ppUi = {
         subTab: 'overview',      // 'overview' | 'customize' | 'gacha' | 'cases' | 'tests' | 'progress'
-        custCat: 'banner',       // 'banner' | 'frame' | 'chat' | 'title'
-        animSpeed: savedSpeed,   // 'normal' | 'fast'
+        custCat: 'banner',       // 'banner' | 'frame' | 'chat' | 'title' | 'sets'
+        rarityFilter: 'all',     // 'all' | 'common' | 'rare' | 'epic' | 'legendary' | 'mythic'
+        animSpeed: savedSpeed,
         editingFavs: false,
         caseSpinning: false,
         caseLastDrop: null,
         inspectCaseId: null,
-        gachaLastDrops: null,    // [{ item, isDup, dustGain, xpGain }]
+        gachaLastDrops: null,
         activeTest: null,
         testStep: 0,
         testScores: null
@@ -331,7 +413,7 @@
             dust: 0,
             unlocked: ['bn_default', 'fr_default', 'ch_default', 'tt_wanderer'],
             equipped: { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', title: 'tt_wanderer', customBannerImg: '' },
-            gacha: { lastDaily: '', lastWeekly: '', lastMonthly: '', totalRolls: 0, pityEpic: 0, pityLeg: 0 },
+            gacha: { lastDaily: '', lastWeekly: '', lastMonthly: '', totalRolls: 0, pityEpic: 0, pityLeg: 0, pityMythic: 0 },
             dailyCaps: { day: '', chatCnt: 0, postCnt: 0, reactCnt: 0, visitDone: false },
             tests: { dndClass: null, alignment: null, dndRace: null, showBadges: true },
             favs: { classes: [], role: '', style: '', exp: '', motto: '' }
@@ -365,7 +447,6 @@
             favs: Object.assign({}, def.favs, raw.favs || {})
         };
         if (!Array.isArray(res.favs.classes)) res.favs.classes = [];
-
         const lv = CALC_PROFILE_LEVEL(res.xp).level;
         COSMETICS.forEach(c => {
             if ((isAdmOwner || c.free || (c.unlockLv && lv >= c.unlockLv)) && !res.unlocked.includes(c.id)) {
@@ -427,7 +508,6 @@
         const oldLv = CALC_PROFILE_LEVEL(data.xp).level;
         data.xp += Math.round(amount);
         const newLv = CALC_PROFILE_LEVEL(data.xp).level;
-
         const newlyUnlocked = [];
         if (newLv > oldLv) {
             COSMETICS.forEach(c => {
@@ -510,7 +590,7 @@
     }
 
     // ================================================================
-    // 5. CSS: ПРЕМИУМ-ГРАФОН (SVG-БАННЕРЫ, ВЕНЦЫ, ТИТУЛЫ, ЧАТ, ГАЧА, КЕЙСЫ)
+    // 6. CSS: АРТЫ (.WEBP), ЖИВЫЕ ЧАСТИЦЫ, МИФИЧЕСКИЕ АУРЫ, ГАЧА И КЕЙСЫ
     // ================================================================
     function ENSURE_PP_CSS() {
         if (document.getElementById('profile-plus-css')) return;
@@ -532,17 +612,22 @@
             }
             @keyframes ppGlowPulse {
                 0%, 100% { filter: drop-shadow(0 0 5px rgba(245,158,11,0.65)); }
-                50%      { filter: drop-shadow(0 0 15px rgba(251,191,36,1)); }
+                50%      { filter: drop-shadow(0 0 14px rgba(251,191,36,0.98)); }
+            }
+            @keyframes ppMythicAura {
+                0%   { filter: drop-shadow(0 0 6px rgba(255,77,141,0.85)) drop-shadow(0 0 12px rgba(253,224,71,0.55)); }
+                50%  { filter: drop-shadow(0 0 12px rgba(192,132,252,0.95)) drop-shadow(0 0 18px rgba(255,77,141,0.85)); }
+                100% { filter: drop-shadow(0 0 6px rgba(255,77,141,0.85)) drop-shadow(0 0 12px rgba(253,224,71,0.55)); }
             }
             @keyframes ppVoidPulse {
                 0%, 100% { box-shadow: 0 0 0 2px #9333ea, 0 0 12px rgba(147,51,234,0.65); }
                 50%      { box-shadow: 0 0 0 3px #d8b4fe, 0 0 22px rgba(192,132,252,0.95); }
             }
             @keyframes ppPrismHue {
-                0%   { border-color: #f43f5e; box-shadow: 0 0 18px rgba(244,63,94,0.85); }
-                33%  { border-color: #38bdf8; box-shadow: 0 0 18px rgba(56,189,248,0.85); }
-                66%  { border-color: #c084fc; box-shadow: 0 0 18px rgba(192,132,252,0.85); }
-                100% { border-color: #f43f5e; box-shadow: 0 0 18px rgba(244,63,94,0.85); }
+                0%   { border-color: #f43f5e; box-shadow: 0 0 16px rgba(244,63,94,0.85); }
+                33%  { border-color: #38bdf8; box-shadow: 0 0 16px rgba(56,189,248,0.85); }
+                66%  { border-color: #c084fc; box-shadow: 0 0 16px rgba(192,132,252,0.85); }
+                100% { border-color: #f43f5e; box-shadow: 0 0 16px rgba(244,63,94,0.85); }
             }
             @keyframes ppRevealPop {
                 0%   { opacity: 0; transform: scale(0.82) translateY(14px); }
@@ -556,26 +641,50 @@
             @keyframes ppMeteorFall {
                 0%   { transform: translate(-48vw, -46vh) scale(0.45); opacity: 0; }
                 15%  { opacity: 1; }
-                88%  { transform: translate(0, 0) scale(1.15); opacity: 1; }
-                100% { transform: translate(2vw, 2vh) scale(2.4); opacity: 0; }
+                88%  { transform: translate(0, 0) scale(1.18); opacity: 1; }
+                100% { transform: translate(2vw, 2vh) scale(2.5); opacity: 0; }
             }
             @keyframes ppFlashBurst {
                 0%   { opacity: 0; transform: scale(0.2); }
-                35%  { opacity: 0.95; transform: scale(1.5); }
-                100% { opacity: 0; transform: scale(3.2); }
+                35%  { opacity: 0.95; transform: scale(1.6); }
+                100% { opacity: 0; transform: scale(3.4); }
+            }
+            @keyframes ppFloatUp {
+                0%   { transform: translate(0, 12px) scale(0.7); opacity: 0; }
+                20%  { opacity: 0.95; }
+                80%  { opacity: 0.85; }
+                100% { transform: translate(var(--dx, 14px), -95px) scale(0.35); opacity: 0; }
+            }
+            @keyframes ppFallDown {
+                0%   { transform: translate(0, -14px) rotate(0deg); opacity: 0; }
+                15%  { opacity: 0.92; }
+                85%  { opacity: 0.8; }
+                100% { transform: translate(var(--dx, -22px), 120px) rotate(240deg); opacity: 0; }
+            }
+            @keyframes ppTwinkle {
+                0%, 100% { transform: scale(0.5); opacity: 0.2; }
+                50%      { transform: scale(1.35); opacity: 1; }
+            }
+            @keyframes ppScanline {
+                0%   { transform: translateY(-100%); }
+                100% { transform: translateY(400%); }
             }
 
-            /* === ПРЕМИУМ-БАННЕРЫ С SVG-АРТАМИ === */
+            /* === БАННЕРЫ ПРОФИЛЯ (CSS + НАРИСОВАННЫЕ .WEBP + ЖИВЫЕ ЧАСТИЦЫ) === */
             .pp-bn-base { position: relative; overflow: hidden; }
-            .pp-bn-base > *:not(.pp-bn-svg) { position: relative; z-index: 2; }
-            .pp-bn-svg {
-                position: absolute; inset: 0; width: 100%; height: 100%;
-                pointer-events: none; z-index: 1;
+            .pp-bn-base > *:not(.pp-bn-svg):not(.pp-fx-layer) { position: relative; z-index: 3; }
+            .pp-bn-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+            .pp-fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+            .pp-fx-p { position: absolute; pointer-events: none; will-change: transform, opacity; }
+            .pp-bn-art {
+                background-size: cover !important;
+                background-position: center right !important;
+                background-repeat: no-repeat !important;
             }
             .pp-bn-base::after {
                 content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
-                background: linear-gradient(120deg, transparent 36%, rgba(255,255,255,0.07) 50%, transparent 64%);
-                animation: ppShimmerSweep 8s ease-in-out infinite;
+                background: linear-gradient(120deg, transparent 36%, rgba(255,255,255,0.06) 50%, transparent 64%);
+                animation: ppShimmerSweep 9s ease-in-out infinite;
             }
             .pp-bn-default   { background: linear-gradient(135deg, #27221c 0%, #151311 100%) !important; }
             .pp-bn-tavern    { background: radial-gradient(circle at 82% 22%, rgba(245,158,11,0.42), transparent 52%), linear-gradient(135deg, #3c2210 0%, #17100b 100%) !important; }
@@ -584,27 +693,36 @@
             .pp-bn-crimson   { background: radial-gradient(circle at 85% 24%, rgba(239,68,68,0.48), transparent 52%), linear-gradient(135deg, #421118 0%, #140a0c 100%) !important; }
             .pp-bn-velvet    { background: radial-gradient(circle at 20% 18%, rgba(250,204,21,0.28), transparent 50%), linear-gradient(135deg, #36174d 0%, #130b1c 100%) !important; }
             .pp-bn-sakura    { background: radial-gradient(circle at 82% 22%, rgba(244,114,182,0.45), transparent 52%), linear-gradient(135deg, #3c1833 0%, #150e1c 100%) !important; }
-            .pp-bn-astral    { background: radial-gradient(circle at 20% 22%, rgba(168,85,247,0.48), transparent 45%), radial-gradient(circle at 82% 72%, rgba(56,189,248,0.42), transparent 48%), linear-gradient(120deg, #141030, #1f1342, #0b182c) !important; background-size: 160% 160% !important; animation: ppBgFlow 12s ease infinite; }
+            .pp-bn-astral    { background: radial-gradient(circle at 20% 22%, rgba(168,85,247,0.48), transparent 45%), linear-gradient(120deg, #141030, #1f1342, #0b182c) !important; background-size: 160% 160% !important; animation: ppBgFlow 12s ease infinite; }
             .pp-bn-emerald   { background: radial-gradient(circle at 82% 25%, rgba(16,185,129,0.52), transparent 50%), linear-gradient(135deg, #0a362a 0%, #081713 100%) !important; }
             .pp-bn-shadow    { background: radial-gradient(circle at 80% 25%, rgba(139,92,246,0.45), transparent 48%), linear-gradient(135deg, #1d1230 0%, #08070e 100%) !important; }
             .pp-bn-aurora    { background: linear-gradient(125deg, #0d2b36, #144d40, #282458, #0f2332) !important; background-size: 240% 240% !important; animation: ppBgFlow 9s ease infinite; }
-            .pp-bn-dragon    { background: radial-gradient(circle at 82% 20%, rgba(251,191,36,0.55), transparent 48%), radial-gradient(circle at 18% 82%, rgba(220,38,38,0.48), transparent 52%), linear-gradient(125deg, #4b2009, #2f1008, #190a06) !important; background-size: 170% 170% !important; animation: ppBgFlow 10s ease infinite; }
-            .pp-bn-celestial { background: radial-gradient(circle at 50% 0%, rgba(254,240,138,0.52), transparent 56%), radial-gradient(circle at 85% 85%, rgba(56,189,248,0.45), transparent 50%), linear-gradient(130deg, #2d2448, #1b243c, #111220) !important; background-size: 180% 180% !important; animation: ppBgFlow 11s ease infinite; }
-            .pp-bn-abyss     { background: radial-gradient(circle at 75% 30%, rgba(217,70,239,0.52), transparent 46%), radial-gradient(circle at 25% 70%, rgba(225,29,72,0.45), transparent 48%), linear-gradient(125deg, #2b0c34, #12081e, #2d0b1d) !important; background-size: 200% 200% !important; animation: ppBgFlow 8s ease infinite; }
-            .pp-bn-averno    { background: radial-gradient(circle at 85% 30%, rgba(249,115,22,0.58), transparent 48%), radial-gradient(circle at 20% 80%, rgba(185,28,28,0.52), transparent 52%), linear-gradient(130deg, #3c1008, #1e0907, #441608) !important; background-size: 180% 180% !important; animation: ppBgFlow 9s ease infinite; }
-            .pp-bn-starlib   { background: radial-gradient(circle at 82% 38%, rgba(250,204,21,0.4), transparent 45%), radial-gradient(circle at 20% 20%, rgba(99,102,241,0.42), transparent 52%), linear-gradient(135deg, #1b1736 0%, #241914 55%, #120f1e 100%) !important; }
+            .pp-bn-dragon    { background: radial-gradient(circle at 82% 20%, rgba(251,191,36,0.55), transparent 48%), linear-gradient(125deg, #4b2009, #2f1008, #190a06) !important; background-size: 170% 170% !important; animation: ppBgFlow 10s ease infinite; }
+            .pp-bn-celestial { background: radial-gradient(circle at 50% 0%, rgba(254,240,138,0.52), transparent 56%), linear-gradient(130deg, #2d2448, #1b243c, #111220) !important; }
+            .pp-bn-abyss     { background: radial-gradient(circle at 75% 30%, rgba(217,70,239,0.52), transparent 46%), linear-gradient(125deg, #2b0c34, #12081e, #2d0b1d) !important; }
+            .pp-bn-averno    { background: radial-gradient(circle at 85% 30%, rgba(249,115,22,0.58), transparent 48%), linear-gradient(130deg, #3c1008, #1e0907, #441608) !important; }
+            .pp-bn-starlib   { background: radial-gradient(circle at 82% 38%, rgba(250,204,21,0.4), transparent 45%), linear-gradient(135deg, #1b1736 0%, #241914 55%, #120f1e 100%) !important; }
 
-            /* === РАМКИ + SVG-ВЕНЦЫ АВАТАРА === */
+            /* === РАМКИ АВАТАРА (CSS + SVG + НАРИСОВАННЫЕ .WEBP) === */
             .pp-av-stage {
                 position: relative; display: inline-flex; align-items: center; justify-content: center;
-                flex-shrink: 0; vertical-align: middle;
+                flex-shrink: 0; vertical-align: middle; overflow: visible !important;
             }
             .pp-fr-svg {
                 position: absolute; inset: -16%; width: 132%; height: 132%;
                 pointer-events: none; z-index: 4;
             }
+            .pp-fr-img {
+                position: absolute; inset: -22%; width: 144%; height: 144%;
+                object-fit: contain; pointer-events: none; z-index: 5;
+                user-select: none; -webkit-user-drag: none;
+            }
+            .pp-fr-img.is-legendary { filter: drop-shadow(0 0 6px rgba(251,191,36,0.58)); }
+            .pp-fr-img.is-mythic    { animation: ppMythicAura 3.4s ease-in-out infinite; }
             .pp-fr-spin { animation: ppSpinSlow 14s linear infinite; }
+
             .pp-fr-default    { border: 2px solid var(--ui-accent, #d2b278) !important; }
+            .pp-fr-art-host   { border: 1.5px solid rgba(255,255,255,0.16) !important; box-shadow: 0 0 10px rgba(0,0,0,0.55) !important; }
             .pp-fr-bronze     { border: 3px solid #cd7f32 !important; box-shadow: 0 0 0 2px rgba(205,127,50,0.4), 0 4px 12px rgba(0,0,0,0.65) !important; }
             .pp-fr-silver     { border: 3px solid #e2e8f0 !important; box-shadow: 0 0 0 2px rgba(203,213,225,0.45), 0 0 12px rgba(226,232,240,0.5) !important; }
             .pp-fr-emerald    { border: 2.5px solid #22c55e !important; box-shadow: 0 0 14px rgba(16,185,129,0.65) !important; }
@@ -614,179 +732,105 @@
             .pp-fr-void       { border: 2.5px solid #a855f7 !important; animation: ppVoidPulse 2.4s ease-in-out infinite; }
             .pp-fr-astral     { border: 2.5px solid #60a5fa !important; box-shadow: 0 0 18px rgba(96,165,250,0.85) !important; }
             .pp-fr-prism      { border: 3px solid #f43f5e !important; animation: ppPrismHue 4s linear infinite; }
-            .pp-fr-dragonfire { border: 3px solid #f97316 !important; box-shadow: 0 0 20px rgba(249,115,22,0.92) !important; animation: ppGlowPulse 2.1s ease-in-out infinite; }
-            .pp-fr-archmage   { border: 3px solid #fde047 !important; box-shadow: 0 0 22px rgba(250,204,21,0.95) !important; animation: ppGlowPulse 1.9s ease-in-out infinite; }
-            .pp-fr-celestial  { border: 3px solid #fef08a !important; box-shadow: 0 0 22px rgba(254,240,138,0.95) !important; animation: ppGlowPulse 2.2s ease-in-out infinite; }
+            .pp-fr-dragonfire { border: 3px solid #f97316 !important; box-shadow: 0 0 18px rgba(249,115,22,0.9) !important; animation: ppGlowPulse 2.1s ease-in-out infinite; }
+            .pp-fr-archmage   { border: 3px solid #fde047 !important; box-shadow: 0 0 20px rgba(250,204,21,0.92) !important; animation: ppGlowPulse 1.9s ease-in-out infinite; }
+            .pp-fr-celestial  { border: 3px solid #fef08a !important; box-shadow: 0 0 20px rgba(254,240,138,0.92) !important; animation: ppGlowPulse 2.2s ease-in-out infinite; }
 
-            /* === ДИЗАЙНЕРСКИЕ ПЛАШКИ-ТИТУЛЫ (НЕ НАБРОСОК!) === */
+            /* === ДИЗАЙНЕРСКИЕ ПЛАШКИ-ТИТУЛЫ (ДО МИФИЧЕСКИХ!) === */
             .pp-title-pill {
                 position: relative; display: inline-flex; align-items: center; gap: 5px;
                 padding: 3px 11px; border-radius: 999px; font-size: 0.77rem; font-weight: 800;
-                letter-spacing: 0.25px; overflow: hidden; white-space: nowrap;
-                vertical-align: middle;
+                letter-spacing: 0.25px; overflow: hidden; white-space: nowrap; vertical-align: middle;
             }
-            .pp-tt-common {
-                background: linear-gradient(180deg, #2b2620 0%, #191613 100%);
-                border: 1px solid #7c6f5d; color: #e2d8c8;
-                box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 6px rgba(0,0,0,0.45);
-            }
-            .pp-tt-rare-red {
-                background: linear-gradient(135deg, #4b151a 0%, #240c10 100%);
-                border: 1px solid #f87171; color: #fecaca;
-                box-shadow: inset 0 1px 0 rgba(254,202,202,0.28), 0 0 10px rgba(239,68,68,0.35);
-            }
-            .pp-tt-rare-blue {
-                background: linear-gradient(135deg, #0f2f4a 0%, #0b1929 100%);
-                border: 1px solid #38bdf8; color: #bae6fd;
-                box-shadow: inset 0 1px 0 rgba(186,230,253,0.3), 0 0 10px rgba(56,189,248,0.35);
-            }
-            .pp-tt-rare-teal {
-                background: linear-gradient(135deg, #113a35 0%, #0a1f1d 100%);
-                border: 1px solid #2dd4bf; color: #ccfbf1;
-                box-shadow: inset 0 1px 0 rgba(153,246,228,0.28), 0 0 10px rgba(45,212,191,0.32);
-            }
-            .pp-tt-epic-gold {
-                background: linear-gradient(125deg, #3c2a0c, #5c3c0e, #241908);
-                border: 1.5px solid #facc15; color: #fef08a;
-                box-shadow: inset 0 0 10px rgba(250,204,21,0.25), 0 0 14px rgba(234,179,8,0.45);
-            }
-            .pp-tt-epic-arcane {
-                background: linear-gradient(125deg, #2e1065, #581c87, #1e1038);
-                border: 1.5px solid #c084fc; color: #f3e8ff;
-                box-shadow: inset 0 0 10px rgba(192,132,252,0.3), 0 0 14px rgba(168,85,247,0.52);
-            }
+            .pp-tt-common { background: linear-gradient(180deg, #2b2620 0%, #191613 100%); border: 1px solid #7c6f5d; color: #e2d8c8; }
+            .pp-tt-rare-red { background: linear-gradient(135deg, #4b151a 0%, #240c10 100%); border: 1px solid #f87171; color: #fecaca; box-shadow: 0 0 10px rgba(239,68,68,0.35); }
+            .pp-tt-rare-blue { background: linear-gradient(135deg, #0f2f4a 0%, #0b1929 100%); border: 1px solid #38bdf8; color: #bae6fd; box-shadow: 0 0 10px rgba(56,189,248,0.35); }
+            .pp-tt-rare-teal { background: linear-gradient(135deg, #113a35 0%, #0a1f1d 100%); border: 1px solid #2dd4bf; color: #ccfbf1; box-shadow: 0 0 10px rgba(45,212,191,0.32); }
+            .pp-tt-epic-gold { background: linear-gradient(125deg, #3c2a0c, #5c3c0e, #241908); border: 1.5px solid #facc15; color: #fef08a; box-shadow: 0 0 14px rgba(234,179,8,0.45); }
+            .pp-tt-epic-arcane { background: linear-gradient(125deg, #2e1065, #581c87, #1e1038); border: 1.5px solid #c084fc; color: #f3e8ff; box-shadow: 0 0 14px rgba(168,85,247,0.52); }
             .pp-tt-epic-gold::after, .pp-tt-epic-arcane::after,
-            .pp-tt-leg-fire::after, .pp-tt-leg-astral::after, .pp-tt-leg-royal::after {
+            .pp-tt-leg-fire::after, .pp-tt-leg-astral::after, .pp-tt-leg-royal::after,
+            .pp-tt-mythic-prism::after, .pp-tt-mythic-flame::after {
                 content: ''; position: absolute; inset: 0; pointer-events: none;
-                background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.28) 50%, transparent 70%);
-                animation: ppShimmerSweep 3.8s ease-in-out infinite;
+                background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.32) 50%, transparent 70%);
+                animation: ppShimmerSweep 3.4s ease-in-out infinite;
             }
-            .pp-tt-leg-fire {
-                background: linear-gradient(120deg, #5c1609, #9a3412, #450a0a);
-                background-size: 200% 200%; animation: ppBgFlow 5s ease infinite;
-                border: 1.5px solid #fbbf24; color: #fef08a;
-                text-shadow: 0 0 8px rgba(251,191,36,0.75);
-                box-shadow: inset 0 0 12px rgba(249,115,22,0.42), 0 0 16px rgba(245,158,11,0.65);
+            .pp-tt-leg-fire { background: linear-gradient(120deg, #5c1609, #9a3412, #450a0a); background-size: 200% 200%; animation: ppBgFlow 5s ease infinite; border: 1.5px solid #fbbf24; color: #fef08a; box-shadow: 0 0 16px rgba(245,158,11,0.65); }
+            .pp-tt-leg-astral { background: linear-gradient(120deg, #1e1b4b, #4c1d95, #0c4a6e); background-size: 220% 220%; animation: ppBgFlow 6s ease infinite; border: 1.5px solid #7dd3fc; color: #f0f9ff; box-shadow: 0 0 16px rgba(56,189,248,0.62); }
+            .pp-tt-leg-royal { background: linear-gradient(120deg, #422006, #854d0e, #3b0764); background-size: 220% 220%; animation: ppBgFlow 5.5s ease infinite; border: 1.5px solid #fde047; color: #fef9c3; box-shadow: 0 0 18px rgba(250,204,21,0.72); }
+            .pp-tt-mythic-prism {
+                background: linear-gradient(120deg, #500724, #701a75, #1e1b4b, #9d174d);
+                background-size: 260% 260%; animation: ppBgFlow 4.2s ease infinite;
+                border: 1.5px solid #ff4d8d; color: #fff1f2;
+                text-shadow: 0 0 10px rgba(255,77,141,0.95);
+                box-shadow: inset 0 0 12px rgba(253,224,71,0.35), 0 0 20px rgba(255,77,141,0.8);
             }
-            .pp-tt-leg-astral {
-                background: linear-gradient(120deg, #1e1b4b, #4c1d95, #0c4a6e);
-                background-size: 220% 220%; animation: ppBgFlow 6s ease infinite;
-                border: 1.5px solid #7dd3fc; color: #f0f9ff;
-                text-shadow: 0 0 9px rgba(125,211,252,0.85);
-                box-shadow: inset 0 0 12px rgba(168,85,247,0.45), 0 0 16px rgba(56,189,248,0.62);
-            }
-            .pp-tt-leg-royal {
-                background: linear-gradient(120deg, #422006, #854d0e, #3b0764);
-                background-size: 220% 220%; animation: ppBgFlow 5.5s ease infinite;
+            .pp-tt-mythic-flame {
+                background: linear-gradient(120deg, #450a0a, #b91c1c, #ea580c, #7c2d12);
+                background-size: 260% 260%; animation: ppBgFlow 4s ease infinite;
                 border: 1.5px solid #fde047; color: #fef9c3;
-                text-shadow: 0 0 10px rgba(253,224,71,0.9);
-                box-shadow: inset 0 0 12px rgba(250,204,21,0.38), 0 0 18px rgba(250,204,21,0.72);
+                text-shadow: 0 0 10px rgba(251,146,60,0.95);
+                box-shadow: inset 0 0 12px rgba(254,240,138,0.38), 0 0 20px rgba(239,68,68,0.85);
             }
 
-            /* === ДИЗАЙНЕРСКИЕ СТИЛИ ЧАТА (ЦЕЛЬНЫЕ КАРТОЧКИ-СВИТКИ С ПЕЧАТЯМИ) === */
+            /* === СТИЛИ ЧАТА (ЦЕЛЬНЫЕ КАРТОЧКИ-СВИТКИ + МИФИКИ) === */
             .pp-ch-styled { position: relative; overflow: hidden; border-radius: 10px !important; }
-            .pp-ch-styled::after {
-                content: attr(data-ch-mark);
-                position: absolute; right: 10px; bottom: -4px; font-size: 2.15rem;
-                opacity: 0.13; pointer-events: none; filter: saturate(1.2);
+            .pp-ch-styled::after { content: attr(data-ch-mark); position: absolute; right: 10px; bottom: -4px; font-size: 2.15rem; opacity: 0.14; pointer-events: none; }
+            .pp-ch-amber   { border: 1px solid rgba(217,119,6,0.65) !important; border-left: 4px solid #f59e0b !important; background: linear-gradient(90deg, rgba(180,83,9,0.22), #211c16 60%) !important; }
+            .pp-ch-forest  { border: 1px solid rgba(34,197,94,0.55) !important; border-left: 4px solid #22c55e !important; background: linear-gradient(90deg, rgba(21,128,61,0.22), #151e18 62%) !important; }
+            .pp-ch-frost   { border: 1px solid rgba(125,211,252,0.7) !important; border-left: 4px solid #38bdf8 !important; background: linear-gradient(100deg, rgba(14,116,144,0.28), #121c26 65%) !important; }
+            .pp-ch-crimson { border: 1px solid rgba(248,113,113,0.7) !important; border-left: 4px solid #ef4444 !important; background: linear-gradient(100deg, rgba(153,27,27,0.34), #221315 65%) !important; }
+            .pp-ch-arcane  { border: 1px solid rgba(192,132,252,0.78) !important; border-left: 4px solid #c084fc !important; background: linear-gradient(105deg, rgba(107,33,168,0.36), #1a1326 65%) !important; }
+            .pp-ch-shadow  { border: 1px solid rgba(129,140,248,0.7) !important; border-left: 4px solid #818cf8 !important; background: linear-gradient(110deg, rgba(30,27,75,0.65), #0f0e16 70%) !important; }
+            .pp-ch-dragon  { border: 1.5px solid rgba(251,191,36,0.88) !important; border-left: 5px solid #fbbf24 !important; background: linear-gradient(110deg, rgba(180,83,9,0.42), rgba(127,29,29,0.34) 45%, #1d120e 82%) !important; }
+            .pp-ch-royal   { border: 1.5px solid rgba(253,224,71,0.9) !important; border-left: 5px solid #fde047 !important; background: linear-gradient(110deg, rgba(133,77,14,0.44), rgba(88,28,135,0.34) 50%, #191220 88%) !important; }
+            .pp-ch-oracle  { border: 1.5px solid rgba(125,211,252,0.9) !important; border-left: 5px solid #38bdf8 !important; background: linear-gradient(110deg, rgba(12,74,110,0.48), rgba(76,29,149,0.38) 52%, #101524 88%) !important; }
+            .pp-ch-mythic-astral {
+                border: 1.5px solid #ff4d8d !important; border-left: 5px solid #ff4d8d !important;
+                background: radial-gradient(circle at 92% 15%, rgba(255,77,141,0.36), transparent 46%), linear-gradient(110deg, rgba(131,24,67,0.52), rgba(76,29,149,0.44) 48%, #101022 88%) !important;
+                box-shadow: inset 0 0 18px rgba(255,77,141,0.24), 0 4px 18px rgba(255,77,141,0.3);
             }
-            .pp-ch-amber {
-                border: 1px solid rgba(217,119,6,0.65) !important;
-                border-left: 4px solid #f59e0b !important;
-                background: radial-gradient(circle at 96% 10%, rgba(245,158,11,0.22), transparent 45%), linear-gradient(90deg, rgba(180,83,9,0.22), #211c16 60%) !important;
-                box-shadow: inset 0 1px 0 rgba(253,230,138,0.14);
-            }
-            .pp-ch-forest {
-                border: 1px solid rgba(34,197,94,0.55) !important;
-                border-left: 4px solid #22c55e !important;
-                background: radial-gradient(circle at 95% 20%, rgba(74,222,128,0.2), transparent 45%), linear-gradient(90deg, rgba(21,128,61,0.22), #151e18 62%) !important;
-            }
-            .pp-ch-frost {
-                border: 1px solid rgba(125,211,252,0.7) !important;
-                border-left: 4px solid #38bdf8 !important;
-                background: radial-gradient(circle at 94% 12%, rgba(186,230,253,0.28), transparent 44%), linear-gradient(100deg, rgba(14,116,144,0.28), #121c26 65%) !important;
-                box-shadow: inset 0 0 14px rgba(56,189,248,0.14), 0 3px 10px rgba(2,132,199,0.16);
-            }
-            .pp-ch-crimson {
-                border: 1px solid rgba(248,113,113,0.7) !important;
-                border-left: 4px solid #ef4444 !important;
-                background: radial-gradient(circle at 94% 15%, rgba(239,68,68,0.28), transparent 46%), linear-gradient(100deg, rgba(153,27,27,0.34), #221315 65%) !important;
-                box-shadow: inset 0 1px 0 rgba(254,202,202,0.16), 0 3px 10px rgba(220,38,38,0.18);
-            }
-            .pp-ch-arcane {
-                border: 1px solid rgba(192,132,252,0.78) !important;
-                border-left: 4px solid #c084fc !important;
-                background: radial-gradient(circle at 92% 18%, rgba(192,132,252,0.34), transparent 46%), linear-gradient(105deg, rgba(107,33,168,0.36), #1a1326 65%) !important;
-                box-shadow: inset 0 0 18px rgba(168,85,247,0.22), 0 4px 14px rgba(147,51,234,0.22);
-            }
-            .pp-ch-shadow {
-                border: 1px solid rgba(129,140,248,0.7) !important;
-                border-left: 4px solid #818cf8 !important;
-                background: radial-gradient(circle at 90% 15%, rgba(99,102,241,0.3), transparent 44%), linear-gradient(110deg, rgba(30,27,75,0.65), #0f0e16 70%) !important;
-                box-shadow: inset 0 0 16px rgba(79,70,229,0.2);
-            }
-            .pp-ch-dragon {
-                border: 1.5px solid rgba(251,191,36,0.88) !important;
-                border-left: 5px solid #fbbf24 !important;
-                background: radial-gradient(circle at 92% 15%, rgba(251,191,36,0.35), transparent 45%), linear-gradient(110deg, rgba(180,83,9,0.42), rgba(127,29,29,0.34) 45%, #1d120e 82%) !important;
-                box-shadow: inset 0 0 18px rgba(245,158,11,0.25), 0 4px 16px rgba(249,115,22,0.28);
-            }
-            .pp-ch-royal {
-                border: 1.5px solid rgba(253,224,71,0.9) !important;
-                border-left: 5px solid #fde047 !important;
-                background: radial-gradient(circle at 92% 15%, rgba(253,224,71,0.3), transparent 45%), linear-gradient(110deg, rgba(133,77,14,0.44), rgba(88,28,135,0.34) 50%, #191220 88%) !important;
-                box-shadow: inset 0 0 18px rgba(250,204,21,0.24), 0 4px 16px rgba(234,179,8,0.26);
-            }
-            .pp-ch-oracle {
-                border: 1.5px solid rgba(125,211,252,0.9) !important;
-                border-left: 5px solid #38bdf8 !important;
-                background: radial-gradient(circle at 92% 18%, rgba(56,189,248,0.34), transparent 45%), linear-gradient(110deg, rgba(12,74,110,0.48), rgba(76,29,149,0.38) 52%, #101524 88%) !important;
-                box-shadow: inset 0 0 18px rgba(56,189,248,0.25), 0 4px 16px rgba(56,189,248,0.26);
+            .pp-ch-mythic-inferno {
+                border: 1.5px solid #fb923c !important; border-left: 5px solid #fde047 !important;
+                background: radial-gradient(circle at 92% 15%, rgba(251,146,60,0.4), transparent 46%), linear-gradient(110deg, rgba(153,27,27,0.58), rgba(154,52,18,0.44) 48%, #160a08 88%) !important;
+                box-shadow: inset 0 0 18px rgba(249,115,22,0.28), 0 4px 18px rgba(239,68,68,0.32);
             }
 
-            /* === ВКЛАДКИ И КАРТОЧКИ === */
+            /* === ВКЛАДКИ, КАРТОЧКИ, ГАЧА И КЕЙСЫ === */
             .pp-subtabs {
                 display: flex; gap: 5px; flex-wrap: wrap;
-                background: var(--ui-panel2, #161412);
-                border: 1px solid var(--ui-border, #3e372f);
+                background: var(--ui-panel2, #161412); border: 1px solid var(--ui-border, #3e372f);
                 border-radius: 10px; padding: 5px; margin-bottom: 14px;
             }
             .pp-subtab-btn {
-                flex: 1; min-width: 106px; padding: 8px 9px !important;
+                flex: 1; min-width: 102px; padding: 8px 9px !important;
                 border-radius: 8px !important; font-size: 0.83rem !important; font-weight: 600 !important;
                 background: transparent !important; color: var(--ui-muted, #a69e92) !important;
                 border: 1px solid transparent !important; cursor: pointer; box-shadow: none !important;
             }
             .pp-subtab-btn.is-active {
-                background: var(--ui-btn-bg, #c8a66a) !important;
-                color: var(--ui-btn-text, #1a150f) !important;
+                background: var(--ui-btn-bg, #c8a66a) !important; color: var(--ui-btn-text, #1a150f) !important;
                 border-color: var(--ui-accent, #d2b278) !important;
             }
-            .pp-card-grid {
-                display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-                gap: 10px; text-align: left;
-            }
+            .pp-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(222px, 1fr)); gap: 10px; text-align: left; }
             .pp-cos-card {
-                background: var(--ui-panel2, #161412);
-                border: 1px solid var(--ui-border, #3e372f);
-                border-radius: 11px; padding: 10px;
-                display: flex; flex-direction: column; gap: 8px;
-                position: relative; transition: transform 0.14s, border-color 0.14s;
+                background: var(--ui-panel2, #161412); border: 1px solid var(--ui-border, #3e372f);
+                border-radius: 11px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
+                position: relative; transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
             }
             .pp-cos-card:hover { transform: translateY(-2px); }
-            .pp-cos-card.is-equipped { border: 2px solid #4ade80; box-shadow: 0 0 14px rgba(74,222,128,0.18); }
+            .pp-cos-card.is-equipped { border: 2px solid #4ade80 !important; box-shadow: 0 0 16px rgba(74,222,128,0.22); }
+            .pp-cos-card.is-mythic-card { border-color: rgba(255,77,141,0.55); box-shadow: inset 0 0 18px rgba(255,77,141,0.08); }
             .pp-cos-card.is-locked { opacity: 0.88; }
 
-            /* === КИНЕМАТОГРАФИЧНАЯ АСТРАЛЬНАЯ ГАЧА (GENSHIN / HSR СТИЛЬ) === */
             .pp-wish-banner {
                 position: relative; overflow: hidden; border-radius: 14px;
                 border: 2px solid var(--ui-accent, #d2b278);
-                background: radial-gradient(circle at 75% 22%, rgba(251,191,36,0.28), transparent 45%),
-                            radial-gradient(circle at 18% 80%, rgba(168,85,247,0.34), transparent 48%),
-                            linear-gradient(125deg, #14102a 0%, #1c1338 45%, #161019 100%);
-                padding: 18px 20px; margin-bottom: 14px;
-                box-shadow: 0 12px 34px rgba(0,0,0,0.65);
-                text-align: left;
+                background: linear-gradient(90deg, rgba(10,8,20,0.92) 0%, rgba(16,12,34,0.62) 55%, rgba(12,10,24,0.3) 100%),
+                            url("assets/gacha/gacha_splash.webp") center right / cover no-repeat,
+                            linear-gradient(125deg, #14102a 0%, #1c1338 55%, #161019 100%);
+                padding: 20px 22px; margin-bottom: 14px; min-height: 196px;
+                box-shadow: 0 14px 36px rgba(0,0,0,0.72); text-align: left;
             }
             .pp-wish-overlay {
                 position: fixed; inset: 0; z-index: 98500;
@@ -794,22 +838,16 @@
                 display: flex; flex-direction: column; align-items: center; justify-content: center;
                 padding: 20px; overflow: hidden;
             }
-            .pp-wish-meteor {
-                position: relative; width: 120px; height: 120px;
-                display: flex; align-items: center; justify-content: center;
-            }
+            .pp-wish-meteor { position: relative; width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; }
             .pp-wish-meteor-tail {
-                position: absolute; width: 320px; height: 10px;
-                right: 52px; top: 55px; transform-origin: right center; transform: rotate(38deg);
+                position: absolute; width: 340px; height: 12px;
+                right: 52px; top: 54px; transform-origin: right center; transform: rotate(38deg);
                 border-radius: 999px; filter: blur(3px);
             }
-            .pp-wish-flash {
-                position: fixed; inset: 0; pointer-events: none;
-                border-radius: 50%; animation: ppFlashBurst 0.85s ease-out forwards;
-            }
+            .pp-wish-flash { position: fixed; inset: 0; pointer-events: none; border-radius: 50%; animation: ppFlashBurst 0.85s ease-out forwards; }
             .pp-wish-card-grid {
-                display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-                gap: 10px; width: min(920px, 95vw); max-height: 70vh; overflow-y: auto; padding: 6px;
+                display: grid; grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
+                gap: 10px; width: min(960px, 95vw); max-height: 70vh; overflow-y: auto; padding: 6px;
             }
             .pp-wish-drop-card {
                 border-radius: 12px; padding: 12px 10px; text-align: center;
@@ -818,83 +856,147 @@
                 animation: ppRevealPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
             }
 
-            /* === КЕЙСЫ (ГОРИЗОНТАЛЬНАЯ РУЛЕТКА CS-СТИЛЯ) === */
-            .pp-cases-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 11px; margin-bottom: 14px; }
+            .pp-cases-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 11px; margin-bottom: 14px; }
             .pp-gacha-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-bottom: 14px; }
             .pp-gacha-card {
-                background: var(--ui-panel2, #161412);
-                border: 1px solid var(--ui-border-strong, #695c4c);
-                border-radius: 12px; padding: 13px;
-                display: flex; flex-direction: column; justify-content: space-between; gap: 9px;
-                text-align: center; transition: transform 0.15s;
+                background: var(--ui-panel2, #161412); border: 1px solid var(--ui-border-strong, #695c4c);
+                border-radius: 12px; padding: 13px; display: flex; flex-direction: column;
+                justify-content: space-between; gap: 9px; text-align: center; transition: transform 0.15s;
             }
             .pp-gacha-card.is-ready { border-color: #4ade80; box-shadow: 0 0 18px rgba(74,222,128,0.18); }
-            .pp-gacha-card.is-ready:hover { transform: translateY(-2px); }
+            .pp-gacha-card:hover { transform: translateY(-2px); }
+            .pp-chest-art {
+                width: 112px; height: 112px; object-fit: contain; margin: 0 auto 2px auto;
+                filter: drop-shadow(0 8px 16px rgba(0,0,0,0.65)); transition: transform 0.2s;
+            }
+            .pp-gacha-card:hover .pp-chest-art { transform: scale(1.07) translateY(-3px); }
 
             .pp-reel-viewport {
-                position: relative; overflow: hidden; height: 120px;
+                position: relative; overflow: hidden; height: 124px;
                 background: radial-gradient(circle at 50% 50%, #1d1915, #0c0a09);
-                border: 2px solid var(--ui-accent, #d2b278);
-                border-radius: 12px; margin-bottom: 14px;
+                border: 2px solid var(--ui-accent, #d2b278); border-radius: 12px; margin-bottom: 14px;
                 box-shadow: inset 0 0 36px rgba(0,0,0,0.9), 0 8px 26px rgba(0,0,0,0.55);
             }
             .pp-reel-pointer {
-                position: absolute; top: 0; bottom: 0; left: 50%; width: 3px;
-                transform: translateX(-50%);
+                position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; transform: translateX(-50%);
                 background: linear-gradient(180deg, #fde047, #f59e0b, #fde047);
                 box-shadow: 0 0 12px #fde047; z-index: 6; pointer-events: none;
             }
-            .pp-reel-pointer::before, .pp-reel-pointer::after {
-                content: ''; position: absolute; left: 50%; transform: translateX(-50%);
-                border-left: 7px solid transparent; border-right: 7px solid transparent;
-            }
+            .pp-reel-pointer::before, .pp-reel-pointer::after { content: ''; position: absolute; left: 50%; transform: translateX(-50%); border-left: 7px solid transparent; border-right: 7px solid transparent; }
             .pp-reel-pointer::before { top: 0; border-top: 9px solid #fde047; }
             .pp-reel-pointer::after  { bottom: 0; border-bottom: 9px solid #fde047; }
             .pp-reel-strip { display: flex; align-items: center; gap: 8px; height: 100%; will-change: transform; }
             .pp-reel-slot {
-                width: 128px; height: 94px; flex-shrink: 0; border-radius: 10px;
+                width: 132px; height: 98px; flex-shrink: 0; border-radius: 10px;
                 display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-                padding: 6px; box-sizing: border-box; text-align: center;
-                background: #171412; border: 2px solid #444;
+                padding: 5px; box-sizing: border-box; text-align: center; background: #171412; border: 2px solid #444;
             }
             .pp-drop-reveal { position: relative; overflow: hidden; animation: ppRevealPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
             .pp-confetti { position: absolute; width: 8px; height: 8px; border-radius: 2px; pointer-events: none; animation: ppConfettiFall 0.95s ease-out forwards; }
 
-            @media (max-width: 820px) {
-                .pp-gacha-grid { grid-template-columns: 1fr !important; }
-            }
+            @media (max-width: 820px) { .pp-gacha-grid { grid-template-columns: 1fr !important; } }
         `;
         document.head.appendChild(st);
     }
 
-    function APPLY_BANNER_DECOR(el, pp) {
+    // ================================================================
+    // 7. ЖИВЫЕ ЧАСТИЦЫ ПОВЕРХ БАННЕРОВ И РЕНДЕР АРТОВ (.WEBP)
+    // ================================================================
+    function BUILD_FX_PARTICLES_HTML(fxType, count = 14) {
+        if (!fxType) return '';
+        if (fxType === 'neon') {
+            return `<div class="pp-fx-layer"><div style="position:absolute; left:0; right:0; height:24%; background:linear-gradient(180deg, transparent, rgba(34,211,238,0.14), rgba(244,63,94,0.1), transparent); animation:ppScanline 4.2s linear infinite;"></div></div>`;
+        }
+        const parts = [];
+        for (let i = 0; i < count; i++) {
+            const left = Math.round(12 + ((i * 73 + 19) % 85));
+            const top = Math.round((i * 47 + 11) % 88);
+            const delay = ((i * 0.43) % 4.5).toFixed(2);
+            const dur = (2.8 + ((i * 0.71) % 3.2)).toFixed(2);
+            const dx = Math.round(((i % 5) - 2) * 18);
+
+            if (fxType === 'embers' || fxType === 'blood' || fxType === 'foxfire' || fxType === 'void') {
+                const col = fxType === 'embers' ? '#fb923c' : (fxType === 'blood' ? '#f87171' : (fxType === 'foxfire' ? '#38bdf8' : '#c084fc'));
+                const sz = 3 + (i % 4);
+                parts.push(`<span class="pp-fx-p" style="left:${left}%; bottom:-6px; width:${sz}px; height:${sz}px; border-radius:50%; background:${col}; box-shadow:0 0 8px ${col}; --dx:${dx}px; animation:ppFloatUp ${dur}s ease-out ${delay}s infinite;"></span>`);
+            } else if (fxType === 'petals' || fxType === 'leaves' || fxType === 'feathers') {
+                const col = fxType === 'petals' ? '#f9a8d4' : (fxType === 'leaves' ? '#fb923c' : '#f8fafc');
+                const w = fxType === 'feathers' ? 11 : 8, h = fxType === 'feathers' ? 4 : 5;
+                parts.push(`<span class="pp-fx-p" style="left:${left}%; top:-10px; width:${w}px; height:${h}px; border-radius:60% 20%; background:${col}; opacity:0.85; --dx:${dx - 16}px; animation:ppFallDown ${dur}s linear ${delay}s infinite;"></span>`);
+            } else if (fxType === 'snow' || fxType === 'rain') {
+                const w = fxType === 'rain' ? 1.5 : (3 + (i % 3));
+                const h = fxType === 'rain' ? 14 : w;
+                const d2 = fxType === 'rain' ? (0.9 + (i % 3) * 0.25).toFixed(2) : dur;
+                parts.push(`<span class="pp-fx-p" style="left:${left}%; top:-12px; width:${w}px; height:${h}px; border-radius:${fxType === 'rain' ? '1px' : '50%'}; background:rgba(224,242,254,0.8); --dx:${fxType === 'rain' ? -10 : dx}px; animation:ppFallDown ${d2}s linear ${delay}s infinite;"></span>`);
+            } else if (fxType === 'bubbles') {
+                const sz = 4 + (i % 5);
+                parts.push(`<span class="pp-fx-p" style="left:${left}%; bottom:-6px; width:${sz}px; height:${sz}px; border-radius:50%; border:1px solid rgba(165,243,252,0.85); background:rgba(165,243,252,0.18); --dx:${dx}px; animation:ppFloatUp ${dur}s ease-in-out ${delay}s infinite;"></span>`);
+            } else {
+                // stars, fireflies, spores, golddust
+                const col = fxType === 'fireflies' ? '#fde047' : (fxType === 'spores' ? '#67e8f9' : (fxType === 'golddust' ? '#fcd34d' : '#fff'));
+                const sz = 2 + (i % 3);
+                parts.push(`<span class="pp-fx-p" style="left:${left}%; top:${top}%; width:${sz}px; height:${sz}px; border-radius:50%; background:${col}; box-shadow:0 0 7px ${col}; animation:ppTwinkle ${dur}s ease-in-out ${delay}s infinite;"></span>`);
+            }
+        }
+        return `<div class="pp-fx-layer">${parts.join('')}</div>`;
+    }
+
+    function APPLY_BANNER_DECOR(el, pp, enableFx = true) {
         if (!el || !pp) return;
         Array.from(el.classList).forEach(cl => { if (cl.startsWith('pp-bn-')) el.classList.remove(cl); });
-        el.querySelectorAll(':scope > .pp-bn-svg').forEach(s => s.remove());
+        el.querySelectorAll(':scope > .pp-bn-svg, :scope > .pp-fx-layer').forEach(s => s.remove());
         el.classList.add('pp-bn-base');
 
         if (pp.equipped.banner === 'bn_custom' && pp.equipped.customBannerImg) {
-            el.style.background = `linear-gradient(180deg, rgba(16,14,12,0.48) 0%, rgba(14,12,11,0.88) 100%), url("${pp.equipped.customBannerImg}") center/cover no-repeat`;
+            el.classList.add('pp-bn-art');
+            el.style.background = `linear-gradient(90deg, rgba(14,12,11,0.86) 0%, rgba(14,12,11,0.48) 55%, rgba(14,12,11,0.22) 100%), url("${pp.equipped.customBannerImg}") center/cover no-repeat`;
+            return;
+        }
+        const b = COSMETIC_MAP[pp.equipped.banner] || COSMETIC_MAP.bn_default;
+        if (b.img) {
+            el.classList.add('pp-bn-art');
+            el.style.background = `linear-gradient(90deg, rgba(12,11,14,0.84) 0%, rgba(12,11,14,0.52) 48%, rgba(12,11,14,0.16) 100%), url("${b.img}") center right / cover no-repeat`;
+            if (enableFx && b.fx) {
+                el.insertAdjacentHTML('afterbegin', BUILD_FX_PARTICLES_HTML(b.fx, b.rarity === 'mythic' ? 16 : 10));
+            }
             return;
         }
         el.style.background = '';
-        const b = COSMETIC_MAP[pp.equipped.banner] || COSMETIC_MAP.bn_default;
         el.classList.add(b.cls || 'pp-bn-default');
         const svgArt = BANNER_SVG_ARTS[b.id];
         if (svgArt) el.insertAdjacentHTML('afterbegin', svgArt);
     }
 
-    function APPLY_AVATAR_FRAME(avEl, pp, withSvgOrnament = true) {
+    function APPLY_AVATAR_FRAME(avEl, pp, withOrnament = true) {
         if (!avEl || !pp) return;
         const frObj = COSMETIC_MAP[pp.equipped.frame] || COSMETIC_MAP.fr_default;
         Array.from(avEl.classList).forEach(cl => { if (cl.startsWith('pp-fr-')) avEl.classList.remove(cl); });
-        avEl.classList.add(frObj.cls);
 
-        if (!withSvgOrnament) return;
+        if (frObj.img) {
+            avEl.classList.add('pp-fr-art-host');
+            if (!withOrnament) {
+                avEl.style.borderColor = RARITY_META[frObj.rarity].color;
+                return;
+            }
+            const parent = avEl.parentElement;
+            if (!parent) return;
+            let stage = parent.classList.contains('pp-av-stage') ? parent : null;
+            if (!stage) {
+                stage = document.createElement('span');
+                stage.className = 'pp-av-stage';
+                parent.insertBefore(stage, avEl);
+                stage.appendChild(avEl);
+            }
+            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img').forEach(s => s.remove());
+            stage.insertAdjacentHTML('beforeend', `<img src="${frObj.img}" alt="" class="pp-fr-img is-${frObj.rarity}" loading="lazy">`);
+            return;
+        }
+
+        avEl.classList.add(frObj.cls || 'pp-fr-default');
+        if (!withOrnament) return;
         const svg = FRAME_SVG_ORNAMENTS[frObj.id] || '';
         const parent = avEl.parentElement;
         if (!parent) return;
-
         let stage = parent.classList.contains('pp-av-stage') ? parent : null;
         if (!stage && svg) {
             stage = document.createElement('span');
@@ -903,14 +1005,13 @@
             stage.appendChild(avEl);
         }
         if (stage) {
-            stage.querySelectorAll(':scope > .pp-fr-svg').forEach(s => s.remove());
+            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img').forEach(s => s.remove());
             if (svg) stage.insertAdjacentHTML('beforeend', svg);
         }
     }
 
-    function GET_FRAME_CLASS(pp) { return (COSMETIC_MAP[pp.equipped.frame] || COSMETIC_MAP.fr_default).cls; }
-    function GET_CHAT_STYLE(pp)  { return COSMETIC_MAP[pp.equipped.chat] || COSMETIC_MAP.ch_default; }
-    function GET_TITLE_OBJ(pp)   { return COSMETIC_MAP[pp.equipped.title] || COSMETIC_MAP.tt_wanderer; }
+    function GET_CHAT_STYLE(pp) { return COSMETIC_MAP[pp.equipped.chat] || COSMETIC_MAP.ch_default; }
+    function GET_TITLE_OBJ(pp)  { return COSMETIC_MAP[pp.equipped.title] || COSMETIC_MAP.tt_wanderer; }
 
     function BUILD_DESIGNER_TITLE_HTML(ttObj, lvNum) {
         const t = ttObj || COSMETIC_MAP.tt_wanderer;
@@ -920,15 +1021,14 @@
     }
 
     // ================================================================
-    // 6. ЗВУКИ, ОБЩАЯ ЛОГИКА ВЫПАДЕНИЯ, АСТРАЛЬНАЯ ГАЧА (×1/×10) И КЕЙСЫ
+    // 8. ГАЧА (ПРИЗЫВ ×1 / ×10 + 6★ МИФИК) И КЕЙСЫ ЗА ПЫЛЬ (РУЛЕТКА)
     // ================================================================
     const FREE_WISH_POOLS = {
-        daily:   { label: 'Ежедневный призыв',   icon: '🌠', resetTxt: '00:00 МСК',        weights: { common: 55, rare: 33, epic: 10, legendary: 2 }, field: 'lastDaily',   keyProp: 'dayKey',   remProp: 'remDay',   xp: 15 },
-        weekly:  { label: 'Еженедельный призыв', icon: '💫', resetTxt: 'Пн 00:00 МСК',     weights: { common: 0,  rare: 55, epic: 35, legendary: 10 }, field: 'lastWeekly',  keyProp: 'weekKey',  remProp: 'remWeek',  xp: 35 },
-        monthly: { label: 'Лунный призыв',       icon: '👑', resetTxt: '1-е число МСК',    weights: { common: 0,  rare: 0,  epic: 60, legendary: 40 }, field: 'lastMonthly', keyProp: 'monthKey', remProp: 'remMonth', xp: 75 }
+        daily:   { label: 'Ежедневный призыв',   icon: '🌠', resetTxt: '00:00 МСК',     weights: { common: 46, rare: 30, epic: 15, legendary: 7,  mythic: 2 },  field: 'lastDaily',   keyProp: 'dayKey',   remProp: 'remDay',   xp: 15 },
+        weekly:  { label: 'Еженедельный призыв', icon: '💫', resetTxt: 'Пн 00:00 МСК',  weights: { common: 0,  rare: 38, epic: 34, legendary: 21, mythic: 7 },  field: 'lastWeekly',  keyProp: 'weekKey',  remProp: 'remWeek',  xp: 35 },
+        monthly: { label: 'Лунный призыв',       icon: '👑', resetTxt: '1-е число МСК', weights: { common: 0,  rare: 0,  epic: 22, legendary: 52, mythic: 26 }, field: 'lastMonthly', keyProp: 'monthKey', remProp: 'remMonth', xp: 75 }
     };
-
-    const PAID_WISH_WEIGHTS = { common: 45, rare: 36, epic: 14, legendary: 5 };
+    const PAID_WISH_WEIGHTS = { common: 36, rare: 32, epic: 19, legendary: 10, mythic: 3 };
     const PAID_WISH_COST_1 = 80;
     const PAID_WISH_COST_10 = 720;
 
@@ -946,21 +1046,19 @@
                 o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.035);
             } else if (kind === 'whoosh') {
                 const o = ctx.createOscillator(), g = ctx.createGain();
-                o.type = 'sine';
-                o.frequency.setValueAtTime(180, now);
-                o.frequency.exponentialRampToValueAtTime(920, now + 0.65);
-                g.gain.setValueAtTime(0.01, now);
-                g.gain.linearRampToValueAtTime(0.09, now + 0.45);
-                g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
+                o.type = 'sine'; o.frequency.setValueAtTime(175, now); o.frequency.exponentialRampToValueAtTime(980, now + 0.65);
+                g.gain.setValueAtTime(0.01, now); g.gain.linearRampToValueAtTime(0.09, now + 0.45); g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
                 o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.75);
             } else {
-                const notes = kind === 'legendary' ? [523, 659, 784, 1046, 1318, 1568] : (kind === 'epic' ? [440, 554, 659, 880] : [392, 523, 659]);
+                const notes = kind === 'mythic' ? [523, 659, 784, 988, 1318, 1568, 2093]
+                    : (kind === 'legendary' ? [523, 659, 784, 1046, 1318]
+                    : (kind === 'epic' ? [440, 554, 659, 880] : [392, 523, 659]));
                 notes.forEach((f, i) => {
                     const o = ctx.createOscillator(), g = ctx.createGain();
-                    o.type = 'triangle'; o.frequency.setValueAtTime(f, now + i * 0.06);
-                    g.gain.setValueAtTime(0.08, now + i * 0.06);
-                    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.45);
-                    o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.48);
+                    o.type = 'triangle'; o.frequency.setValueAtTime(f, now + i * 0.055);
+                    g.gain.setValueAtTime(0.08, now + i * 0.055);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.48);
+                    o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.52);
                 });
             }
         } catch (e) {}
@@ -968,14 +1066,16 @@
 
     function ROLL_ONE_ITEM(data, weights, filterTypes, baseXp) {
         let rarity = 'common';
-        if ((data.gacha.pityLeg || 0) >= 14) {
-            rarity = 'legendary';
+        if ((data.gacha.pityMythic || 0) >= 34 && (weights.mythic || 0) > 0) {
+            rarity = 'mythic';
+        } else if ((data.gacha.pityLeg || 0) >= 14 && ((weights.legendary || 0) > 0 || (weights.mythic || 0) > 0)) {
+            rarity = (Math.random() * 100 < Math.max(18, weights.mythic || 0)) ? 'mythic' : 'legendary';
         } else if ((data.gacha.pityEpic || 0) >= 5 && ((weights.epic || 0) > 0 || (weights.legendary || 0) > 0)) {
             rarity = (Math.random() * 100 < Math.max(15, weights.legendary || 0)) ? 'legendary' : 'epic';
         } else {
             const r = Math.random() * 100;
             let acc = 0;
-            for (const k of ['legendary', 'epic', 'rare', 'common']) {
+            for (const k of ['mythic', 'legendary', 'epic', 'rare', 'common']) {
                 acc += (weights[k] || 0);
                 if (r < acc) { rarity = k; break; }
             }
@@ -985,20 +1085,27 @@
         let pool = COSMETICS.filter(c => typeOk(c) && c.rarity === rarity);
         if (!pool.length) pool = COSMETICS.filter(typeOk);
         const unowned = pool.filter(c => !data.unlocked.includes(c.id));
-        const pickFrom = (unowned.length && Math.random() < 0.72) ? unowned : pool;
+        const pickFrom = (unowned.length && Math.random() < 0.74) ? unowned : pool;
         const drop = pickFrom[Math.floor(Math.random() * pickFrom.length)];
         const isDup = data.unlocked.includes(drop.id);
         const rm = RARITY_META[drop.rarity];
 
         data.gacha.totalRolls = (data.gacha.totalRolls || 0) + 1;
-        if (drop.rarity === 'legendary') { data.gacha.pityLeg = 0; data.gacha.pityEpic = 0; }
-        else if (drop.rarity === 'epic') { data.gacha.pityEpic = 0; data.gacha.pityLeg = (data.gacha.pityLeg || 0) + 1; }
-        else { data.gacha.pityEpic = (data.gacha.pityEpic || 0) + 1; data.gacha.pityLeg = (data.gacha.pityLeg || 0) + 1; }
+        if (drop.rarity === 'mythic') {
+            data.gacha.pityMythic = 0; data.gacha.pityLeg = 0; data.gacha.pityEpic = 0;
+        } else if (drop.rarity === 'legendary') {
+            data.gacha.pityLeg = 0; data.gacha.pityEpic = 0; data.gacha.pityMythic = (data.gacha.pityMythic || 0) + 1;
+        } else if (drop.rarity === 'epic') {
+            data.gacha.pityEpic = 0; data.gacha.pityLeg = (data.gacha.pityLeg || 0) + 1; data.gacha.pityMythic = (data.gacha.pityMythic || 0) + 1;
+        } else {
+            data.gacha.pityEpic = (data.gacha.pityEpic || 0) + 1;
+            data.gacha.pityLeg = (data.gacha.pityLeg || 0) + 1;
+            data.gacha.pityMythic = (data.gacha.pityMythic || 0) + 1;
+        }
 
         let dustGain = 0, xpGain = baseXp || 15;
         if (isDup) { dustGain = rm.dust; xpGain += rm.xpDup; data.dust += dustGain; }
         else { data.unlocked.push(drop.id); }
-
         data.xp += xpGain;
         return { item: drop, isDup, dustGain, xpGain };
     }
@@ -1010,11 +1117,21 @@
         }
     }
 
-    // === АСТРАЛЬНАЯ ГАЧА (КИНЕМАТОГРАФИЧНЫЙ ПОЛНОЭКРАННЫЙ ПРИЗЫВ С КОМЕТОЙ!) ===
+    function BUILD_DROP_THUMB_HTML(it, rm) {
+        if (it.type === 'banner' && it.img) {
+            return `<div style="width:100%; height:58px; border-radius:8px; border:1px solid ${rm.color}; background:url('${it.img}') center/cover no-repeat;"></div>`;
+        }
+        if (it.type === 'frame' && it.img) {
+            return `<img src="${it.img}" alt="" style="width:62px; height:62px; object-fit:contain; filter:drop-shadow(0 0 8px ${rm.glow});">`;
+        }
+        if (it.type === 'title') return `<div style="padding:10px 0;">${BUILD_DESIGNER_TITLE_HTML(it, null)}</div>`;
+        if (it.type === 'banner') return `<div class="pp-bn-base ${it.cls}" style="width:100%; height:52px; border-radius:7px; border:1px solid ${rm.color};">${BANNER_SVG_ARTS[it.id] || ''}</div>`;
+        return `<div style="font-size:2.1rem; line-height:1;">${it.icon || it.badge || '✨'}</div>`;
+    }
+
     function SHOW_WISH_CINEMATIC(drops, sourceTitle) {
         document.getElementById('pp-wish-overlay')?.remove();
-        const rankOrder = { common: 1, rare: 2, epic: 3, legendary: 4 };
-        const bestRarity = drops.reduce((best, d) => (rankOrder[d.item.rarity] > rankOrder[best] ? d.item.rarity : best), 'common');
+        const bestRarity = drops.reduce((best, d) => (RARITY_ORDER[d.item.rarity] > RARITY_ORDER[best] ? d.item.rarity : best), 'common');
         const bestMeta = RARITY_META[bestRarity];
         const isFast = window._ppUi.animSpeed === 'fast';
         const meteorMs = isFast ? 720 : 2100;
@@ -1022,22 +1139,22 @@
         const ov = document.createElement('div');
         ov.id = 'pp-wish-overlay';
         ov.className = 'pp-wish-overlay';
-
-        // Звёздный фон из 40 точек
-        const starsHtml = Array.from({ length: 38 }, () => {
-            const x = Math.round(Math.random() * 100);
-            const y = Math.round(Math.random() * 100);
-            const sz = 1 + Math.round(Math.random() * 2);
+        const starsHtml = Array.from({ length: 42 }, () => {
+            const x = Math.round(Math.random() * 100), y = Math.round(Math.random() * 100), sz = 1 + Math.round(Math.random() * 2);
             return `<span style="position:absolute; left:${x}%; top:${y}%; width:${sz}px; height:${sz}px; border-radius:50%; background:#fff; opacity:${(0.25 + Math.random()*0.65).toFixed(2)}; pointer-events:none;"></span>`;
         }).join('');
 
+        const beamBg = bestRarity === 'mythic'
+            ? 'linear-gradient(90deg, transparent, #c084fc, #ff4d8d, #fde047, #fff)'
+            : `linear-gradient(90deg, transparent, ${bestMeta.beam}, #fff)`;
+
         ov.innerHTML = `
             ${starsHtml}
-            <div id="pp-wish-phase-meteor" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; position:relative; z-index:2;">
-                <div style="font-size:0.88rem; letter-spacing:2px; text-transform:uppercase; color:var(--ui-accent,#e6c88c); opacity:0.85;">✨ ${ESC(sourceTitle)}</div>
+            <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; position:relative; z-index:2;">
+                <div style="font-size:0.88rem; letter-spacing:2px; text-transform:uppercase; color:var(--ui-accent,#e6c88c); opacity:0.88;">✨ ${ESC(sourceTitle)}</div>
                 <div class="pp-wish-meteor" style="animation: ppMeteorFall ${meteorMs}ms cubic-bezier(0.2, 0.7, 0.25, 1) forwards;">
-                    <div class="pp-wish-meteor-tail" style="background:linear-gradient(90deg, transparent, ${bestMeta.beam}, #fff);"></div>
-                    <div style="width:44px; height:44px; border-radius:50%; background:radial-gradient(circle, #fff 18%, ${bestMeta.beam} 62%, transparent 100%); box-shadow:0 0 42px 16px ${bestMeta.glow};"></div>
+                    <div class="pp-wish-meteor-tail" style="background:${beamBg};"></div>
+                    <div style="width:48px; height:48px; border-radius:50%; background:radial-gradient(circle, #fff 20%, ${bestMeta.beam} 62%, transparent 100%); box-shadow:0 0 46px 18px ${bestMeta.glow};"></div>
                 </div>
                 <button class="btn-small" style="position:fixed; top:18px; right:20px; z-index:9;" onclick="PP_SKIP_WISH_ANIM()">⏭️ Пропустить</button>
             </div>`;
@@ -1053,17 +1170,14 @@
             const cardsHtml = drops.map((d, idx) => {
                 const rm = RARITY_META[d.item.rarity];
                 const tLbl = { banner: 'Баннер', frame: 'Рамка', chat: 'Стиль чата', title: 'Титул' }[d.item.type] || 'Награда';
-                const ico = d.item.icon || d.item.badge || '✨';
                 const delay = isFast ? idx * 35 : idx * 95;
-                let miniPrev = `<div style="font-size:2.1rem; line-height:1;">${ico}</div>`;
-                if (d.item.type === 'title') miniPrev = BUILD_DESIGNER_TITLE_HTML(d.item, null);
-                else if (d.item.type === 'banner') miniPrev = `<div class="pp-bn-base ${d.item.cls}" style="width:100%; height:44px; border-radius:7px; border:1px solid ${rm.color};">${BANNER_SVG_ARTS[d.item.id] || ''}</div>`;
-
+                const setInfo = d.item.set && COLLECTION_MAP[d.item.set] ? COLLECTION_MAP[d.item.set] : null;
                 return `
-                    <div class="pp-wish-drop-card" style="animation-delay:${delay}ms; background:linear-gradient(180deg, ${rm.bg}, #141118); border:2px solid ${rm.color}; box-shadow:0 0 22px ${rm.glow};">
-                        <div style="font-size:0.72rem; color:${rm.color}; font-weight:800; letter-spacing:0.6px;">${rm.stars} • ${rm.label}</div>
-                        ${miniPrev}
-                        <div style="font-weight:800; font-size:0.9rem; color:#fff;">${ESC(d.item.name)}</div>
+                    <div class="pp-wish-drop-card" style="animation-delay:${delay}ms; background:linear-gradient(180deg, ${rm.bg}, #141118); border:2px solid ${rm.color}; box-shadow:0 0 24px ${rm.glow};">
+                        <div style="font-size:0.71rem; color:${rm.color}; font-weight:800; letter-spacing:0.5px;">${rm.stars} • ${rm.label}</div>
+                        ${BUILD_DROP_THUMB_HTML(d.item, rm)}
+                        <div style="font-weight:800; font-size:0.88rem; color:#fff; line-height:1.2;">${ESC(d.item.name)}</div>
+                        ${setInfo ? `<div style="font-size:0.68rem; color:${setInfo.accent}; opacity:0.9;">${setInfo.icon} ${ESC(setInfo.style)}</div>` : ''}
                         <div style="font-size:0.74rem; color:#ccc;">${tLbl} • ${d.isDup ? `<b style="color:#c084fc;">+${d.dustGain} ✨</b>` : '<b style="color:#86efac;">НОВОЕ!</b>'}</div>
                         <button class="btn-small btn-save" style="width:100%; padding:4px 6px; font-size:0.74rem; margin-top:auto;" onclick="PP_EQUIP_COSMETIC('${d.item.id}'); document.getElementById('pp-wish-overlay')?.remove();">✨ Надеть</button>
                     </div>`;
@@ -1077,7 +1191,7 @@
                 <div class="pp-wish-flash" style="background:radial-gradient(circle, #fff, ${bestMeta.beam}, transparent 70%);"></div>
                 <div style="position:relative; z-index:4; display:flex; flex-direction:column; align-items:center; gap:12px; width:100%;">
                     <div style="text-align:center;">
-                        <div style="font-size:0.82rem; color:${bestMeta.color}; font-weight:800; letter-spacing:1.4px; text-transform:uppercase;">${bestMeta.stars} • ${ESC(sourceTitle)}</div>
+                        <div style="font-size:0.84rem; color:${bestMeta.color}; font-weight:800; letter-spacing:1.4px; text-transform:uppercase;">${bestMeta.stars} • ${ESC(sourceTitle)}</div>
                         <h2 style="margin:3px 0 0 0; border:none; padding:0; color:#fff; font-size:1.35rem;">✨ Получено наград: ${drops.length} <small style="color:#86efac; font-size:0.85rem;">(+${totXp} XP${totDust ? `, +${totDust} ✨ пыли` : ''})</small></h2>
                     </div>
                     <div class="pp-wish-card-grid">${cardsHtml}</div>
@@ -1105,7 +1219,6 @@
         const drop = ROLL_ONE_ITEM(data, cfg.weights, null, cfg.xp);
         FINALIZE_LEVEL_UNLOCKS(data, oldLv);
         SAVE_MY_PP(data);
-
         window._ppUi.gachaLastDrops = [drop];
         SHOW_WISH_CINEMATIC([drop], cfg.label);
     };
@@ -1119,27 +1232,24 @@
         const isAdm = IS_BYPASS_ADMIN();
 
         if (!isAdm && (data.dust || 0) < cost) {
-            showMessage('✨ Недостаточно Эфирной пыли', `Для ×${n} призыва нужно <b>${cost} ✨ пыли</b> (у вас ${data.dust || 0}). Пыль копится за дубликаты в Гаче/Кейсах и уровни профиля.`);
+            showMessage('✨ Недостаточно Эфирной пыли', `Для ×${n} призыва нужно <b>${cost} ✨ пыли</b> (у вас ${data.dust || 0}).`);
             return;
         }
         const oldLv = CALC_PROFILE_LEVEL(data.xp).level;
         if (!isAdm) data.dust -= cost;
         const drops = [];
         for (let i = 0; i < n; i++) {
-            // При ×10 призыве 10-й слот гарантированно Редкая+!
-            const w = (n === 10 && i === 9 && !drops.some(d => d.item.rarity !== 'common'))
-                ? { common: 0, rare: 62, epic: 28, legendary: 10 }
+            const w = (n === 10 && i === 9 && !drops.some(d => RARITY_ORDER[d.item.rarity] >= 3))
+                ? { common: 0, rare: 0, epic: 55, legendary: 35, mythic: 10 }
                 : PAID_WISH_WEIGHTS;
             drops.push(ROLL_ONE_ITEM(data, w, null, 12));
         }
         FINALIZE_LEVEL_UNLOCKS(data, oldLv);
         SAVE_MY_PP(data);
-
         window._ppUi.gachaLastDrops = drops;
         SHOW_WISH_CINEMATIC(drops, `Астральный призыв ×${n}`);
     };
 
-    // === КЕЙСЫ ЗА ПЫЛЬ (ГОРИЗОНТАЛЬНАЯ РУЛЕТКА CS-СТИЛЯ С 2 СКОРОСТЯМИ!) ===
     window.PP_OPEN_DUST_CASE = function(caseId) {
         const key = CUR_LOGIN();
         const csDef = DUST_CASES.find(x => x.id === caseId);
@@ -1181,11 +1291,13 @@
 
         const slotHtml = it => {
             const m = RARITY_META[it.rarity];
-            const ico = it.icon || it.badge || '✨';
+            let thumb = `<div style="font-size:1.55rem; line-height:1;">${it.icon || it.badge || '✨'}</div>`;
+            if (it.type === 'frame' && it.img) thumb = `<img src="${it.img}" alt="" style="width:44px; height:44px; object-fit:contain;">`;
+            else if (it.type === 'banner' && it.img) thumb = `<div style="width:112px; height:40px; border-radius:6px; background:url('${it.img}') center/cover no-repeat; border:1px solid ${m.color};"></div>`;
             return `<div class="pp-reel-slot" style="border-color:${m.color}; background:linear-gradient(180deg, ${m.bg}, #14110f);">
-                <div style="font-size:1.55rem; line-height:1;">${ico}</div>
-                <div style="font-size:0.73rem; font-weight:700; color:#fff; max-width:112px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ESC(it.name)}</div>
-                <div style="font-size:0.65rem; font-weight:700; color:${m.color};">${m.label}</div>
+                ${thumb}
+                <div style="font-size:0.71rem; font-weight:700; color:#fff; max-width:116px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ESC(it.name)}</div>
+                <div style="font-size:0.63rem; font-weight:800; color:${m.color};">${m.label}</div>
             </div>`;
         };
 
@@ -1198,10 +1310,10 @@
         const vp = document.getElementById('pp-reel-vp');
         const strip = document.getElementById('pp-reel-strip');
         if (vp && strip) {
-            const slotW = 136;
+            const slotW = 140; // 132px + 8px gap
             const vpCenter = (vp.offsetWidth || 560) / 2;
             const jitter = Math.floor((Math.random() - 0.5) * 40);
-            const targetX = -(WIN_IDX * slotW + 64 - vpCenter + jitter);
+            const targetX = -(WIN_IDX * slotW + 66 - vpCenter + jitter);
             strip.style.transform = 'translateX(0px)';
 
             const tickSteps = isFast
@@ -1256,6 +1368,30 @@
         RENDER_LOBBY_HTML();
     };
 
+    window.PP_EQUIP_SET = function(setId) {
+        const key = CUR_LOGIN();
+        if (!key) return;
+        const data = GET_PP(key);
+        const isAdm = IS_BYPASS_ADMIN();
+        const setItems = COSMETICS.filter(c => c.set === setId);
+        let equippedAny = false;
+        setItems.forEach(it => {
+            if (isAdm || data.unlocked.includes(it.id)) {
+                if (!data.unlocked.includes(it.id)) data.unlocked.push(it.id);
+                data.equipped[it.type] = it.id;
+                equippedAny = true;
+            }
+        });
+        if (!equippedAny) {
+            showMessage('🔒 Сет ещё не открыт', 'Предметы этого сета выпадают в Гаче и Кейсах или создаются за Эфирную пыль.');
+            return;
+        }
+        SAVE_MY_PP(data);
+        const sObj = COLLECTION_MAP[setId];
+        SHOW_XP_TOAST(`✨ Надет сет «${sObj ? sObj.name : setId}»!`, 'Баннер и рамка применены к вашему профилю', sObj ? sObj.accent : '#d2b278');
+        RENDER_LOBBY_HTML();
+    };
+
     window.PP_UPLOAD_CUSTOM_BANNER = function() {
         const key = CUR_LOGIN();
         if (!key) return;
@@ -1295,7 +1431,7 @@
     };
 
     // ================================================================
-    // 7. ЛЮБИМЫЕ КЛАССЫ, ВИЗИТКА И 3 МИНИ-ТЕСТА D&D
+    // 9. ИГРОВАЯ ВИЗИТКА И 3 МИНИ-ТЕСТА D&D
     // ================================================================
     window.PP_TOGGLE_FAV_CLASS = function(clsName) {
         const key = CUR_LOGIN();
@@ -1455,8 +1591,7 @@
     function COMPUTE_ALIGNMENT(lScore, gScore) {
         const lc = lScore >= 3 ? 'Законно' : (lScore <= -3 ? 'Хаотично' : 'Нейтрально');
         const ge = gScore >= 3 ? 'добрый' : (gScore <= -3 ? 'злой' : 'нейтральный');
-        if (lc === 'Нейтрально' && ge === 'нейтральный') return 'Истинно нейтральный';
-        return `${lc}-${ge}`;
+        return (lc === 'Нейтрально' && ge === 'нейтральный') ? 'Истинно нейтральный' : `${lc}-${ge}`;
     }
 
     window.PP_START_TEST = function(kind) {
@@ -1518,7 +1653,7 @@
     };
 
     // ================================================================
-    // 8. ИНТЕРФЕЙС ВКЛАДОК: КАСТОМИЗАЦИЯ / ГАЧА / КЕЙСЫ / ТЕСТЫ / XP
+    // 10. ИНТЕРФЕЙС ВКЛАДОК: КАСТОМИЗАЦИЯ + СЕТЫ / ГАЧА / КЕЙСЫ / ТЕСТЫ / XP
     // ================================================================
     window.PP_SET_SUBTAB = function(tab) {
         if (!['overview', 'customize', 'gacha', 'cases', 'tests', 'progress'].includes(tab)) return;
@@ -1528,8 +1663,13 @@
     };
 
     window.PP_SET_CUST_CAT = function(cat) {
-        if (!['banner', 'frame', 'chat', 'title'].includes(cat)) return;
+        if (!['banner', 'frame', 'sets', 'chat', 'title'].includes(cat)) return;
         window._ppUi.custCat = cat;
+        RENDER_LOBBY_HTML();
+    };
+
+    window.PP_SET_RARITY_FILTER = function(rf) {
+        window._ppUi.rarityFilter = rf || 'all';
         RENDER_LOBBY_HTML();
     };
 
@@ -1542,21 +1682,96 @@
             </div>`;
     }
 
+    function BUILD_COLLECTIONS_GRID_HTML(pp, isAdm) {
+        const rf = window._ppUi.rarityFilter || 'all';
+        const sets = COLLECTIONS.filter(s => rf === 'all' || s.rarity === rf);
+        return `
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:11px; text-align:left;">
+                ${sets.map(s => {
+                    const items = COSMETICS.filter(c => c.set === s.id);
+                    const ownedCnt = items.filter(it => isAdm || pp.unlocked.includes(it.id)).length;
+                    const bn = items.find(it => it.type === 'banner');
+                    const frs = items.filter(it => it.type === 'frame');
+                    const rm = RARITY_META[s.rarity] || RARITY_META.legendary;
+                    const pct = items.length ? Math.round((ownedCnt / items.length) * 100) : 0;
+
+                    return `
+                        <div class="pp-cos-card ${s.rarity === 'mythic' ? 'is-mythic-card' : ''}" style="border-color:${s.accent};">
+                            <div style="position:relative; height:86px; border-radius:8px; overflow:hidden; border:1px solid ${rm.color}; background:${bn && bn.img ? `linear-gradient(90deg, rgba(10,9,14,0.68), rgba(10,9,14,0.12)), url('${bn.img}') center/cover no-repeat` : 'radial-gradient(circle, rgba(251,191,36,0.2), #151218)'}; display:flex; align-items:center; justify-content:space-between; padding:8px 10px;">
+                                <div style="display:flex; gap:6px; align-items:center; position:relative; z-index:2;">
+                                    ${frs.slice(0, 3).map(fr => `<img src="${fr.img}" alt="" style="width:62px; height:62px; object-fit:contain; filter:drop-shadow(0 0 8px rgba(0,0,0,0.85));" loading="lazy">`).join('')}
+                                </div>
+                                <span style="position:relative; z-index:2; align-self:flex-start; font-size:0.68rem; font-weight:800; padding:2px 7px; border-radius:8px; background:rgba(0,0,0,0.72); color:${rm.color}; border:1px solid ${rm.color};">${rm.stars}</span>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+                                <div>
+                                    <div style="font-weight:800; font-size:0.9rem; color:#fff;">${s.icon} ${ESC(s.name)}</div>
+                                    <div style="font-size:0.73rem; color:${s.accent};">${ESC(s.style)}</div>
+                                </div>
+                                <span style="font-size:0.76rem; font-weight:700; color:${ownedCnt === items.length ? '#86efac' : 'var(--ui-muted,#aaa)'};">Собрано ${ownedCnt}/${items.length}</span>
+                            </div>
+                            <div style="height:5px; background:rgba(0,0,0,0.5); border-radius:4px; overflow:hidden;">
+                                <div style="width:${pct}%; height:100%; background:linear-gradient(90deg, ${s.accent}, ${rm.color});"></div>
+                            </div>
+                            <button class="btn-small ${ownedCnt > 0 ? 'btn-save' : ''}" style="width:100%;" onclick="PP_EQUIP_SET('${s.id}')">
+                                ${ownedCnt === items.length ? '✨ Надеть весь сет' : (ownedCnt > 0 ? `✨ Надеть открытое (${ownedCnt}/${items.length})` : '🔒 Выпадает в Гаче / Кейсах')}
+                            </button>
+                        </div>`;
+                }).join('')}
+            </div>`;
+    }
+
     function BUILD_CUSTOMIZE_TAB_HTML(pp, lvInfo) {
         const cat = window._ppUi.custCat || 'banner';
+        const rf = window._ppUi.rarityFilter || 'all';
         const isAdm = IS_BYPASS_ADMIN();
         const lim = GET_ACCOUNT_LIMITS(lvInfo.level, isAdm);
+        const cntOf = t => COSMETICS.filter(c => c.type === t).length;
         const cats = [
-            { id: 'banner', lbl: '🖼️ Баннеры' },
-            { id: 'frame',  lbl: '⭕ Венцы и Рамки' },
-            { id: 'chat',   lbl: '💬 Стили чата' },
-            { id: 'title',  lbl: '🏷️ Титулы' }
+            { id: 'banner', lbl: `🖼️ Баннеры (${cntOf('banner')})` },
+            { id: 'frame',  lbl: `⭕ Рамки (${cntOf('frame')})` },
+            { id: 'sets',   lbl: `📚 Коллекции (${COLLECTIONS.length})` },
+            { id: 'chat',   lbl: `💬 Чат (${cntOf('chat')})` },
+            { id: 'title',  lbl: `🏷️ Титулы (${cntOf('title')})` }
         ];
-        const items = COSMETICS.filter(c => c.type === cat);
+        const rarityBtns = [
+            { id: 'all',       lbl: 'Все' },
+            { id: 'mythic',    lbl: '✦ Мифические' },
+            { id: 'legendary', lbl: '★ Легендарные' },
+            { id: 'epic',      lbl: 'Эпические' },
+            { id: 'rare',      lbl: 'Редкие' },
+            { id: 'common',    lbl: 'Обычные' }
+        ];
 
         const adminNote = isAdm
-            ? `<div style="background:rgba(168,85,247,0.14); border:1px solid #a855f7; border-radius:9px; padding:7px 12px; margin-bottom:10px; font-size:0.8rem; color:#e9d5ff; text-align:left;">👑 <b>Режим Администратора:</b> вся коллекция (включая легендарные SVG-баннеры, венцы, титулы и чаты) открыта для вас сразу!</div>`
+            ? `<div style="background:rgba(255,77,141,0.12); border:1px solid #ff4d8d; border-radius:9px; padding:7px 12px; margin-bottom:10px; font-size:0.8rem; color:#ffe4e6; text-align:left;">👑 <b>Режим Администратора:</b> все 40 баннеров, 40 рамок (включая Легендарные и Мифические арты), все коллекции, титулы и чаты открыты сразу!</div>`
             : '';
+
+        const filterBar = `
+            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:11px; align-items:center;">
+                <small style="color:var(--ui-muted,#888); margin-right:3px;">Редкость:</small>
+                ${rarityBtns.map(b => {
+                    const rm = RARITY_META[b.id];
+                    const on = rf === b.id;
+                    const st = on && rm ? `background:${rm.color}; color:#111; border-color:${rm.color}; font-weight:800;` : (rm ? `border-color:${rm.color}; color:${rm.color};` : '');
+                    return `<button data-custom-bg="${on && rm ? '1' : '0'}" class="btn-small ${on && !rm ? 'btn-save' : ''}" style="padding:3px 9px; font-size:0.74rem; ${st}" onclick="PP_SET_RARITY_FILTER('${b.id}')">${b.lbl}</button>`;
+                }).join('')}
+            </div>`;
+
+        if (cat === 'sets') {
+            return `
+                ${adminNote}
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                    <div style="display:flex; gap:5px; flex-wrap:wrap;">${cats.map(c => `<button class="btn-small ${cat === c.id ? 'btn-save' : ''}" onclick="PP_SET_CUST_CAT('${c.id}')">${c.lbl}</button>`).join('')}</div>
+                    <span style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:8px; padding:5px 11px; font-size:0.84rem; color:#c084fc;">✨ Пыль: <b>${pp.dust || 0}</b></span>
+                </div>
+                ${filterBar}
+                ${BUILD_COLLECTIONS_GRID_HTML(pp, isAdm)}`;
+        }
+
+        const items = COSMETICS
+            .filter(c => c.type === cat && (rf === 'all' || c.rarity === rf))
+            .sort((a, b) => (RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]));
 
         const customBannerRow = (cat === 'banner') ? `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px dashed var(--ui-accent,#d2b278); border-radius:10px; padding:10px 14px; margin-bottom:12px; text-align:left;">
@@ -1571,20 +1786,38 @@
             const owned = isAdm || pp.unlocked.includes(it.id);
             const eq = pp.equipped[it.type] === it.id;
             const rm = RARITY_META[it.rarity];
+            const setInfo = it.set && COLLECTION_MAP[it.set] ? COLLECTION_MAP[it.set] : null;
 
             let preview = '';
             if (it.type === 'banner') {
-                preview = `<div class="pp-bn-base ${it.cls}" style="height:72px; border-radius:8px; border:1px solid ${rm.color}; display:flex; align-items:flex-end; padding:6px 8px;">
-                    ${BANNER_SVG_ARTS[it.id] || ''}
-                    <span style="font-size:0.74rem; background:rgba(0,0,0,0.58); padding:2px 7px; border-radius:6px; color:#fff; position:relative; z-index:2;">${it.icon || '🖼️'} ${rm.stars}</span>
-                </div>`;
+                if (it.img) {
+                    preview = `<div class="pp-bn-base pp-bn-art" style="height:82px; border-radius:8px; border:1.5px solid ${rm.color}; background:linear-gradient(90deg, rgba(12,11,14,0.52), rgba(12,11,14,0.08)), url('${it.img}') center right/cover no-repeat; display:flex; align-items:flex-end; justify-content:space-between; padding:6px 8px;">
+                        ${it.rarity === 'mythic' && it.fx ? BUILD_FX_PARTICLES_HTML(it.fx, 6) : ''}
+                        <span style="font-size:0.72rem; background:rgba(0,0,0,0.68); padding:2px 7px; border-radius:6px; color:${rm.color}; font-weight:800; position:relative; z-index:3;">${rm.stars}</span>
+                        ${it.fx ? `<span style="font-size:0.66rem; background:rgba(0,0,0,0.65); padding:2px 6px; border-radius:6px; color:#e5e7eb; position:relative; z-index:3;">✨ Live FX</span>` : ''}
+                    </div>`;
+                } else {
+                    preview = `<div class="pp-bn-base ${it.cls}" style="height:74px; border-radius:8px; border:1px solid ${rm.color}; display:flex; align-items:flex-end; padding:6px 8px;">
+                        ${BANNER_SVG_ARTS[it.id] || ''}
+                        <span style="font-size:0.72rem; background:rgba(0,0,0,0.58); padding:2px 7px; border-radius:6px; color:#fff; position:relative; z-index:2;">${it.icon || '🖼️'} ${rm.stars}</span>
+                    </div>`;
+                }
             } else if (it.type === 'frame') {
-                preview = `<div style="display:flex; justify-content:center; padding:12px 0;">
-                    <span class="pp-av-stage">
-                        <div class="${it.cls}" style="width:58px; height:58px; border-radius:50%; background:var(--ui-panel,#221f1c); display:flex; align-items:center; justify-content:center; font-size:1.45rem;">${it.icon || '👤'}</div>
-                        ${FRAME_SVG_ORNAMENTS[it.id] || ''}
-                    </span>
-                </div>`;
+                if (it.img) {
+                    preview = `<div style="display:flex; justify-content:center; padding:14px 0;">
+                        <span class="pp-av-stage">
+                            <div class="pp-fr-art-host" style="width:62px; height:62px; border-radius:50%; background:radial-gradient(circle, #2a2420, #12100f); display:flex; align-items:center; justify-content:center; font-size:1.45rem;">${it.icon || '👤'}</div>
+                            <img src="${it.img}" alt="" class="pp-fr-img is-${it.rarity}" loading="lazy">
+                        </span>
+                    </div>`;
+                } else {
+                    preview = `<div style="display:flex; justify-content:center; padding:12px 0;">
+                        <span class="pp-av-stage">
+                            <div class="${it.cls}" style="width:58px; height:58px; border-radius:50%; background:var(--ui-panel,#221f1c); display:flex; align-items:center; justify-content:center; font-size:1.45rem;">${it.icon || '👤'}</div>
+                            ${FRAME_SVG_ORNAMENTS[it.id] || ''}
+                        </span>
+                    </div>`;
+                }
             } else if (it.type === 'chat') {
                 const styledCls = it.cls !== 'pp-ch-default' ? `pp-ch-styled ${it.cls}` : '';
                 preview = `<div class="${styledCls}" data-ch-mark="${ESC(it.badge || '')}" style="padding:9px 10px; border-radius:9px; font-size:0.79rem; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f);">
@@ -1609,49 +1842,50 @@
             }
 
             return `
-                <div class="pp-cos-card ${eq ? 'is-equipped' : ''} ${!owned ? 'is-locked' : ''}">
+                <div class="pp-cos-card ${eq ? 'is-equipped' : ''} ${it.rarity === 'mythic' ? 'is-mythic-card' : ''} ${!owned ? 'is-locked' : ''}">
                     ${preview}
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                        <b style="font-size:0.86rem;">${ESC(it.name)}</b>
-                        <span style="font-size:0.69rem; color:${rm.color}; background:${rm.bg}; padding:1px 6px; border-radius:8px; font-weight:700;">${rm.label}</span>
+                        <b style="font-size:0.84rem; line-height:1.2;">${ESC(it.name)}</b>
+                        <span style="font-size:0.67rem; color:${rm.color}; background:${rm.bg}; padding:1px 6px; border-radius:8px; font-weight:800; white-space:nowrap;">${rm.label}</span>
                     </div>
+                    ${setInfo ? `<div style="font-size:0.7rem; color:${setInfo.accent}; margin-top:-4px;">${setInfo.icon} ${ESC(setInfo.style)}</div>` : ''}
                     <div style="margin-top:auto; display:flex; flex-direction:column; gap:3px;">${actionBtn}</div>
                 </div>`;
         }).join('');
 
         return `
             ${adminNote}
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
-                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
                     ${cats.map(c => `<button class="btn-small ${cat === c.id ? 'btn-save' : ''}" onclick="PP_SET_CUST_CAT('${c.id}')">${c.lbl}</button>`).join('')}
                 </div>
                 <span style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:8px; padding:5px 11px; font-size:0.84rem; color:#c084fc;">
                     ✨ Эфирная пыль: <b>${pp.dust || 0}</b>
                 </span>
             </div>
+            ${filterBar}
             ${customBannerRow}
-            <div class="pp-card-grid">${cards}</div>`;
+            <div class="pp-card-grid">${cards || '<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--ui-muted,#888);">В этой редкости пока нет предметов выбранной категории.</div>'}</div>`;
     }
 
-    // === ВКЛАДКА «🌠 ГАЧА (ПРИЗЫВЫ)» — НАСТОЯЩАЯ ГАЧА С БАННЕРОМ И ×1 / ×10 ===
     function BUILD_GACHA_WISH_TAB_HTML(pp) {
         const msk = GET_MSK_PARTS();
         const isAdm = IS_BYPASS_ADMIN();
-        const featuredLegs = COSMETICS.filter(c => c.rarity === 'legendary').slice(0, 4);
+        const featuredMyths = COSMETICS.filter(c => c.rarity === 'mythic' && c.img).slice(0, 5);
 
         const freeCards = ['daily', 'weekly', 'monthly'].map(tk => {
             const cfg = FREE_WISH_POOLS[tk];
             const ready = isAdm || (pp.gacha[cfg.field] !== msk[cfg.keyProp]);
             const remMs = msk[cfg.remProp];
-            const chTxt = tk === 'daily' ? 'Обыч. 55% • Редк. 33% • Эпик 10% • Лег. 2%'
-                : (tk === 'weekly' ? 'Гарант Редкая+: Редк. 55% • Эпик 35% • Лег. 10%' : 'Гарант Эпик+: Эпик 60% • Лег. 40%');
+            const chTxt = tk === 'daily' ? 'Обыч. 46% • Редк. 30% • Эпик 15% • Лег. 7% • ✦ Миф 2%'
+                : (tk === 'weekly' ? 'Редк. 38% • Эпик 34% • Лег. 21% • ✦ Мифик 7%' : 'Эпик 22% • Лег. 52% • ✦ Мифик 26%!');
             return `
                 <div class="pp-gacha-card ${ready ? 'is-ready' : ''}">
                     <div>
                         <div style="font-size:2rem; margin-bottom:3px;">${cfg.icon}</div>
                         <div style="font-weight:700; font-size:0.96rem; color:var(--ui-accent,#e6c88c);">${cfg.label}</div>
                         <div style="font-size:0.74rem; color:var(--ui-muted,#888); margin-top:2px;">Сброс: ${cfg.resetTxt}</div>
-                        <div style="font-size:0.74rem; color:var(--ui-muted,#aaa); margin-top:6px; background:var(--ui-panel,#221f1c); padding:4px 6px; border-radius:6px;">${chTxt}</div>
+                        <div style="font-size:0.73rem; color:var(--ui-muted,#aaa); margin-top:6px; background:var(--ui-panel,#221f1c); padding:5px 6px; border-radius:6px;">${chTxt}</div>
                     </div>
                     <div>
                         ${ready
@@ -1665,35 +1899,33 @@
 
         return `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:9px 13px; margin-bottom:12px; text-align:left;">
-                <div style="font-size:0.84rem;">
-                    🕒 <b id="pp-msk-clock" style="color:var(--ui-accent,#e6c88c);">${msk.clockStr}</b>
-                    <span style="margin-left:10px;">✨ Пыль: <b style="color:#c084fc;">${pp.dust || 0}</b></span>
-                    <span style="margin-left:10px;">👑 Гарант 5★: <b style="color:#fde047;">${pp.gacha.pityLeg || 0}/15</b></span>
-                    <span style="margin-left:10px;">🔮 4★+: <b style="color:#c084fc;">${pp.gacha.pityEpic || 0}/6</b></span>
+                <div style="font-size:0.83rem; display:flex; gap:11px; flex-wrap:wrap;">
+                    <span>🕒 <b id="pp-msk-clock" style="color:var(--ui-accent,#e6c88c);">${msk.clockStr}</b></span>
+                    <span>✨ Пыль: <b style="color:#c084fc;">${pp.dust || 0}</b></span>
+                    <span title="Гарант Эпик+ каждые 6 призывов">🔮 4★+: <b style="color:#c084fc;">${pp.gacha.pityEpic || 0}/6</b></span>
+                    <span title="Гарант Легендарка+ каждые 15 призывов">👑 5★+: <b style="color:#fde047;">${pp.gacha.pityLeg || 0}/15</b></span>
+                    <span title="Гарант Мифический шедевр каждые 35 призывов">✦ 6★ Мифик: <b style="color:#ff4d8d;">${pp.gacha.pityMythic || 0}/35</b></span>
                 </div>
                 ${BUILD_SPEED_SWITCH_HTML()}
             </div>
 
-            <!-- ГЛАВНЫЙ БАННЕР АСТРАЛЬНОГО ПРИЗЫВА -->
             <div class="pp-wish-banner">
-                ${BANNER_SVG_ARTS.bn_astral}
-                <div style="position:relative; z-index:2;">
+                <div style="position:relative; z-index:2; display:flex; flex-direction:column; gap:12px;">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
                         <div>
-                            <span style="background:rgba(250,204,21,0.2); border:1px solid #fde047; color:#fde047; font-size:0.72rem; font-weight:800; padding:2px 9px; border-radius:999px;">★★★★★ АСТРАЛЬНЫЙ ПРИЗЫВ</span>
-                            <h3 style="margin:6px 0 4px 0; color:#fff; font-size:1.35rem;">Созвездия Хроник Притишья</h3>
-                            <div style="font-size:0.83rem; color:#d8d4e8; max-width:520px; line-height:1.4;">
-                                Призывайте звёздные метеоры за бесплатные попытки (по МСК) или за Эфирную пыль! Каждая <b>6-я</b> попытка гарантирует <b>Эпик+</b>, каждая <b>15-я</b> — <b>Легендарку 5★</b>.
+                            <span style="background:rgba(255,77,141,0.22); border:1px solid #ff4d8d; color:#ffe4e6; font-size:0.72rem; font-weight:800; padding:2px 10px; border-radius:999px;">✦ 6★ МИФИЧЕСКИЙ АСТРАЛЬНЫЙ ПРИЗЫВ</span>
+                            <h3 style="margin:7px 0 4px 0; color:#fff; font-size:1.4rem; text-shadow:0 2px 12px rgba(0,0,0,0.9);">Созвездия Хроник Притишья</h3>
+                            <div style="font-size:0.83rem; color:#e5e2f5; max-width:520px; line-height:1.42; text-shadow:0 1px 6px rgba(0,0,0,0.9);">
+                                40 баннеров и 40 рамок в 25 художественных стилях! Каждые <b>6</b> попыток — <b>Эпик+</b>, каждые <b>15</b> — <b>Легендарный арт 5★</b>, каждые <b>35</b> — <b>✦ Мифический шедевр 6★</b> с живыми эффектами.
                             </div>
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap; align-self:flex-end;">
-                            <button class="btn-small" style="padding:10px 14px; font-size:0.88rem; border:1px solid #c084fc;" onclick="PP_WISH_DUST(1)">🌠 ×1 Призыв<br><small style="color:#c084fc;">${isAdm ? 'Админ: 0 ✨' : PAID_WISH_COST_1 + ' ✨ пыли'}</small></button>
-                            <button class="btn-save" style="padding:10px 16px; font-size:0.88rem;" onclick="PP_WISH_DUST(10)">🌟 ×10 Призывов<br><small style="opacity:0.88;">${isAdm ? 'Админ: 0 ✨' : PAID_WISH_COST_10 + ' ✨ (−10%)'}</small></button>
+                            <button class="btn-small" style="padding:10px 14px; font-size:0.88rem; border:1px solid #c084fc; background:rgba(20,16,34,0.88);" onclick="PP_WISH_DUST(1)">🌠 ×1 Призыв<br><small style="color:#c084fc;">${isAdm ? 'Админ: 0 ✨' : PAID_WISH_COST_1 + ' ✨ пыли'}</small></button>
+                            <button class="btn-save" style="padding:10px 16px; font-size:0.88rem;" onclick="PP_WISH_DUST(10)">🌟 ×10 Призывов<br><small style="opacity:0.9;">${isAdm ? 'Админ: 0 ✨' : PAID_WISH_COST_10 + ' ✨ (−10%)'}</small></button>
                         </div>
                     </div>
-
-                    <div style="display:flex; gap:7px; flex-wrap:wrap; margin-top:12px;">
-                        ${featuredLegs.map(it => `<span style="background:rgba(15,12,24,0.72); border:1px solid rgba(251,191,36,0.55); border-radius:8px; padding:4px 9px; font-size:0.76rem; color:#fef08a;">${it.icon || '✨'} ${ESC(it.name)}</span>`).join('')}
+                    <div style="display:flex; gap:7px; flex-wrap:wrap;">
+                        ${featuredMyths.map(it => `<span style="background:rgba(15,10,24,0.78); border:1px solid rgba(255,77,141,0.65); border-radius:8px; padding:4px 9px; font-size:0.75rem; color:#ffe4e6;">✦ ${it.icon || '✨'} ${ESC(it.name)}</span>`).join('')}
                     </div>
                 </div>
             </div>
@@ -1702,7 +1934,6 @@
             <div class="pp-gacha-grid">${freeCards}</div>`;
     }
 
-    // === ВКЛАДКА «📦 КЕЙСЫ» — ОТДЕЛЬНЫЕ КЕЙСЫ ЗА ПЫЛЬ С РУЛЕТКОЙ CS-СТИЛЯ ===
     function BUILD_CASES_TAB_HTML(pp) {
         const isAdm = IS_BYPASS_ADMIN();
         const drop = window._ppUi.caseLastDrop;
@@ -1710,21 +1941,19 @@
         const dropBanner = drop ? (() => {
             const rm = RARITY_META[drop.item.rarity];
             const typeLbl = { banner: 'Баннер профиля', frame: 'Рамка аватара', chat: 'Стиль чата', title: 'Титул' }[drop.item.type] || 'Косметика';
-            const ico = drop.item.icon || drop.item.badge || '✨';
-            const confettiHtml = drop.fresh ? Array.from({ length: 16 }, (_, i) => {
-                const ang = (Math.PI * 2 * i) / 16;
-                const d = 45 + Math.random() * 75;
-                const cols = [rm.color, '#fde047', '#fff', '#c084fc', '#38bdf8'];
+            const confettiHtml = drop.fresh ? Array.from({ length: 18 }, (_, i) => {
+                const ang = (Math.PI * 2 * i) / 18, d = 45 + Math.random() * 80;
+                const cols = [rm.color, '#fde047', '#fff', '#c084fc', '#ff4d8d'];
                 return `<span class="pp-confetti" style="left:50%; top:50%; background:${cols[i % cols.length]}; --cx:${Math.round(Math.cos(ang)*d)}px; --cy:${Math.round(Math.sin(ang)*d)}px;"></span>`;
             }).join('') : '';
             drop.fresh = false;
             return `
-                <div class="pp-drop-reveal" style="background:linear-gradient(135deg, ${rm.bg}, #161412); border:2px solid ${rm.color}; box-shadow:0 0 24px ${rm.glow}; border-radius:12px; padding:14px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
+                <div class="pp-drop-reveal" style="background:linear-gradient(135deg, ${rm.bg}, #161412); border:2px solid ${rm.color}; box-shadow:0 0 26px ${rm.glow}; border-radius:12px; padding:14px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
                     ${confettiHtml}
                     <div style="display:flex; align-items:center; gap:12px;">
-                        <div style="width:50px; height:50px; border-radius:11px; background:rgba(0,0,0,0.45); border:2px solid ${rm.color}; display:flex; align-items:center; justify-content:center; font-size:1.7rem;">${ico}</div>
+                        <div style="width:74px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">${BUILD_DROP_THUMB_HTML(drop.item, rm)}</div>
                         <div>
-                            <div style="font-size:0.76rem; color:${rm.color}; font-weight:800; text-transform:uppercase;">${ESC(drop.caseName || 'Кейс')} • ${rm.label} (${typeLbl})</div>
+                            <div style="font-size:0.75rem; color:${rm.color}; font-weight:800; text-transform:uppercase;">${ESC(drop.caseName || 'Кейс')} • ${rm.stars} ${rm.label} (${typeLbl})</div>
                             <div style="font-size:1.15rem; font-weight:800; color:#fff; margin:2px 0;">✨ ${ESC(drop.item.name)}</div>
                             <div style="font-size:0.82rem; color:#ddd;">
                                 ${drop.isDup ? `Дубликат → <b style="color:#c084fc;">+${drop.dustGain} ✨ пыли</b> и <b>+${drop.xpGain} XP</b>!` : `Добавлено в вашу коллекцию! <b>+${drop.xpGain} XP</b>.`}
@@ -1737,17 +1966,19 @@
 
         const inspectObj = window._ppUi.inspectCaseId ? DUST_CASES.find(x => x.id === window._ppUi.inspectCaseId) : null;
         const inspectHtml = inspectObj ? (() => {
-            const pool = COSMETICS.filter(c => !c.free && (!inspectObj.filterType || inspectObj.filterType.includes(c.type)) && (inspectObj.weights[c.rarity] || 0) > 0);
+            const pool = COSMETICS
+                .filter(c => !c.free && (!inspectObj.filterType || inspectObj.filterType.includes(c.type)) && (inspectObj.weights[c.rarity] || 0) > 0)
+                .sort((a, b) => RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]);
             return `
                 <div style="background:var(--ui-panel2,#161412); border:1px solid ${inspectObj.accent}; border-radius:10px; padding:11px 13px; margin-bottom:14px; text-align:left;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <b style="color:${inspectObj.accent};">🔍 Содержимое: ${inspectObj.icon} ${ESC(inspectObj.name)}</b>
+                        <b style="color:${inspectObj.accent};">🔍 Содержимое: ${ESC(inspectObj.name)} (${pool.length} предметов)</b>
                         <button class="btn-small" style="padding:2px 7px;" onclick="window._ppUi.inspectCaseId=null; RENDER_LOBBY_HTML();">✕</button>
                     </div>
-                    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                    <div style="display:flex; gap:5px; flex-wrap:wrap; max-height:190px; overflow-y:auto;">
                         ${pool.map(it => {
                             const rm = RARITY_META[it.rarity];
-                            return `<span style="font-size:0.74rem; padding:3px 8px; border-radius:7px; background:${rm.bg}; border:1px solid ${rm.color}; color:#fff;">${it.icon || it.badge || '✨'} ${ESC(it.name)}</span>`;
+                            return `<span style="font-size:0.73rem; padding:3px 8px; border-radius:7px; background:${rm.bg}; border:1px solid ${rm.color}; color:#fff;">${it.icon || it.badge || '✨'} ${ESC(it.name)}</span>`;
                         }).join('')}
                     </div>
                 </div>`;
@@ -1755,14 +1986,15 @@
 
         const casesCards = DUST_CASES.map(c => {
             const canAfford = isAdm || (pp.dust || 0) >= c.cost;
-            const wParts = Object.entries(c.weights).filter(([, v]) => v > 0).map(([r, v]) => `<span style="color:${RARITY_META[r].color};">${RARITY_META[r].label.slice(0,4)}. ${v}%</span>`).join(' • ');
+            const wParts = Object.entries(c.weights).filter(([, v]) => v > 0)
+                .map(([r, v]) => `<span style="color:${RARITY_META[r].color};">${RARITY_META[r].label.slice(0,4)}. ${v}%</span>`).join(' • ');
             return `
                 <div class="pp-gacha-card" style="border-color:${c.accent};">
                     <div>
-                        <div style="font-size:2.3rem; margin-bottom:4px;">${c.icon}</div>
+                        <img src="${c.img}" alt="${ESC(c.name)}" class="pp-chest-art" loading="lazy">
                         <div style="font-weight:800; font-size:0.98rem; color:${c.accent};">${ESC(c.name)}</div>
-                        <div style="font-size:0.78rem; color:var(--ui-muted,#aaa); margin-top:4px; line-height:1.35;">${ESC(c.desc)}</div>
-                        <div style="font-size:0.72rem; margin-top:7px; background:var(--ui-panel,#221f1c); padding:5px 6px; border-radius:6px;">${wParts}</div>
+                        <div style="font-size:0.77rem; color:var(--ui-muted,#aaa); margin-top:4px; line-height:1.35;">${ESC(c.desc)}</div>
+                        <div style="font-size:0.71rem; margin-top:7px; background:var(--ui-panel,#221f1c); padding:5px 6px; border-radius:6px;">${wParts}</div>
                     </div>
                     <div style="display:flex; flex-direction:column; gap:5px;">
                         <button class="btn-save" style="width:100%; padding:9px; font-size:0.88rem;" ${window._ppUi.caseSpinning ? 'disabled' : ''} onclick="PP_OPEN_DUST_CASE('${c.id}')">
@@ -1795,11 +2027,10 @@
 
         const milestonesHtml = LEVEL_MILESTONES.map(m => {
             const done = isAdm || lvInfo.level >= m.lv;
-            return `
-                <div style="display:flex; align-items:center; gap:10px; padding:8px 11px; border-radius:8px; background:var(--ui-panel,#221f1c); border:1px solid ${done ? '#4d7c58' : 'var(--ui-border,#3e372f)'}; opacity:${done ? '1' : '0.82'};">
-                    <span style="min-width:58px; font-weight:800; color:${done ? '#86efac' : 'var(--ui-accent,#d2b278)'};">${done ? '✅' : '🔒'} Ур.${m.lv}</span>
-                    <span style="font-size:0.83rem; color:var(--ui-text,#ddd);">${m.reward}</span>
-                </div>`;
+            return `<div style="display:flex; align-items:center; gap:10px; padding:8px 11px; border-radius:8px; background:var(--ui-panel,#221f1c); border:1px solid ${done ? '#4d7c58' : 'var(--ui-border,#3e372f)'}; opacity:${done ? '1' : '0.82'};">
+                <span style="min-width:58px; font-weight:800; color:${done ? '#86efac' : 'var(--ui-accent,#d2b278)'};">${done ? '✅' : '🔒'} Ур.${m.lv}</span>
+                <span style="font-size:0.83rem; color:var(--ui-text,#ddd);">${m.reward}</span>
+            </div>`;
         }).join('');
 
         const sourcesHtml = XP_SOURCES_GUIDE.map(s => `
@@ -1812,16 +2043,12 @@
             <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:14px; text-align:left;">
                 <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:11px; padding:14px; display:flex; flex-direction:column; gap:7px;">
                     <b style="color:var(--ui-accent,#e6c88c); font-size:0.96rem;">⚡ От чего зависит прокачка (XP профиля)</b>
-                    <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); margin-bottom:2px;">
-                        Сегодня получено: визит <b>${caps.visitDone ? '✅' : '—'}</b> • чат <b>${caps.chatCnt || 0}/5</b> • посты/темы <b>${caps.postCnt || 0}/2</b> • реакции <b>${caps.reactCnt || 0}/4</b>
-                    </div>
+                    <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); margin-bottom:2px;">Сегодня: визит <b>${caps.visitDone ? '✅' : '—'}</b> • чат <b>${caps.chatCnt || 0}/5</b> • посты/темы <b>${caps.postCnt || 0}/2</b> • реакции <b>${caps.reactCnt || 0}/4</b></div>
                     ${sourcesHtml}
                 </div>
                 <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:11px; padding:14px; display:flex; flex-direction:column; gap:7px;">
                     <b style="color:var(--ui-accent,#e6c88c); font-size:0.96rem;">🏆 Награды и расширение лимитов по уровням</b>
-                    <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); margin-bottom:2px;">
-                        Текущий уровень: <b style="color:#86efac;">Ур. ${lvInfo.level}</b> (${lvInfo.xp} / ${lvInfo.nextCeil} XP до след. уровня)
-                    </div>
+                    <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); margin-bottom:2px;">Текущий уровень: <b style="color:#86efac;">Ур. ${lvInfo.level}</b> (${lvInfo.xp} / ${lvInfo.nextCeil} XP)</div>
                     ${milestonesHtml}
                 </div>
             </div>`;
@@ -1832,8 +2059,7 @@
         if (active === 'class' || active === 'align' || active === 'race') {
             const list = active === 'class' ? CLASS_QUIZ : (active === 'race' ? RACE_QUIZ : ALIGN_QUIZ);
             const titles = { class: '⚔️ Тест: Какой класс D&D тебе подходит?', align: '⚖️ Тест: Твоё мировоззрение D&D', race: '🧬 Тест: Какая раса D&D тебе близка?' };
-            const step = window._ppUi.testStep || 0;
-            const q = list[step];
+            const step = window._ppUi.testStep || 0, q = list[step];
             return `
                 <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-accent,#d2b278); border-radius:12px; padding:18px; text-align:left; max-width:680px; margin:0 auto;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -1844,9 +2070,7 @@
                     <div style="display:flex; flex-direction:column; gap:8px;">
                         ${q.opts.map((o, idx) => `<button class="btn-small" style="text-align:left; padding:11px 14px; font-size:0.9rem; line-height:1.35;" onclick="PP_ANSWER_TEST(${idx})">${ESC(o.t)}</button>`).join('')}
                     </div>
-                    <div style="margin-top:14px; text-align:right;">
-                        <button class="btn-small" onclick="window._ppUi.activeTest=null; RENDER_LOBBY_HTML();">Отменить</button>
-                    </div>
+                    <div style="margin-top:14px; text-align:right;"><button class="btn-small" onclick="window._ppUi.activeTest=null; RENDER_LOBBY_HTML();">Отменить</button></div>
                 </div>`;
         }
 
@@ -1868,7 +2092,6 @@
                         ${clsRes ? `<button class="btn-small" onclick="SET_HUB_MAIN_TAB('play', 'player_chars', 'create')">⚔️ Создать героя</button>` : ''}
                     </div>
                 </div>
-
                 <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:12px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
                     <div>
                         <div style="font-size:1.05rem; font-weight:700; color:var(--ui-accent,#d2b278); margin-bottom:5px;">⚖️ Твоё мировоззрение D&D</div>
@@ -1880,7 +2103,6 @@
                     </div>
                     <button class="btn-save btn-small" style="padding:8px;" onclick="PP_START_TEST('align')">${algRes ? '🔄 Пройти заново' : '▶️ Пройти (+35 XP)'}</button>
                 </div>
-
                 <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:12px; padding:14px; display:flex; flex-direction:column; justify-content:space-between; gap:10px;">
                     <div>
                         <div style="font-size:1.05rem; font-weight:700; color:var(--ui-accent,#d2b278); margin-bottom:5px;">🧬 Какая раса тебе близка?</div>
@@ -1893,7 +2115,6 @@
                     <button class="btn-save btn-small" style="padding:8px;" onclick="PP_START_TEST('race')">${raceRes ? '🔄 Пройти заново' : '▶️ Пройти (+35 XP)'}</button>
                 </div>
             </div>
-
             <label style="display:inline-flex; align-items:center; gap:8px; margin-top:13px; cursor:pointer; font-size:0.85rem;">
                 <input type="checkbox" ${pp.tests.showBadges !== false ? 'checked' : ''} onchange="PP_TOGGLE_TEST_BADGES()" style="width:auto;">
                 <span>Показывать значки результатов тестов в шапке моего профиля</span>
@@ -1901,7 +2122,7 @@
     }
 
     // ================================================================
-    // 9. ДЕКОРИРОВАНИЕ ПРОФИЛЯ, ЧУЖИХ ПРОФИЛЕЙ, ЧАТА И ЛЕНТЫ
+    // 11. ДЕКОРИРОВАНИЕ ПРОФИЛЯ, ЧУЖИХ ПРОФИЛЕЙ, ЧАТА, ЛЕНТЫ И ХУКИ
     // ================================================================
     function BUILD_BADGES_ROW_HTML(pp, lvInfo) {
         const badges = [BUILD_DESIGNER_TITLE_HTML(GET_TITLE_OBJ(pp), lvInfo.level)];
@@ -1945,14 +2166,11 @@
                     </div>
                 </div>`;
         }
-
         const pills = BUILD_FAVS_PILLS_HTML(pp);
         return `
             <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:10px 13px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; text-align:left;">
                 <div style="flex:1; min-width:220px;">
-                    ${pills
-                        ? `<div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">${pills}</div>`
-                        : `<span style="font-size:0.82rem; color:var(--ui-muted,#888);">🎭 Игровая визитка не заполнена — укажите любимые классы, роль и стиль игр!</span>`}
+                    ${pills ? `<div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">${pills}</div>` : `<span style="font-size:0.82rem; color:var(--ui-muted,#888);">🎭 Игровая визитка не заполнена — укажите любимые классы, роль и стиль игр!</span>`}
                     ${f.motto ? `<div style="font-size:0.8rem; color:var(--ui-muted,#bbb); font-style:italic; margin-top:5px;">«${ESC(f.motto)}»</div>` : ''}
                 </div>
                 <button class="btn-small" onclick="window._ppUi.editingFavs=true; RENDER_LOBBY_HTML();">🎭 ${pills ? 'Изменить визитку' : 'Указать любимые классы'}</button>
@@ -1972,7 +2190,7 @@
 
         const banner = panel.querySelector('.hub-profile-banner');
         if (banner && !window._hubEditingProfile) {
-            APPLY_BANNER_DECOR(banner, pp);
+            APPLY_BANNER_DECOR(banner, pp, true);
             const avEl = banner.querySelector('img, div[style*="border-radius:50%"]');
             if (avEl) APPLY_AVATAR_FRAME(avEl, pp, true);
 
@@ -1980,15 +2198,15 @@
             if (h2 && !banner.querySelector('[data-pp-xp-box]')) {
                 const xpBox = document.createElement('div');
                 xpBox.setAttribute('data-pp-xp-box', '1');
-                xpBox.style.cssText = 'margin-top:8px; position:relative; z-index:2;';
+                xpBox.style.cssText = 'margin-top:8px; position:relative; z-index:3;';
                 xpBox.innerHTML = `
                     <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-bottom:7px;">${BUILD_BADGES_ROW_HTML(pp, lvInfo)}</div>
                     <div style="max-width:430px;">
-                        <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#e5dfd5; margin-bottom:3px;">
+                        <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#e5dfd5; margin-bottom:3px; text-shadow:0 1px 4px rgba(0,0,0,0.85);">
                             <span>Прогресс профиля (Ур. ${lvInfo.level})</span>
                             <span>${lvInfo.xp} / ${lvInfo.nextCeil} XP • ✨ ${pp.dust || 0} пыли</span>
                         </div>
-                        <div style="height:6px; background:rgba(0,0,0,0.58); border-radius:4px; overflow:hidden; border:1px solid rgba(255,255,255,0.18);">
+                        <div style="height:6px; background:rgba(0,0,0,0.62); border-radius:4px; overflow:hidden; border:1px solid rgba(255,255,255,0.2);">
                             <div style="width:${lvInfo.pct}%; height:100%; background:linear-gradient(90deg, #c8a66a, #fde047); transition:width 0.3s;"></div>
                         </div>
                     </div>`;
@@ -2138,9 +2356,6 @@
         }
     }
 
-    // ================================================================
-    // 10. БАЛАНСНЫЕ ЛИМИТЫ И ХУКИ В ПРИЛОЖЕНИЕ
-    // ================================================================
     function CHECK_HERO_LIMIT_BEFORE_CREATE() {
         if (IS_BYPASS_ADMIN()) return true;
         const u = CUR_USER(), key = CUR_LOGIN();
@@ -2208,7 +2423,7 @@
 
             const hdr = cont.firstElementChild;
             if (hdr) {
-                APPLY_BANNER_DECOR(hdr, pp);
+                APPLY_BANNER_DECOR(hdr, pp, true);
                 hdr.style.padding = '14px';
                 hdr.style.borderRadius = '10px';
                 const av = hdr.querySelector('img, div[style*="border-radius:50%"]');
@@ -2238,7 +2453,7 @@
             const lvInfo = CALC_PROFILE_LEVEL(pp.xp);
             const topCard = profCol.children[1];
             if (topCard) {
-                APPLY_BANNER_DECOR(topCard, pp);
+                APPLY_BANNER_DECOR(topCard, pp, false);
                 topCard.style.padding = '12px 8px';
                 topCard.style.borderRadius = '9px';
                 const av = topCard.querySelector('img, div[style*="border-radius:50%"]');
