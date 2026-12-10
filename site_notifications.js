@@ -406,25 +406,11 @@
   window.SN_OPEN_EXTERNAL_NOTIFS_IN_PROFILE = function() {
     const modal = document.getElementById('site-notif-modal');
     if (modal) modal.classList.remove('active');
-    if (typeof window.SET_HUB_MAIN_TAB === 'function') {
+    if (typeof window.OPEN_EXTERNAL_NOTIF_MODAL === 'function') {
+      window.OPEN_EXTERNAL_NOTIF_MODAL();
+    } else if (typeof window.SET_HUB_MAIN_TAB === 'function') {
       window.SET_HUB_MAIN_TAB('profile');
     }
-    if (typeof window.PP_SET_SUBTAB === 'function') {
-      window.PP_SET_SUBTAB('notifs');
-    }
-    setTimeout(() => {
-      const target = document.getElementById('sn-profile-settings-box') || document.getElementById('ext-notif-profile-box')
-        || Array.from(document.querySelectorAll('#lobby-screen .panel, #lobby-screen div')).find(el => {
-          const txt = (el.textContent || '');
-          return el.children.length > 0 && el.children.length < 12 && (txt.includes('Discord') || txt.includes('Telegram')) && txt.includes('уведом');
-        });
-      if (target && typeof target.scrollIntoView === 'function') {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        const prevOutline = target.style.outline;
-        target.style.outline = '2px solid var(--ui-accent, #d2b278)';
-        setTimeout(() => { target.style.outline = prevOutline || ''; }, 2400);
-      }
-    }, 180);
   };
 
   window.SN_TEST_NOTIFICATION = function() {
@@ -470,6 +456,7 @@
   window.SN_REFRESH_PROFILE_SETTINGS = function() {
     const host = document.getElementById('sn-profile-settings-box');
     if (host) host.outerHTML = window.SN_BUILD_PROFILE_SETTINGS_HTML();
+    if (typeof window.EXT_REFRESH_PROFILE_STRIP === 'function') window.EXT_REFRESH_PROFILE_STRIP();
   };
 
   window.SN_BUILD_PROFILE_SETTINGS_HTML = function() {
@@ -580,7 +567,6 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--ui-border,#3e372f); padding-bottom:9px; margin-bottom:11px; flex-wrap:wrap;">
         <h2 style="margin:0; border:none; padding:0; font-size:1.2rem;">🔔 Центр уведомлений</h2>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn-small" title="Открыть настройки уведомлений в Профиле" onclick="SN_OPEN_SETTINGS_IN_PROFILE()">⚙️ Настройки в Профиле</button>
           <button class="btn-small" onclick="SN_MARK_READ(null)">✓ Прочитать всё</button>
           <button class="btn-small btn-danger" onclick="SN_CLEAR_FEED()">🗑️ Очистить</button>
           <button class="btn-small" onclick="document.getElementById('site-notif-modal').classList.remove('active')">✕</button>

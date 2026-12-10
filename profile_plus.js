@@ -1,12 +1,12 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 8.6 (55 .webp Кубов с анимацией и пьедесталами, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
+// 🏆 ПРОФИЛЬ 8.7 (55 .webp Кубов с анимацией и пьедесталами, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
 // 47 БАННЕРОВ, 47 РАМОК, 20 СТИЛЕЙ ЧАТА (83 .WEBP АРТА),
 // 12 УНИКАЛЬНЫХ МИФИЧЕСКИХ СЦЕН БАННЕРОВ + 14 УНИКАЛЬНЫХ МИФИЧЕСКИХ
 // ЭФФЕКТОВ РАМОК + НАСТРОЙКА ЦВЕТА СВЕЧЕНИЯ, РОВНОЕ ОТОБРАЖЕНИЕ
 // КАСТОМИЗАЦИИ И РАМОК В ЧАТЕ ПОЛЬЗОВАТЕЛЕЙ (profile_plus.js)
 // Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
 // ================================================================
-(function INIT_PROFILE_PLUS_V8_6() {
+(function INIT_PROFILE_PLUS_V8_7() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
     const LS_SPEED_KEY = 'dnd_pp_anim_speed_v1';
@@ -3410,7 +3410,7 @@
     };
 
     window.PP_SET_SUBTAB = function(tab) {
-        if (!['overview', 'customize', 'forge', 'gacha', 'cases', 'achievements', 'tests', 'progress', 'notifs'].includes(tab)) return;
+        if (!['overview', 'customize', 'forge', 'gacha', 'cases', 'achievements', 'tests', 'progress'].includes(tab)) return;
         window._ppUi.subTab = tab;
         window._ppUi.activeTest = null;
         RENDER_LOBBY_HTML();
@@ -4111,20 +4111,6 @@
             <div class="pp-cases-grid">${casesCards}</div>`;
     }
 
-    function BUILD_NOTIFS_TAB_HTML() {
-        const siteHtml = (typeof window.SN_BUILD_PROFILE_SETTINGS_HTML === 'function')
-            ? window.SN_BUILD_PROFILE_SETTINGS_HTML()
-            : `<div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:14px; color:var(--ui-muted,#aaa); margin-bottom:12px;">Модуль уведомлений на сайте (site_notifications.js) не подключён.</div>`;
-        const extHtml = (typeof window.EXT_BUILD_PROFILE_PANEL_HTML === 'function')
-            ? window.EXT_BUILD_PROFILE_PANEL_HTML()
-            : `<div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:14px; color:var(--ui-muted,#aaa);">Модуль внешних уведомлений (external_notifications.js) не подключён.</div>`;
-        return `
-            <div style="display:flex; flex-direction:column; gap:12px; text-align:left;">
-                ${siteHtml}
-                ${extHtml}
-            </div>`;
-    }
-
     function BUILD_PROGRESS_TAB_HTML(pp, lvInfo) {
         const msk = GET_MSK_PARTS();
         const caps = (pp.dailyCaps && pp.dailyCaps.day === msk.dayKey) ? pp.dailyCaps : { chatCnt: 0, postCnt: 0, reactCnt: 0, visitDone: false };
@@ -4320,6 +4306,7 @@
         }
 
         if (banner && !panel.querySelector('[data-pp-subtabs]')) {
+            if (window._ppUi.subTab === 'notifs') window._ppUi.subTab = 'overview';
             const st = window._ppUi.subTab || 'overview';
             const achReady = COUNT_CLAIMABLE_ACHIEVEMENTS(key);
             const gBadge = freeGacha > 0 ? ` <span style="background:#4d7c58; color:#fff; border-radius:10px; padding:1px 6px; font-size:0.68rem; margin-left:2px;">${freeGacha}</span>` : '';
@@ -4338,7 +4325,6 @@
                 ${mkBtn('achievements', `🏆 Ачивки${aBadge}`)}
                 ${mkBtn('tests',        '🧭 Тесты')}
                 ${mkBtn('progress',     '⭐ Уровень')}
-                ${mkBtn('notifs',       '🔔 Уведы')}
             `;
             banner.after(subBar);
 
@@ -4354,7 +4340,6 @@
                 else if (st === 'achievements') body.innerHTML = BUILD_ACHIEVEMENTS_TAB_HTML(pp);
                 else if (st === 'tests') body.innerHTML = BUILD_TESTS_TAB_HTML(pp);
                 else if (st === 'progress') body.innerHTML = BUILD_PROGRESS_TAB_HTML(pp, lvInfo);
-                else if (st === 'notifs') body.innerHTML = BUILD_NOTIFS_TAB_HTML();
                 subBar.after(body);
                 ACTIVATE_MYTHIC_FRAME_CANVAS_IN(body);
                 if (typeof window.DICE_ACTIVATE_FX_IN === 'function') window.DICE_ACTIVATE_FX_IN(body);

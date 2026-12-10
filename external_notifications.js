@@ -1,5 +1,5 @@
 // ================================================================
-// 📡 ВНЕШНИЕ УВЕДОМЛЕНИЯ С САЙТА v2.2 (external_notifications.js)
+// 📡 ВНЕШНИЕ УВЕДОМЛЕНИЯ С САЙТА v2.3 (external_notifications.js)
 // Доставляют оповещения, даже когда браузер/вкладка полностью закрыты!
 // • Понятный выбор способа для каждого игрока (Discord / ntfy / PWA / Telegram / Несколько)
 // • Встроенные пошаговые инструкции «куда нажимать» для каждого канала
@@ -8,7 +8,7 @@
 // • Быстрая полоска статуса и выбора канала в Профиле игрока
 // • Кнопка для ГМ «📣 Созвать партию за стол (Push)»
 // ================================================================
-(function INIT_EXTERNAL_NOTIFICATIONS_V22() {
+(function INIT_EXTERNAL_NOTIFICATIONS_V23() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_MY_EXT_KEY = 'dnd_ext_notif_my_v1';
     const LS_RELAY_KEY = 'dnd_ext_notif_relay_v1';
@@ -1048,6 +1048,12 @@
         `;
     }
 
+    function DESCRIBE_COMBINED_STATUS() {
+        const snOn = !(window._snPrefs && window._snPrefs.enabled === false);
+        const sitePart = snOn ? 'на сайте вкл.' : 'на сайте выкл.';
+        return `${sitePart} • ${DESCRIBE_MY_CHANNEL_SHORT()}`;
+    }
+
     window.EXT_BUILD_PROFILE_PANEL_HTML = function() {
         return `
             <div id="ext-notif-profile-host" style="display:flex; flex-direction:column; gap:10px; text-align:left;">
@@ -1063,27 +1069,81 @@
             </div>`;
     };
 
+    window.RENDER_EXT_NOTIF_SETTINGS_MODAL = function() {
+        const cont = document.getElementById('ext-notif-settings-content');
+        if (!cont) return;
+        const siteHtml = (typeof window.SN_BUILD_PROFILE_SETTINGS_HTML === 'function')
+            ? window.SN_BUILD_PROFILE_SETTINGS_HTML()
+            : '';
+        cont.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--ui-border,#3e372f); padding-bottom:9px; margin-bottom:12px;">
+                <h2 style="margin:0; border:none; padding:0; font-size:1.18rem;">🔔 Настройки уведомлений</h2>
+                <button class="btn-small" onclick="document.getElementById('ext-notif-settings-modal').classList.remove('active')">✕</button>
+            </div>
+            <div style="max-height:74vh; overflow-y:auto; padding-right:4px; display:flex; flex-direction:column; gap:12px;">
+                ${siteHtml}
+                ${window.EXT_BUILD_PROFILE_PANEL_HTML()}
+            </div>
+        `;
+    };
+
     window.EXT_REFRESH_PROFILE_PANEL = function() {
         const host = document.getElementById('ext-notif-profile-host');
         if (host) {
             host.outerHTML = window.EXT_BUILD_PROFILE_PANEL_HTML();
         }
+        INJECT_PROFILE_CHANNEL_STRIP();
+    };
+
+    window.EXT_REFRESH_PROFILE_STRIP = function() {
+        INJECT_PROFILE_CHANNEL_STRIP();
     };
 
     function RENDER_EXT_IF_OPEN() {
-        window.EXT_REFRESH_PROFILE_PANEL();
+        if (document.getElementById('ext-notif-settings-modal')?.classList.contains('active')) {
+            window.EXT_REFRESH_PROFILE_PANEL();
+        } else {
+            INJECT_PROFILE_CHANNEL_STRIP();
+        }
     }
 
     window.OPEN_EXTERNAL_NOTIF_MODAL = function() {
-        const modal = document.getElementById('site-notif-modal');
-        if (modal) modal.classList.remove('active');
-        if (typeof window.SET_HUB_MAIN_TAB === 'function') window.SET_HUB_MAIN_TAB('profile');
-        if (typeof window.PP_SET_SUBTAB === 'function') window.PP_SET_SUBTAB('notifs');
+        const feedModal = document.getElementById('site-notif-modal');
+        if (feedModal) feedModal.classList.remove('active');
+        let m = document.getElementById('ext-notif-settings-modal');
+        if (!m) {
+            m = document.createElement('div');
+            m.className = 'modal';
+            m.id = 'ext-notif-settings-modal';
+            m.style.zIndex = '96450';
+            m.innerHTML = `<div class="modal-content" id="ext-notif-settings-content" style="max-width:740px; width:96%; padding:16px 18px;"></div>`;
+            m.addEventListener('click', e => { if (e.target === m) m.classList.remove('active'); });
+            document.body.appendChild(m);
+        }
+        m.classList.add('active');
+        window.RENDER_EXT_NOTIF_SETTINGS_MODAL();
     };
 
     function INJECT_PROFILE_CHANNEL_STRIP() {
-        // Больше не дублируем отдельную полоску над вкладками — все настройки живут в Профиль -> 🔔 Уведомления
-        document.getElementById('ext-prof-notif-strip')?.remove();
+        if (CUR_ROOM() || window._hubMainTab !== 'profile' || window._hubEditingProfile) return;
+        const panel = document.querySelector('#lobby-screen .hub-shell > .panel');
+        if (!panel) return;
+        const banner = panel.querySelector('.hub-profile-banner');
+        if (!banner) return;
+
+        let strip = document.getElementById('ext-prof-notif-strip');
+        if (!strip) {
+            strip = document.createElement('div');
+            strip.id = 'ext-prof-notif-strip';
+            strip.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:9px; padding:8px 12px; margin-bottom:12px; font-size:0.82rem; text-align:left;';
+            const subTabs = panel.querySelector('[data-pp-subtabs]');
+            if (subTabs) subTabs.before(strip);
+            else banner.after(strip);
+        }
+        strip.innerHTML = `
+            <span style="color:var(--ui-muted,#aaa);">🔔 <b>Уведомления:</b> <span style="color:var(--ui-accent,#e6c88c);">${ESC(DESCRIBE_COMBINED_STATUS())}</span></span>
+            <button class="btn-small" onclick="OPEN_EXTERNAL_NOTIF_MODAL()">⚙️ Настроить</button>
+        `;
     }
 
     function INJECT_GM_SUMMON_BTN() {
