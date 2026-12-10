@@ -1,12 +1,12 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 8.2 (55 .webp Кубов с анимацией и пьедесталами, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
+// 🏆 ПРОФИЛЬ 8.3 (55 .webp Кубов с анимацией и пьедесталами, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
 // 47 БАННЕРОВ, 47 РАМОК, 20 СТИЛЕЙ ЧАТА (83 .WEBP АРТА),
 // 12 УНИКАЛЬНЫХ МИФИЧЕСКИХ СЦЕН БАННЕРОВ + 14 УНИКАЛЬНЫХ МИФИЧЕСКИХ
 // ЭФФЕКТОВ РАМОК + НАСТРОЙКА ЦВЕТА СВЕЧЕНИЯ, РОВНОЕ ОТОБРАЖЕНИЕ
 // КАСТОМИЗАЦИИ И РАМОК В ЧАТЕ ПОЛЬЗОВАТЕЛЕЙ (profile_plus.js)
 // Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
 // ================================================================
-(function INIT_PROFILE_PLUS_V8_2() {
+(function INIT_PROFILE_PLUS_V8_3() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
     const LS_SPEED_KEY = 'dnd_pp_anim_speed_v1';
@@ -2541,6 +2541,7 @@
                         <div class="pp-wish-card-grid">${cardsHtml}</div>
                         <button class="btn-save" style="padding:10px 28px; font-size:0.96rem;" onclick="document.getElementById('pp-wish-overlay')?.remove(); RENDER_LOBBY_HTML();">✅ Забрать в коллекцию</button>
                     </div>`;
+                if (typeof window.DICE_ACTIVATE_FX_IN === 'function') window.DICE_ACTIVATE_FX_IN(slot);
             }
         };
 
@@ -3621,13 +3622,10 @@
                     </div>`;
                 }
             } else if (it.type === 'dice') {
-                const showD = RENDER_DICE_THUMB(it, 92, false);
-                preview = `<div style="padding:8px 8px 6px 8px; text-align:center; background:radial-gradient(circle at 42% 52%, ${rm.bg}, #110f14 76%); border-radius:9px; border:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:98px;">
-                    <div style="flex:1; display:flex; justify-content:center; align-items:center; cursor:pointer;" title="Нажмите для тестового броска!" onclick="PP_TEST_DICE_SKIN('${it.id}')">${showD}</div>
-                    <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
-                        <button class="btn-small" style="padding:4px 8px; font-size:0.72rem; white-space:nowrap;" title="Бросить этот куб в 60fps!" onclick="PP_TEST_DICE_SKIN('${it.id}')">🎲 Тест</button>
-                        <span style="font-size:0.62rem; color:var(--ui-muted,#999); opacity:0.85;">${it.hasPedestal ? '🏛️ Пьедестал' : '✨ Парящий'}</span>
-                    </div>
+                const showD = RENDER_DICE_THUMB(it, 108, false);
+                preview = `<div style="position:relative; height:128px; border-radius:10px; background:radial-gradient(ellipse at 50% 62%, rgba(255,255,255,0.045), #0d0b11 74%); border:1px solid rgba(255,255,255,0.07); border-bottom:2px solid ${rm.color}; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer;" title="Нажмите для тестового броска!" onclick="PP_TEST_DICE_SKIN('${it.id}')">
+                    ${showD}
+                    <button class="btn-small" style="position:absolute; top:6px; right:6px; z-index:6; padding:2px 7px; font-size:0.69rem; background:rgba(16,14,22,0.82); border:1px solid rgba(255,255,255,0.18); backdrop-filter:blur(2px);" onclick="event.stopPropagation(); PP_TEST_DICE_SKIN('${it.id}');">🎲 Тест</button>
                 </div>`;
             } else {
                 preview = `<div style="padding:14px 8px; text-align:center; background:radial-gradient(circle, ${rm.bg}, #12100e); border-radius:8px; border:1px solid rgba(255,255,255,0.08);">
@@ -4365,6 +4363,7 @@
                 else if (st === 'progress') body.innerHTML = BUILD_PROGRESS_TAB_HTML(pp, lvInfo);
                 subBar.after(body);
                 ACTIVATE_MYTHIC_FRAME_CANVAS_IN(body);
+                if (typeof window.DICE_ACTIVATE_FX_IN === 'function') window.DICE_ACTIVATE_FX_IN(body);
             } else {
                 const u = CUR_USER();
                 const cs = (typeof GC === 'function') ? GC() : [];
