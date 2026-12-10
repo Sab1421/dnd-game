@@ -1,12 +1,12 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 8.0 (Кузница Слияния, Достижения и Титулы, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
+// 🏆 ПРОФИЛЬ 8.1 (Кубики и Скины, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
 // 47 БАННЕРОВ, 47 РАМОК, 20 СТИЛЕЙ ЧАТА (83 .WEBP АРТА),
 // 12 УНИКАЛЬНЫХ МИФИЧЕСКИХ СЦЕН БАННЕРОВ + 14 УНИКАЛЬНЫХ МИФИЧЕСКИХ
 // ЭФФЕКТОВ РАМОК + НАСТРОЙКА ЦВЕТА СВЕЧЕНИЯ, РОВНОЕ ОТОБРАЖЕНИЕ
 // КАСТОМИЗАЦИИ И РАМОК В ЧАТЕ ПОЛЬЗОВАТЕЛЕЙ (profile_plus.js)
 // Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
 // ================================================================
-(function INIT_PROFILE_PLUS_V8() {
+(function INIT_PROFILE_PLUS_V8_1() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
     const LS_SPEED_KEY = 'dnd_pp_anim_speed_v1';
@@ -270,6 +270,31 @@
         { id: 'ch_myth_phoenix', type: 'chat', rarity: 'mythic', name: 'Пламя Феникса',   img: 'assets/chats/ch_myth_phoenix.webp', fx: 'averno_inferno',badge: '🔥' },
         { id: 'ch_myth_neon',    type: 'chat', rarity: 'mythic', name: 'Неоновый Маготех',img: 'assets/chats/ch_myth_neon.webp',    fx: 'neon_grid',     badge: '⚡' },
 
+        // --- СКИНЫ КУБИКОВ / ДАЙСОВ (18 шт. по всем 6 редкостям) ---
+        { id: 'dc_default',        type: 'dice', rarity: 'common',    name: 'Кость Странника',    free: true, icon: '🎲', diceSkin: { bg1: '#3b332b', bg2: '#1b1714', edge: '#d2b278', text: '#f5efe6', glow: '#d2b278' } },
+        { id: 'dc_wood',           type: 'dice', rarity: 'common',    name: 'Дуб Таверны',        icon: '🪵', diceSkin: { bg1: '#6e4726', bg2: '#2d1a0d', edge: '#e0a96d', text: '#fff7ed', glow: '#d97706' } },
+        { id: 'dc_iron',           type: 'dice', rarity: 'common',    name: 'Кованое Железо',     icon: '⚒️', diceSkin: { bg1: '#525866', bg2: '#1e2229', edge: '#cbd5e1', text: '#f8fafc', glow: '#94a3b8' } },
+
+        { id: 'dc_emerald',        type: 'dice', rarity: 'uncommon',  name: 'Лесной Изумруд',     icon: '🌿', diceSkin: { bg1: '#15803d', bg2: '#052e16', edge: '#4ade80', text: '#dcfce7', glow: '#22c55e' } },
+        { id: 'dc_frost',          type: 'dice', rarity: 'uncommon',  name: 'Морозный Лёд',       icon: '❄️', diceSkin: { bg1: '#0369a1', bg2: '#082f49', edge: '#7dd3fc', text: '#f0f9ff', glow: '#38bdf8' } },
+        { id: 'dc_ruby',           type: 'dice', rarity: 'uncommon',  name: 'Рубин Клятвы',       icon: '♦️', diceSkin: { bg1: '#991b1b', bg2: '#3b0709', edge: '#f87171', text: '#fee2e2', glow: '#ef4444' } },
+
+        { id: 'dc_amethyst',       type: 'dice', rarity: 'rare',      name: 'Аметист Руны',       icon: '🔮', diceSkin: { bg1: '#6b21a8', bg2: '#23083c', edge: '#d8b4fe', text: '#faf5ff', glow: '#c084fc' } },
+        { id: 'dc_obsidian',       type: 'dice', rarity: 'rare',      name: 'Обсидиан Тени',      icon: '🌑', diceSkin: { bg1: '#272436', bg2: '#09080f', edge: '#818cf8', text: '#e0e7ff', glow: '#6366f1' } },
+        { id: 'dc_amber',          type: 'dice', rarity: 'rare',      name: 'Янтарь Дракона',     icon: '🟠', diceSkin: { bg1: '#b45309', bg2: '#3f1904', edge: '#fcd34d', text: '#fef3c7', glow: '#f59e0b' } },
+
+        { id: 'dc_epic_moonstone', type: 'dice', rarity: 'epic',      name: 'Лунный Камень',      icon: '🌙', set: 'set_epic_glade',      diceSkin: { bg1: '#134e4a', bg2: '#062026', edge: '#5eead4', text: '#f0fdfa', glow: '#2dd4bf' } },
+        { id: 'dc_epic_grotto',    type: 'dice', rarity: 'epic',      name: 'Кварц Грота',        icon: '💎', set: 'set_epic_grotto',     diceSkin: { bg1: '#5b21b6', bg2: '#1a0c38', edge: '#c4b5fd', text: '#f5f3ff', glow: '#a78bfa' } },
+        { id: 'dc_epic_brass',     type: 'dice', rarity: 'epic',      name: 'Латунь Маяка',       icon: '🏮', set: 'set_epic_lighthouse', diceSkin: { bg1: '#92400e', bg2: '#261407', edge: '#fbbf24', text: '#fef9c3', glow: '#f59e0b' } },
+
+        { id: 'dc_leg_dragon',     type: 'dice', rarity: 'legendary', name: 'Драконье Золото',    icon: '🐉', set: 'set_dragon',          diceSkin: { bg1: '#9a3412', bg2: '#2d0c05', edge: '#fde047', text: '#fef9c3', glow: '#fbbf24' } },
+        { id: 'dc_leg_sakura',     type: 'dice', rarity: 'legendary', name: 'Сакура Кинцуги',     icon: '🌸', set: 'set_sakura',          diceSkin: { bg1: '#9d174d', bg2: '#310a1f', edge: '#fbcfe8', text: '#fff1f2', glow: '#f472b6' } },
+        { id: 'dc_leg_astral',     type: 'dice', rarity: 'legendary', name: 'Астральный Кристалл',icon: '🌌', set: 'set_astral',          diceSkin: { bg1: '#312e81', bg2: '#0b1126', edge: '#7dd3fc', text: '#f0f9ff', glow: '#818cf8' } },
+
+        { id: 'dc_myth_averno',    type: 'dice', rarity: 'mythic',    name: 'Сердце Аверно',      icon: '🔥', set: 'set_averno',          diceSkin: { bg1: '#b91c1c', bg2: '#1f0606', edge: '#fde047', text: '#fef08a', glow: '#f97316' } },
+        { id: 'dc_myth_abyss',     type: 'dice', rarity: 'mythic',    name: 'Осколок Бездны',     icon: '✦',  set: 'set_eldritch',        diceSkin: { bg1: '#701a75', bg2: '#12051d', edge: '#ff4d8d', text: '#ffe4e6', glow: '#e879f9' } },
+        { id: 'dc_myth_neon',      type: 'dice', rarity: 'mythic',    name: 'Кибер-Неон',         icon: '⚡', set: 'set_neon',            diceSkin: { bg1: '#0e7490', bg2: '#090b1d', edge: '#22d3ee', text: '#ecfeff', glow: '#f43f5e' } },
+
         // --- ТИТУЛЫ (16 шт. по всем 6 редкостям) ---
         { id: 'tt_wanderer',      type: 'title', rarity: 'common',    name: 'Путник',                free: true,  icon: '🥾', cls: 'pp-tt-common' },
         { id: 'tt_regular',       type: 'title', rarity: 'common',    name: 'Завсегдатай таверны',   icon: '🍺', cls: 'pp-tt-common' },
@@ -315,6 +340,11 @@
             id: 'case_dragon', img: 'assets/gacha/chest_dragon.webp', icon: '🐉', name: 'Сокровищница Дракона', cost: 780, accent: '#ff4d8d',
             desc: 'Элитный сундук: только рисованные арты — Эпик (18%), Легендарки (54%) и ✦ Мифики (28%)!',
             weights: { common: 0, uncommon: 0, rare: 0, epic: 18, legendary: 54, mythic: 28 }, filterType: null
+        },
+        {
+            id: 'case_dice', img: 'assets/gacha/chest_visual.webp', icon: '🎲', name: 'Шкатулка Костей (Только Дайсы)', cost: 160, accent: '#22d3ee',
+            desc: 'Спец-сундук: падают ТОЛЬКО скины кубиков (d4–d100) всех 6 редкостей — до Мифических кубов!',
+            weights: { common: 14, uncommon: 20, rare: 22, epic: 22, legendary: 16, mythic: 6 }, filterType: ['dice']
         }
     ];
 
@@ -515,9 +545,21 @@
         },
         {
             id: 'ach_mythic_3', cat: 'collect', icon: '✦', name: 'Хранитель миров',
-            desc: 'Соберите в коллекции 3 разных Мифических предмета (баннеры, рамки или чаты).',
+            desc: 'Соберите в коллекции 3 разных Мифических предмета (баннеры, рамки, чаты или кубы).',
             goal: 3, xp: 240, dust: 280, titleId: 'tt_mythic_prism',
             prog: (pp) => COSMETICS.filter(c => c.type !== 'title' && c.rarity === 'mythic' && ((pp.inv[c.id] || 0) > 0 || pp.unlocked.includes(c.id))).length
+        },
+        {
+            id: 'ach_nat20', cat: 'play', icon: '💥', name: 'Нат 20! Благословение судьбы',
+            desc: 'Выбросите чистую 20 (критический успех) на кубе d20 в Лотке кубиков.',
+            goal: 1, xp: 80, dust: 80, titleId: null,
+            prog: (pp) => pp.stats.nat20 || 0
+        },
+        {
+            id: 'ach_nat1', cat: 'play', icon: '💀', name: 'Нат 1! Любимец Хаоса',
+            desc: 'Выбросите чистую 1 (критический провал) на кубе d20 — бывает с каждым!',
+            goal: 1, xp: 60, dust: 60, titleId: null,
+            prog: (pp) => pp.stats.nat1 || 0
         }
     ];
     const ACH_BY_TITLE = {};
@@ -645,13 +687,13 @@
         return {
             xp: 0,
             dust: 0,
-            unlocked: ['bn_default', 'fr_default', 'ch_default', 'tt_wanderer'],
+            unlocked: ['bn_default', 'fr_default', 'ch_default', 'dc_default', 'tt_wanderer'],
             inv: {},
             claimedLvItems: [],
-            equipped: { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', title: 'tt_wanderer', customBannerImg: '', mythicGlow: 'auto' },
+            equipped: { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', dice: 'dc_default', title: 'tt_wanderer', customBannerImg: '', mythicGlow: 'auto' },
             gacha: { lastDaily: '', lastWeekly: '', lastMonthly: '', totalRolls: 0, pityEpic: 0, pityLeg: 0, pityMythic: 0 },
             dailyCaps: { day: '', chatCnt: 0, postCnt: 0, reactCnt: 0, visitDone: false },
-            stats: { sessions: 0, chatMsgs: 0, feedPosts: 0, heroesCreated: 0, roomsCreated: 0, templatesShared: 0, lvlUps: 0, fusions: 0, mythicForged: 0, salvaged: 0, casesOpened: 0, visits: 0 },
+            stats: { sessions: 0, chatMsgs: 0, feedPosts: 0, heroesCreated: 0, roomsCreated: 0, templatesShared: 0, lvlUps: 0, fusions: 0, mythicForged: 0, salvaged: 0, casesOpened: 0, visits: 0, diceRolls: 0, nat20: 0, nat1: 0 },
             achievements: {},
             tests: { dndClass: null, alignment: null, dndRace: null, showBadges: true },
             favs: { classes: [], role: '', style: '', exp: '', motto: '' }
@@ -669,7 +711,7 @@
     }
 
     function SYNC_UNLOCKED_FROM_INV(data) {
-        const set = new Set(['bn_default', 'fr_default', 'ch_default', 'tt_wanderer']);
+        const set = new Set(['bn_default', 'fr_default', 'ch_default', 'dc_default', 'tt_wanderer']);
         // Сохраняем уже открытые титулы (из достижений или старой версии)
         (data.unlocked || []).forEach(id => {
             const obj = COSMETIC_MAP[id];
@@ -876,6 +918,35 @@
         PLAY_SFX('legendary');
         SHOW_XP_TOAST(`🏆 Забрано достижений: ${cnt}!`, `+${totXp} XP • +${totDust} ✨ пыли${titles.length ? ` • Титулы: ${titles.join(', ')}` : ''}`, '#fde047');
         RENDER_LOBBY_HTML();
+    };
+
+
+    window.PP_GET_ACTIVE_DICE_SKIN = function(login) {
+        const key = SAFE_KEY(login || CUR_LOGIN());
+        const pp = GET_PP(key);
+        const dcObj = COSMETIC_MAP[pp.equipped?.dice] || COSMETIC_MAP.dc_default;
+        return Object.assign({ id: dcObj.id, name: dcObj.name, rarity: dcObj.rarity }, dcObj.diceSkin || {});
+    };
+
+    window.PP_TEST_DICE_SKIN = function(cosId) {
+        const it = COSMETIC_MAP[cosId];
+        if (!it || it.type !== 'dice') return;
+        const skin = Object.assign({ id: it.id, name: it.name, rarity: it.rarity }, it.diceSkin || {});
+        if (typeof window.DICE_ROLL_VISUAL === 'function') {
+            window.DICE_ROLL_VISUAL({ sides: 20, count: 1, mod: 0, skinOverride: skin, isPreview: true, postToChat: false });
+        } else {
+            showMessage('🎲 Куб: ' + ESC(it.name), 'Подключите dice_fx.js в index.html, чтобы видеть 3D-анимацию броска!');
+        }
+    };
+
+    window.PP_ON_DICE_ROLL = function(info) {
+        const key = CUR_LOGIN();
+        if (!key || !info) return;
+        const data = GET_PP(key);
+        data.stats.diceRolls = (data.stats.diceRolls || 0) + 1;
+        if (info.isNat20) data.stats.nat20 = (data.stats.nat20 || 0) + 1;
+        if (info.isNat1) data.stats.nat1 = (data.stats.nat1 || 0) + 1;
+        SAVE_MY_PP(data);
     };
 
     window.PP_SET_MYTHIC_GLOW = function(val) {
@@ -2287,6 +2358,7 @@
         if (it.type === 'chat' && it.img) {
             return `<div style="width:100%; height:44px; border-radius:7px; border:1px solid ${rm.color}; background:url('${it.img}') center/cover no-repeat;"></div>`;
         }
+        if (it.type === 'dice') return (typeof window.DICE_RENDER_PREVIEW_SVG === 'function' ? window.DICE_RENDER_PREVIEW_SVG(Object.assign({ rarity: it.rarity }, it.diceSkin || {}), 64, '20') : `<div style="font-size:2.1rem;">${it.icon || '🎲'}</div>`);
         if (it.type === 'title') return `<div style="padding:10px 0;">${BUILD_DESIGNER_TITLE_HTML(it, null)}</div>`;
         if (it.type === 'banner') return `<div class="pp-bn-base ${it.cls}" style="width:100%; height:54px; border-radius:7px; border:1px solid ${rm.color};">${BANNER_SVG_ARTS[it.id] || ''}</div>`;
         return `<div style="font-size:2.1rem; line-height:1;">${it.icon || it.badge || '✨'}</div>`;
@@ -2361,7 +2433,7 @@
 
             const cardsHtml = drops.map((d, idx) => {
                 const rm = RARITY_META[d.item.rarity];
-                const tLbl = { banner: 'Баннер', frame: 'Рамка', chat: 'Стиль чата', title: 'Титул' }[d.item.type] || 'Награда';
+                const tLbl = { banner: 'Баннер', frame: 'Рамка', chat: 'Стиль чата', dice: 'Кубики', title: 'Титул' }[d.item.type] || 'Награда';
                 const delay = isFast ? idx * 35 : idx * 90;
                 const setInfo = d.item.set && COLLECTION_MAP[d.item.set] ? COLLECTION_MAP[d.item.set] : null;
                 return `
@@ -2588,6 +2660,34 @@
         SHOW_WISH_CINEMATIC([drop], cfg.label);
     };
 
+
+    window.PP_WISH_DICE = function(count) {
+        const key = CUR_LOGIN();
+        if (!key) return;
+        const n = count === 5 ? 5 : 1;
+        const cost = n === 5 ? 495 : 110;
+        const data = GET_PP(key);
+        const isAdm = IS_BYPASS_ADMIN();
+        if (!isAdm && (data.dust || 0) < cost) {
+            showMessage('✨ Недостаточно Эфирной пыли', `Для спец-призыва Кубов ×${n} нужно <b>${cost} ✨ пыли</b> (у вас ${data.dust || 0}).`);
+            return;
+        }
+        const oldLv = CALC_PROFILE_LEVEL(data.xp).level;
+        if (!isAdm) data.dust -= cost;
+        const diceWeights = { common: 18, uncommon: 22, rare: 22, epic: 20, legendary: 13, mythic: 5 };
+        const drops = [];
+        for (let i = 0; i < n; i++) {
+            const w = (n === 5 && i === 4 && !drops.some(d => RARITY_ORDER[d.item.rarity] >= 4))
+                ? { common: 0, uncommon: 0, rare: 0, epic: 55, legendary: 33, mythic: 12 }
+                : diceWeights;
+            drops.push(ROLL_ONE_ITEM(data, w, ['dice'], 14));
+        }
+        FINALIZE_LEVEL_UNLOCKS(data, oldLv);
+        SAVE_MY_PP(data);
+        window._ppUi.gachaLastDrops = drops;
+        SHOW_WISH_CINEMATIC(drops, `Спец-призыв Кубов ×${n}`);
+    };
+
     window.PP_WISH_DUST = function(count) {
         const key = CUR_LOGIN();
         if (!key) return;
@@ -2684,6 +2784,7 @@
             const m = RARITY_META[it.rarity];
             let thumb = `<div style="font-size:1.55rem; line-height:1;">${it.icon || it.badge || '✨'}</div>`;
             if (it.type === 'frame' && it.img) thumb = `<img src="${it.img}" alt="" style="width:44px; height:44px; object-fit:contain;">`;
+            else if (it.type === 'dice' && typeof window.DICE_RENDER_PREVIEW_SVG === 'function') thumb = window.DICE_RENDER_PREVIEW_SVG(Object.assign({ rarity: it.rarity }, it.diceSkin || {}), 44, '20');
             else if ((it.type === 'banner' || it.type === 'chat') && it.img) thumb = `<div style="width:112px; height:40px; border-radius:6px; background:url('${it.img}') center/cover no-repeat; border:1px solid ${m.color};"></div>`;
             return `<div class="pp-reel-slot" style="border-color:${m.color}; background:linear-gradient(180deg, ${m.bg}, #14110f);">
                 ${thumb}
@@ -2757,7 +2858,7 @@
         const it = COSMETIC_MAP[itemId];
         if (!it) return;
         if (data.equipped[it.type] === itemId) {
-            const defId = { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', title: 'tt_wanderer' }[it.type];
+            const defId = { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', dice: 'dc_default', title: 'tt_wanderer' }[it.type];
             if (defId) data.equipped[it.type] = defId;
         }
     }
@@ -3239,7 +3340,7 @@
     };
 
     window.PP_SET_CUST_CAT = function(cat) {
-        if (!['banner', 'frame', 'sets', 'chat', 'title'].includes(cat)) return;
+        if (!['banner', 'frame', 'sets', 'chat', 'dice', 'title'].includes(cat)) return;
         window._ppUi.custCat = cat;
         RENDER_LOBBY_HTML();
     };
@@ -3337,6 +3438,7 @@
             { id: 'frame',  lbl: `⭕ Рамки (${cntOf('frame')})` },
             { id: 'sets',   lbl: `📚 Коллекции (${COLLECTIONS.length})` },
             { id: 'chat',   lbl: `💬 Чат (${cntOf('chat')})` },
+            { id: 'dice',   lbl: `🎲 Кубики (${cntOf('dice')})` },
             { id: 'title',  lbl: `🏷️ Титулы (${cntOf('title')})` }
         ];
         const rarityBtns = [
@@ -3437,6 +3539,14 @@
                         <div style="color:var(--ui-text,#e5e0d7); margin-top:2px;">Бросаем на инициативу!</div>
                     </div>`;
                 }
+            } else if (it.type === 'dice') {
+                const svgD = (typeof window.DICE_RENDER_PREVIEW_SVG === 'function')
+                    ? window.DICE_RENDER_PREVIEW_SVG(Object.assign({ rarity: it.rarity }, it.diceSkin || {}), 68, '20')
+                    : `<span style="font-size:2rem;">${it.icon || '🎲'}</span>`;
+                preview = `<div style="padding:10px 8px; text-align:center; background:radial-gradient(circle, ${rm.bg}, #110f14); border-radius:8px; border:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                    <div style="flex:1; display:flex; justify-content:center;">${svgD}</div>
+                    <button class="btn-small" style="padding:4px 8px; font-size:0.72rem; white-space:nowrap;" title="Посмотреть 3D-бросок этого куба!" onclick="PP_TEST_DICE_SKIN('${it.id}')">🎲 Тест</button>
+                </div>`;
             } else {
                 preview = `<div style="padding:14px 8px; text-align:center; background:radial-gradient(circle, ${rm.bg}, #12100e); border-radius:8px; border:1px solid rgba(255,255,255,0.08);">
                     ${BUILD_DESIGNER_TITLE_HTML(it, null, false)}
@@ -3522,7 +3632,7 @@
         const res = window._ppUi.forgeLastResult;
         const resultBanner = res ? (() => {
             const rm = RARITY_META[res.item.rarity];
-            const typeLbl = { banner: 'Баннер профиля', frame: 'Рамка аватара', chat: 'Стиль чата' }[res.item.type] || 'Косметика';
+            const typeLbl = { banner: 'Баннер профиля', frame: 'Рамка аватара', chat: 'Стиль чата', dice: 'Скин кубиков' }[res.item.type] || 'Косметика';
             const confettiHtml = res.fresh ? Array.from({ length: 18 }, (_, i) => {
                 const ang = (Math.PI * 2 * i) / 18, d = 45 + Math.random() * 80;
                 const cols = [rm.color, '#fde047', '#fff', '#c084fc', '#ff4d8d'];
@@ -3556,12 +3666,12 @@
 
         // Проверка гаранта категории (если все слоты одного типа)
         const typesPicked = Array.from(new Set(slots.map(id => COSMETIC_MAP[id]?.type).filter(Boolean)));
-        let catGuaranteeTxt = 'Случайный визуал (Баннер / Рамка / Чат)';
+        let catGuaranteeTxt = 'Случайный визуал (Баннер / Рамка / Чат / Кубики)';
         if (slots.length > 0 && typesPicked.length === 1) {
             const t = typesPicked[0];
             const hasTargetType = COSMETICS.some(c => !c.free && c.type === t && c.rarity === rec.to);
             if (hasTargetType) {
-                const ruT = { banner: 'Баннер профиля', frame: 'Рамка аватара', chat: 'Стиль чата' }[t];
+                const ruT = { banner: 'Баннер профиля', frame: 'Рамка аватара', chat: 'Стиль чата', dice: 'Скин кубиков' }[t];
                 catGuaranteeTxt = `🎯 Гарантированно: ${ruT} (${toRm.label})`;
             }
         }
@@ -3574,7 +3684,8 @@
             }
             const it = COSMETIC_MAP[id];
             let thumb = `<span style="font-size:1.5rem;">${it.icon || it.badge || '✨'}</span>`;
-            if (it.type === 'frame' && it.img) thumb = `<img src="${it.img}" alt="" style="width:46px; height:46px; object-fit:contain;">`;
+            if (it.type === 'dice' && typeof window.DICE_RENDER_PREVIEW_SVG === 'function') thumb = window.DICE_RENDER_PREVIEW_SVG(Object.assign({ rarity: it.rarity }, it.diceSkin || {}), 44, '20');
+            else if (it.type === 'frame' && it.img) thumb = `<img src="${it.img}" alt="" style="width:46px; height:46px; object-fit:contain;">`;
             else if ((it.type === 'banner' || it.type === 'chat') && it.img) thumb = `<div style="width:68px; height:32px; border-radius:5px; background:url('${it.img}') center/cover no-repeat; border:1px solid ${fromRm.color};"></div>`;
             return `<div class="pp-forge-slot is-filled" style="border-color:${fromRm.color}; --pp-fglow:${fromRm.glow};" title="Нажмите, чтобы убрать из алтаря" onclick="PP_FORGE_REMOVE_SLOT(${i})">
                 <span style="position:absolute; top:2px; right:4px; font-size:0.65rem; color:#f87171;">✕</span>
@@ -3593,11 +3704,12 @@
             const used = slotCounts[it.id] || 0;
             const left = Math.max(0, have - used);
             const isEq = pp.equipped[it.type] === it.id;
-            const tLbl = { banner: 'Баннер', frame: 'Рамка', chat: 'Чат' }[it.type] || '';
+            const tLbl = { banner: 'Баннер', frame: 'Рамка', chat: 'Чат', dice: 'Кубики' }[it.type] || '';
             let thumb = `<div style="height:48px; display:flex; align-items:center; justify-content:center; font-size:1.6rem;">${it.icon || it.badge || '✨'}</div>`;
             if (it.type === 'banner' && it.img) thumb = `<div style="height:50px; border-radius:6px; background:url('${it.img}') center right/cover no-repeat; border:1px solid ${fromRm.color};"></div>`;
             else if (it.type === 'chat' && it.img) thumb = `<div style="height:44px; border-radius:6px; background:url('${it.img}') center right/cover no-repeat; border:1px solid ${fromRm.color};"></div>`;
             else if (it.type === 'frame' && it.img) thumb = `<div style="height:52px; display:flex; align-items:center; justify-content:center;"><img src="${it.img}" alt="" style="width:48px; height:48px; object-fit:contain;"></div>`;
+            else if (it.type === 'dice' && typeof window.DICE_RENDER_PREVIEW_SVG === 'function') thumb = `<div style="height:52px; display:flex; align-items:center; justify-content:center;">${window.DICE_RENDER_PREVIEW_SVG(Object.assign({ rarity: it.rarity }, it.diceSkin || {}), 48, '20')}</div>`;
             else if (it.type === 'banner') thumb = `<div class="pp-bn-base ${it.cls}" style="height:46px; border-radius:6px; border:1px solid ${fromRm.color};">${BANNER_SVG_ARTS[it.id] || ''}</div>`;
 
             return `
@@ -3833,6 +3945,21 @@
                 </div>
             </div>
 
+            <div style="background:linear-gradient(125deg, rgba(14,116,144,0.28), rgba(15,12,26,0.92) 55%, rgba(244,63,94,0.18)); border:1.5px solid #22d3ee; border-radius:12px; padding:13px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
+                <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:240px;">
+                    ${typeof window.DICE_RENDER_PREVIEW_SVG === 'function' ? window.DICE_RENDER_PREVIEW_SVG(Object.assign({ rarity: 'mythic' }, COSMETIC_MAP.dc_myth_neon.diceSkin), 54, '20') : '<span style="font-size:2rem;">🎲</span>'}
+                    <div>
+                        <span style="background:rgba(34,211,238,0.2); border:1px solid #22d3ee; color:#cffafe; font-size:0.68rem; font-weight:800; padding:1px 8px; border-radius:999px;">🎲 СПЕЦ-КРУТКА КУБОВ</span>
+                        <div style="font-weight:800; font-size:1.02rem; color:#fff; margin-top:3px;">Сокровищница Мастера Костей (18 скинов)</div>
+                        <div style="font-size:0.78rem; color:#cbd5e1; margin-top:2px;">Выпадают <b>ТОЛЬКО скины кубиков</b> (d4–d100) всех 6 редкостей! В ×5 гарантирован <b>Эпик+</b>.</div>
+                    </div>
+                </div>
+                <div style="display:flex; gap:7px; flex-wrap:wrap;">
+                    <button class="btn-small" style="padding:8px 12px; border-color:#22d3ee;" onclick="PP_WISH_DICE(1)">🎲 ×1 Куб<br><small style="color:#67e8f9;">${isAdm ? 'Админ: 0 ✨' : '110 ✨ пыли'}</small></button>
+                    <button class="btn-save" style="padding:8px 14px;" onclick="PP_WISH_DICE(5)">🎲 ×5 Кубов<br><small style="opacity:0.9;">${isAdm ? 'Админ: 0 ✨' : '495 ✨ (−10%)'}</small></button>
+                </div>
+            </div>
+
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; text-align:left;">
                 <span style="font-weight:800; color:var(--ui-accent,#e6c88c); font-size:0.92rem;">✨ Астральные дары по расписанию (МСК)</span>
                 <small style="color:var(--ui-muted,#888);">Сброс точно по серверному времени</small>
@@ -3846,7 +3973,7 @@
 
         const dropBanner = drop ? (() => {
             const rm = RARITY_META[drop.item.rarity];
-            const typeLbl = { banner: 'Баннер профиля', frame: 'Рамка аватара', chat: 'Стиль чата', title: 'Титул' }[drop.item.type] || 'Косметика';
+            const typeLbl = { banner: 'Баннер профиля', frame: 'Рамка аватара', chat: 'Стиль чата', dice: 'Скин кубиков', title: 'Титул' }[drop.item.type] || 'Косметика';
             const confettiHtml = drop.fresh ? Array.from({ length: 18 }, (_, i) => {
                 const ang = (Math.PI * 2 * i) / 18, d = 45 + Math.random() * 80;
                 const cols = [rm.color, '#fde047', '#fff', '#c084fc', '#ff4d8d'];

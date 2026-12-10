@@ -5,7 +5,9 @@
 // уведомлений и связка с Личкой, Друзьями/Инвайтами/LFG, Форумом и Боем
 // Хранится локально + опционально синхронизируется в campaign_v2/user_notif_prefs/{login}
 // ================================================================
-(function INIT_SITE_NOTIFICATIONS_V1() {
+(function INIT_SITE_NOTIFICATIONS_V1_1() {
+  if (window.__SITE_NOTIFICATIONS_LOADED) return;
+  window.__SITE_NOTIFICATIONS_LOADED = true;
   const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
   const LS_PREFS_KEY = 'dnd_site_notif_prefs_v1';
   const LS_FEED_KEY = 'dnd_site_notif_feed_v1';
@@ -399,6 +401,31 @@
     }).catch(() => {});
   };
 
+
+  window.SN_OPEN_EXTERNAL_NOTIFS_IN_PROFILE = function() {
+    const modal = document.getElementById('site-notif-modal');
+    if (modal) modal.classList.remove('active');
+    if (typeof window.SET_HUB_MAIN_TAB === 'function') {
+      window.SET_HUB_MAIN_TAB('profile');
+    }
+    if (typeof window.PP_SET_SUBTAB === 'function') {
+      window.PP_SET_SUBTAB('overview');
+    }
+    setTimeout(() => {
+      const target = document.getElementById('ext-notif-profile-box')
+        || Array.from(document.querySelectorAll('#lobby-screen .panel, #lobby-screen div')).find(el => {
+          const txt = (el.textContent || '');
+          return el.children.length > 0 && el.children.length < 12 && (txt.includes('Discord') || txt.includes('Telegram')) && txt.includes('уведом');
+        });
+      if (target && typeof target.scrollIntoView === 'function') {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const prevOutline = target.style.outline;
+        target.style.outline = '2px solid #38bdf8';
+        setTimeout(() => { target.style.outline = prevOutline || ''; }, 2400);
+      }
+    }, 180);
+  };
+
   window.SN_TEST_NOTIFICATION = function() {
     window.PUSH_SITE_NOTIFICATION({
       cat: 'system',
@@ -448,7 +475,7 @@
     const settingsHTML = ui.showSettings ? `
       <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-accent,#d2b278); border-radius:10px; padding:13px 15px; margin-bottom:12px; display:flex; flex-direction:column; gap:10px; text-align:left;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <b style="color:var(--ui-accent,#d2b278);">⚙️ Настройки оповещений</b>
+          <b style="color:var(--ui-accent,#d2b278);">⚙️ Настройки уведомлений на сайте (звук, Push браузера, вкладка)</b>
           <div style="display:flex; gap:6px;">
             <button class="btn-small" onclick="SN_TEST_NOTIFICATION()">🔊 Тест</button>
             <button class="btn-small btn-save" onclick="SN_REQUEST_BROWSER_PUSH()">🌐 Включить Browser Push (${typeof Notification !== 'undefined' ? Notification.permission : 'n/a'})</button>
@@ -495,6 +522,14 @@
           <input type="time" id="sn-qh-start" value="${ESC(prefs.quietHours.start)}" onchange="SN_UPDATE_QUIET_TIME()" style="padding:3px 6px;">
           <span>—</span>
           <input type="time" id="sn-qh-end" value="${ESC(prefs.quietHours.end)}" onchange="SN_UPDATE_QUIET_TIME()" style="padding:3px 6px;">
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:rgba(56,189,248,0.10); border:1px solid rgba(56,189,248,0.48); border-radius:9px; padding:9px 12px; margin-top:2px;">
+          <div style="font-size:0.81rem; line-height:1.38; color:#e0f2fe; flex:1; min-width:220px;">
+            <b style="color:#7dd3fc;">💬 Ищете уведомления в Discord, Telegram, VK или другие внешние каналы?</b><br>
+            Здесь настраиваются только оповещения <b>внутри сайта</b>. Внешние каналы (Discord Webhook, Telegram и т.д.) подключаются в разделе <b>👤 Профиль → Обзор</b>.
+          </div>
+          <button class="btn-small btn-save" style="white-space:nowrap;" onclick="SN_OPEN_EXTERNAL_NOTIFS_IN_PROFILE()">👤 Открыть в Профиле →</button>
         </div>
       </div>` : '';
 
@@ -545,6 +580,12 @@
       </div>
 
       ${settingsHTML}
+
+      ${!ui.showSettings ? `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.34); border-radius:8px; padding:7px 11px; margin-bottom:10px; font-size:0.79rem; color:#dbeafe; text-align:left;">
+          <span>ℹ️ Здесь — уведомления <b>сайта</b>. Настройка <b>Discord / Telegram</b> и др. внешних уведомлений находится в <b>👤 Профиле</b>.</span>
+          <button class="btn-small" style="padding:2px 8px; font-size:0.74rem; border-color:#38bdf8; color:#7dd3fc;" onclick="SN_OPEN_EXTERNAL_NOTIFS_IN_PROFILE()">👤 В Профиль →</button>
+        </div>` : ''}
 
       <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px;">
         ${filters.map(([k, lbl]) => `
