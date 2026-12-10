@@ -1,12 +1,12 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 7.2: 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
+// 🏆 ПРОФИЛЬ 8.0 (Кузница Слияния, Достижения и Титулы, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
 // 47 БАННЕРОВ, 47 РАМОК, 20 СТИЛЕЙ ЧАТА (83 .WEBP АРТА),
 // 12 УНИКАЛЬНЫХ МИФИЧЕСКИХ СЦЕН БАННЕРОВ + 14 УНИКАЛЬНЫХ МИФИЧЕСКИХ
 // ЭФФЕКТОВ РАМОК + НАСТРОЙКА ЦВЕТА СВЕЧЕНИЯ, РОВНОЕ ОТОБРАЖЕНИЕ
 // КАСТОМИЗАЦИИ И РАМОК В ЧАТЕ ПОЛЬЗОВАТЕЛЕЙ (profile_plus.js)
 // Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
 // ================================================================
-(function INIT_PROFILE_PLUS_V7_2() {
+(function INIT_PROFILE_PLUS_V8() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
     const LS_SPEED_KEY = 'dnd_pp_anim_speed_v1';
@@ -24,13 +24,25 @@
     // ================================================================
     const RARITY_ORDER = { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythic: 6 };
     const RARITY_META = {
-        common:    { label: 'Обычная',     stars: '★',      color: '#9ca3af', bg: 'rgba(148,163,184,0.13)', glow: 'rgba(148,163,184,0.34)', beam: '#cbd5e1', dust: 12,  xpDup: 10,  craftCost: 45 },
-        uncommon:  { label: 'Необычная',   stars: '★★',     color: '#4ade80', bg: 'rgba(74,222,128,0.14)',  glow: 'rgba(74,222,128,0.48)',  beam: '#4ade80', dust: 25,  xpDup: 15,  craftCost: 85 },
-        rare:      { label: 'Редкая',      stars: '★★★',    color: '#38bdf8', bg: 'rgba(56,189,248,0.16)',  glow: 'rgba(56,189,248,0.60)',  beam: '#38bdf8', dust: 45,  xpDup: 22,  craftCost: 145 },
-        epic:      { label: 'Эпическая',   stars: '★★★★',   color: '#c084fc', bg: 'rgba(192,132,252,0.19)', glow: 'rgba(192,132,252,0.75)', beam: '#c084fc', dust: 85,  xpDup: 38,  craftCost: 260 },
-        legendary: { label: 'Легендарная', stars: '★★★★★',  color: '#fbbf24', bg: 'rgba(245,158,11,0.22)',  glow: 'rgba(251,191,36,0.90)',  beam: '#fde047', dust: 170, xpDup: 65,  craftCost: 500 },
-        mythic:    { label: 'Мифическая',  stars: '✦ 6★ ✦', color: '#ff4d8d', bg: 'rgba(244,63,94,0.25)',   glow: 'rgba(255,77,141,0.96)',  beam: '#ff3e81', dust: 340, xpDup: 115, craftCost: 920 }
+        common:    { label: 'Обычная',     stars: '★',      color: '#9ca3af', bg: 'rgba(148,163,184,0.13)', glow: 'rgba(148,163,184,0.34)', beam: '#cbd5e1', dust: 10,  xpDup: 10,  craftCost: 50 },
+        uncommon:  { label: 'Необычная',   stars: '★★',     color: '#4ade80', bg: 'rgba(74,222,128,0.14)',  glow: 'rgba(74,222,128,0.48)',  beam: '#4ade80', dust: 25,  xpDup: 15,  craftCost: 120 },
+        rare:      { label: 'Редкая',      stars: '★★★',    color: '#38bdf8', bg: 'rgba(56,189,248,0.16)',  glow: 'rgba(56,189,248,0.60)',  beam: '#38bdf8', dust: 60,  xpDup: 22,  craftCost: 260 },
+        epic:      { label: 'Эпическая',   stars: '★★★★',   color: '#c084fc', bg: 'rgba(192,132,252,0.19)', glow: 'rgba(192,132,252,0.75)', beam: '#c084fc', dust: 140, xpDup: 38,  craftCost: 560 },
+        legendary: { label: 'Легендарная', stars: '★★★★★',  color: '#fbbf24', bg: 'rgba(245,158,11,0.22)',  glow: 'rgba(251,191,36,0.90)',  beam: '#fde047', dust: 320, xpDup: 65,  craftCost: 1200 },
+        mythic:    { label: 'Мифическая',  stars: '✦ 6★ ✦', color: '#ff4d8d', bg: 'rgba(244,63,94,0.25)',   glow: 'rgba(255,77,141,0.96)',  beam: '#ff3e81', dust: 650, xpDup: 115, craftCost: 2400 }
     };
+
+    // Правила Кузницы Слияния (Bongo Cat style): сбалансировано против абуза пыли и слишком лёгких Мификов
+    // 5 Обычных -> 1 Необычный | 5 Необычных -> 1 Редкий | 4 Редких -> 1 Эпик | 5 Эпиков -> 1 Легендарка | 5 Легендарок -> 1 Мифик
+    const FUSION_RECIPES = [
+        { from: 'common',    to: 'uncommon',  need: 5, xp: 15, label: 'Обычные → Необычный' },
+        { from: 'uncommon',  to: 'rare',      need: 5, xp: 25, label: 'Необычные → Редкий' },
+        { from: 'rare',      to: 'epic',      need: 4, xp: 40, label: 'Редкие → Эпический' },
+        { from: 'epic',      to: 'legendary', need: 5, xp: 65, label: 'Эпические → Легендарный' },
+        { from: 'legendary', to: 'mythic',    need: 5, xp: 110, label: 'Легендарные → ✦ Мифический' }
+    ];
+    const FUSION_MAP = {};
+    FUSION_RECIPES.forEach(r => { FUSION_MAP[r.from] = r; });
 
     const MYTHIC_GLOW_PRESETS = [
         { id: 'auto',    label: 'Родной цвет рамки', swatch: 'conic-gradient(from 0deg, #fbbf24, #ff4d8d, #38bdf8, #a855f7, #fbbf24)' },
@@ -261,7 +273,7 @@
         // --- ТИТУЛЫ (16 шт. по всем 6 редкостям) ---
         { id: 'tt_wanderer',      type: 'title', rarity: 'common',    name: 'Путник',                free: true,  icon: '🥾', cls: 'pp-tt-common' },
         { id: 'tt_regular',       type: 'title', rarity: 'common',    name: 'Завсегдатай таверны',   icon: '🍺', cls: 'pp-tt-common' },
-        { id: 'tt_seeker',        type: 'title', rarity: 'common',    name: 'Искатель приключений',  unlockLv: 4, icon: '🧭', cls: 'pp-tt-common' },
+        { id: 'tt_seeker',        type: 'title', rarity: 'common',    name: 'Искатель приключений',  icon: '🧭', cls: 'pp-tt-common' },
         { id: 'tt_slayer',        type: 'title', rarity: 'uncommon',  name: 'Охотник на чудовищ',    icon: '⚔️', cls: 'pp-tt-rare-red' },
         { id: 'tt_loremaster',    type: 'title', rarity: 'uncommon',  name: 'Хранитель лора',        icon: '📜', cls: 'pp-tt-rare-blue' },
         { id: 'tt_storyteller',   type: 'title', rarity: 'uncommon',  name: 'Сказитель хроник',      icon: '🪕', cls: 'pp-tt-rare-teal' },
@@ -271,7 +283,7 @@
         { id: 'tt_epic_alchemist',type: 'title', rarity: 'epic',      name: 'Мастер Эликсиров',      icon: '🧪', cls: 'pp-tt-epic-arcane' },
         { id: 'tt_dragonborn',    type: 'title', rarity: 'legendary', name: 'Драконоборец',          icon: '🐉', cls: 'pp-tt-leg-fire' },
         { id: 'tt_architect',     type: 'title', rarity: 'legendary', name: 'Архитектор Миров',      icon: '🌌', cls: 'pp-tt-leg-astral' },
-        { id: 'tt_legend',        type: 'title', rarity: 'legendary', name: 'Легенда Притишья',      unlockLv: 10, icon: '👑', cls: 'pp-tt-leg-royal' },
+        { id: 'tt_legend',        type: 'title', rarity: 'legendary', name: 'Легенда Притишья',      icon: '👑', cls: 'pp-tt-leg-royal' },
         { id: 'tt_starlord',      type: 'title', rarity: 'legendary', name: 'Владыка Созвездий',     icon: '🌠', cls: 'pp-tt-leg-astral' },
         { id: 'tt_mythic_prism',  type: 'title', rarity: 'mythic',    name: 'Хранитель Миров',       icon: '✦',  cls: 'pp-tt-mythic-prism' },
         { id: 'tt_mythic_eternal',type: 'title', rarity: 'mythic',    name: 'Вечное Пламя',          icon: '🔥', cls: 'pp-tt-mythic-flame' }
@@ -281,26 +293,26 @@
     COSMETICS.forEach(c => { COSMETIC_MAP[c.id] = c; });
 
     // ================================================================
-    // 5. КЕЙСЫ ЗА ПЫЛЬ, УРОВНИ, XP, МСК-ВРЕМЯ И ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ
+    // 5. КЕЙСЫ ЗА ПЫЛЬ, СИСТЕМА ДОСТИЖЕНИЙ (С ТИТУЛАМИ), ИНВЕНТАРЬ И СИНХРОНИЗАЦИЯ
     // ================================================================
     const DUST_CASES = [
         {
-            id: 'case_wanderer', img: 'assets/gacha/chest_wanderer.webp', icon: '📦', name: 'Кейс Странника', cost: 55, accent: '#94a3b8',
+            id: 'case_wanderer', img: 'assets/gacha/chest_wanderer.webp', icon: '📦', name: 'Кейс Странника', cost: 80, accent: '#94a3b8',
             desc: 'Стартовый деревянный сундук — шанс выбить Необычную, Редкую, Эпическую или Легендарную косметику.',
             weights: { common: 34, uncommon: 30, rare: 20, epic: 11, legendary: 4, mythic: 1 }, filterType: null
         },
         {
-            id: 'case_visual', img: 'assets/gacha/chest_visual.webp', icon: '🖼️', name: 'Кейс Облика (Баннеры и Рамки)', cost: 135, accent: '#38bdf8',
+            id: 'case_visual', img: 'assets/gacha/chest_visual.webp', icon: '🖼️', name: 'Кейс Облика (Баннеры и Рамки)', cost: 200, accent: '#38bdf8',
             desc: 'Только баннеры профиля и рамки аватаров! Повышенный шанс рисованных Эпиков, Легендарок и Мификов.',
             weights: { common: 10, uncommon: 18, rare: 22, epic: 26, legendary: 18, mythic: 6 }, filterType: ['banner', 'frame']
         },
         {
-            id: 'case_archmage', img: 'assets/gacha/chest_archmage.webp', icon: '💎', name: 'Ларец Архимага', cost: 230, accent: '#c084fc',
+            id: 'case_archmage', img: 'assets/gacha/chest_archmage.webp', icon: '💎', name: 'Ларец Архимага', cost: 360, accent: '#c084fc',
             desc: 'Гарант Редкая+! Высокий шанс рисованных Эпиков (36%), Легендарок (26%) и Мификов (10%).',
             weights: { common: 0, uncommon: 0, rare: 28, epic: 36, legendary: 26, mythic: 10 }, filterType: null
         },
         {
-            id: 'case_dragon', img: 'assets/gacha/chest_dragon.webp', icon: '🐉', name: 'Сокровищница Дракона', cost: 490, accent: '#ff4d8d',
+            id: 'case_dragon', img: 'assets/gacha/chest_dragon.webp', icon: '🐉', name: 'Сокровищница Дракона', cost: 780, accent: '#ff4d8d',
             desc: 'Элитный сундук: только рисованные арты — Эпик (18%), Легендарки (54%) и ✦ Мифики (28%)!',
             weights: { common: 0, uncommon: 0, rare: 0, epic: 18, legendary: 54, mythic: 28 }, filterType: null
         }
@@ -350,23 +362,179 @@
     const LEVEL_MILESTONES = [
         { lv: 2,  reward: '🛡️ Рамка «Бронзовый щит» • 5 слотов героев' },
         { lv: 3,  reward: '🍺 Баннер «Тёплая таверна» • 🕯️ Стиль чата • 3 комнаты ГМ' },
-        { lv: 4,  reward: '🏷️ Титул «Искатель» • +100 ✨ пыли • 6 слотов героев' },
+        { lv: 4,  reward: '✨ +150 Эфирной пыли • 6 слотов героев' },
         { lv: 5,  reward: '📷 Свой баннер картинкой • ✨ Рамка «Золотой рунник» • 4 комнаты' },
         { lv: 6,  reward: '🌌 Баннер «Звёздный Астрал» • 8 слотов героев' },
-        { lv: 8,  reward: '🐉 Легендарный стиль чата «Драконье пламя» • 6 комнат ГМ' },
-        { lv: 10, reward: '👑 Корона Архимага • Титул «Легенда Притишья» • 20 героев / 12 комнат' }
+        { lv: 8,  reward: '🔥 Стиль чата «Тлеющий уголь» • +250 ✨ пыли • 6 комнат ГМ' },
+        { lv: 10, reward: '👑 Корона Архимага • 🏆 Достижение «Живая легенда» • 20 героев / 12 комнат' }
     ];
 
     const XP_SOURCES_GUIDE = [
-        { icon: '☀️', label: 'Ежедневный визит в Таверну (МСК)', xp: '+35 XP', cap: '1 раз/день' },
-        { icon: '🏰', label: 'Завершение игровой сессии',        xp: '+60 XP', cap: 'без лимита' },
-        { icon: '🧭', label: 'Прохождение мини-тестов D&D',      xp: '+35–50 XP', cap: 'за каждый тест' },
+        { icon: '🏆', label: 'Выполнение Достижений профиля',     xp: '+40–280 XP', cap: '+Титулы и ✨ пыль' },
+        { icon: '☀️', label: 'Ежедневный визит в Таверну (МСК)',  xp: '+35 XP', cap: '1 раз/день' },
+        { icon: '🏰', label: 'Завершение игровой сессии',         xp: '+60 XP', cap: 'без лимита' },
+        { icon: '🧭', label: 'Прохождение мини-тестов D&D',       xp: '+35–50 XP', cap: 'за каждый тест' },
+        { icon: '⚗️', label: 'Слияние косметики в Кузнице',       xp: '+15–110 XP', cap: 'за каждое слияние' },
         { icon: '🌐', label: 'Публикация шаблона (герой / Мастерская)', xp: '+40–45 XP', cap: 'за публикацию' },
         { icon: '⬆️', label: 'Повышение уровня героя / новая кампания', xp: '+30 XP', cap: 'за событие' },
         { icon: '🏛️', label: 'Новая тема на Форуме или пост в Ленте', xp: '+25 XP', cap: 'до 2 раз/день' },
-        { icon: '🌠', label: 'Призывы Гачи и открытие Кейсов',   xp: '+15–75 XP', cap: '+бонус за дубли' },
-        { icon: '💬', label: 'Общение в Таверне, ответы на форуме, лайки', xp: '+5–8 XP', cap: 'до 5 раз/день' }
+        { icon: '🌠', label: 'Призывы Гачи и открытие Кейсов',    xp: '+15–75 XP', cap: '+бонус за дубли' },
+        { icon: '💬', label: 'Общение в Таверне, комментарии, лайки', xp: '+5–8 XP', cap: 'до 5 раз/день' }
     ];
+
+    // ================================================================
+    // 5B. СИСТЕМА ДОСТИЖЕНИЙ (18 АЧИВОК — ВСЕ 15 ТИТУЛОВ ТЕПЕРЬ ТОЛЬКО ЗА ДОСТИЖЕНИЯ!)
+    // ================================================================
+    function COUNT_COMPLETED_SETS(pp) {
+        let done = 0;
+        COLLECTIONS.forEach(s => {
+            const items = COSMETICS.filter(c => c.set === s.id);
+            if (items.length && items.every(it => (pp.inv[it.id] || 0) > 0 || pp.unlocked.includes(it.id))) done++;
+        });
+        return done;
+    }
+
+    function GET_USER_WORLD_COUNTS(loginKey) {
+        const u = CUR_USER();
+        const isMe = u && SAFE_KEY(u.login) === loginKey;
+        const heroes = isMe && typeof GC === 'function' ? GC().filter(c => typeof IS_MY_HERO === 'function' && IS_MY_HERO(c, u)).length : 0;
+        const rooms = typeof GET_ROOMS === 'function' ? GET_ROOMS().filter(r => typeof GET_ROOM_META === 'function' && GET_ROOM_META(r.code).ownerLogin === loginKey).length : 0;
+        const tpls = typeof GET_SHARED_TEMPLATES === 'function' ? GET_SHARED_TEMPLATES().filter(t => SAFE_KEY(t.authorLogin) === loginKey).length : 0;
+        return { heroes, rooms, tpls };
+    }
+
+    const ACHIEVEMENTS = [
+        // --- ⚔️ ИГРОВОЙ ПУТЬ ---
+        {
+            id: 'ach_first_hero', cat: 'play', icon: '🧭', name: 'Путь искателя',
+            desc: 'Создайте своего первого персонажа D&D.',
+            goal: 1, xp: 45, dust: 40, titleId: 'tt_seeker',
+            prog: (pp, wc) => Math.max(pp.stats.heroesCreated || 0, wc.heroes)
+        },
+        {
+            id: 'ach_session_1', cat: 'play', icon: '⚔️', name: 'Боевое крещение',
+            desc: 'Завершите первую игровую сессию (или соберите 3 героев).',
+            goal: 1, xp: 60, dust: 60, titleId: 'tt_slayer',
+            prog: (pp, wc) => (pp.stats.sessions || 0) >= 1 || wc.heroes >= 3 ? 1 : 0
+        },
+        {
+            id: 'ach_gm_room', cat: 'play', icon: '🌌', name: 'Творец реальности',
+            desc: 'Создайте собственную комнату кампании как Гейм-Мастер.',
+            goal: 1, xp: 130, dust: 140, titleId: 'tt_architect',
+            prog: (pp, wc) => Math.max(pp.stats.roomsCreated || 0, wc.rooms)
+        },
+        {
+            id: 'ach_sessions_5', cat: 'play', icon: '🐉', name: 'Гроза подземелий',
+            desc: 'Завершите 5 игровых сессий (или совершите 5 повышений уровня героя).',
+            goal: 5, xp: 140, dust: 160, titleId: 'tt_dragonborn',
+            prog: (pp) => Math.max(pp.stats.sessions || 0, pp.stats.lvlUps || 0)
+        },
+        {
+            id: 'ach_level_10', cat: 'play', icon: '👑', name: 'Живая легенда',
+            desc: 'Достигните 10-го уровня профиля.',
+            goal: 10, xp: 200, dust: 240, titleId: 'tt_legend',
+            prog: (pp) => CALC_PROFILE_LEVEL(pp.xp).level
+        },
+
+        // --- 🏛️ ТАВЕРНА И СООБЩЕСТВО ---
+        {
+            id: 'ach_card_filled', cat: 'social', icon: '🎭', name: 'Знакомьтесь, это я!',
+            desc: 'Заполните игровую визитку: выберите класс, роль и напишите девиз.',
+            goal: 3, xp: 45, dust: 45, titleId: null,
+            prog: (pp) => ((pp.favs?.classes?.length ? 1 : 0) + (pp.favs?.role ? 1 : 0) + (pp.favs?.motto ? 1 : 0))
+        },
+        {
+            id: 'ach_tavern_10', cat: 'social', icon: '🍺', name: 'Завсегдатай таверны',
+            desc: 'Отправьте 10 сообщений в общем чате Таверны.',
+            goal: 10, xp: 40, dust: 35, titleId: 'tt_regular',
+            prog: (pp) => pp.stats.chatMsgs || 0
+        },
+        {
+            id: 'ach_posts_3', cat: 'social', icon: '📜', name: 'Хранитель хроник',
+            desc: 'Опубликуйте 3 поста в Ленте Таверны.',
+            goal: 3, xp: 65, dust: 65, titleId: 'tt_loremaster',
+            prog: (pp) => pp.stats.feedPosts || 0
+        },
+        {
+            id: 'ach_template_1', cat: 'social', icon: '🪕', name: 'Щедрый сказитель',
+            desc: 'Опубликуйте хотя бы 1 шаблон персонажа для сообщества.',
+            goal: 1, xp: 70, dust: 70, titleId: 'tt_storyteller',
+            prog: (pp, wc) => Math.max(pp.stats.templatesShared || 0, wc.tpls)
+        },
+        {
+            id: 'ach_visits_5', cat: 'social', icon: '🏮', name: 'Свет в ночи',
+            desc: 'Посетите Таверну в 5 разных дней (или достигните 5-го уровня профиля).',
+            goal: 5, xp: 95, dust: 105, titleId: 'tt_epic_warden',
+            prog: (pp) => Math.max(pp.stats.visits || 0, CALC_PROFILE_LEVEL(pp.xp).level)
+        },
+        {
+            id: 'ach_chat_50', cat: 'social', icon: '💬', name: 'Душа компании',
+            desc: 'Отправьте 50 сообщений в чате Таверны.',
+            goal: 50, xp: 90, dust: 110, titleId: null,
+            prog: (pp) => pp.stats.chatMsgs || 0
+        },
+
+        // --- 🧭 ТЕСТЫ, ГАЧА И КУЗНИЦА ---
+        {
+            id: 'ach_tests_all', cat: 'craft', icon: '🎲', name: 'Познай себя',
+            desc: 'Пройдите все 3 мини-теста D&D (класс, раса и мировоззрение).',
+            goal: 3, xp: 80, dust: 85, titleId: 'tt_dicemaster',
+            prog: (pp) => (pp.tests?.dndClass ? 1 : 0) + (pp.tests?.dndRace ? 1 : 0) + (pp.tests?.alignment ? 1 : 0)
+        },
+        {
+            id: 'ach_gacha_15', cat: 'craft', icon: '🔮', name: 'Зов созвездий',
+            desc: 'Совершите 15 призывов в Гаче или открытий Кейсов.',
+            goal: 15, xp: 85, dust: 95, titleId: 'tt_archmage',
+            prog: (pp) => pp.gacha?.totalRolls || 0
+        },
+        {
+            id: 'ach_forge_3', cat: 'craft', icon: '🧪', name: 'Алхимик Кузницы',
+            desc: 'Проведите 3 слияния косметики в ⚗️ Кузнице.',
+            goal: 3, xp: 100, dust: 120, titleId: 'tt_epic_alchemist',
+            prog: (pp) => pp.stats.fusions || 0
+        },
+        {
+            id: 'ach_forge_mythic', cat: 'craft', icon: '🔥', name: 'Вечное пламя Кузницы',
+            desc: 'Выкуйте Мифический предмет в ⚗️ Кузнице (или сделайте 50 круток).',
+            goal: 1, xp: 280, dust: 320, titleId: 'tt_mythic_eternal',
+            prog: (pp) => ((pp.stats.mythicForged || 0) >= 1 || (pp.gacha?.totalRolls || 0) >= 50) ? 1 : 0
+        },
+
+        // --- ✨ КОЛЛЕКЦИЯ ---
+        {
+            id: 'ach_full_set', cat: 'collect', icon: '🌠', name: 'Коллекционер созвездий',
+            desc: 'Соберите хотя бы 1 полный арт-сет (баннер + рамка одной коллекции).',
+            goal: 1, xp: 150, dust: 165, titleId: 'tt_starlord',
+            prog: (pp) => COUNT_COMPLETED_SETS(pp)
+        },
+        {
+            id: 'ach_sets_5', cat: 'collect', icon: '🏛️', name: 'Музей Притишья',
+            desc: 'Соберите 5 полных тематических коллекций-сетов.',
+            goal: 5, xp: 180, dust: 220, titleId: null,
+            prog: (pp) => COUNT_COMPLETED_SETS(pp)
+        },
+        {
+            id: 'ach_mythic_3', cat: 'collect', icon: '✦', name: 'Хранитель миров',
+            desc: 'Соберите в коллекции 3 разных Мифических предмета (баннеры, рамки или чаты).',
+            goal: 3, xp: 240, dust: 280, titleId: 'tt_mythic_prism',
+            prog: (pp) => COSMETICS.filter(c => c.type !== 'title' && c.rarity === 'mythic' && ((pp.inv[c.id] || 0) > 0 || pp.unlocked.includes(c.id))).length
+        }
+    ];
+    const ACH_BY_TITLE = {};
+    ACHIEVEMENTS.forEach(a => { if (a.titleId) ACH_BY_TITLE[a.titleId] = a; });
+
+    function COUNT_CLAIMABLE_ACHIEVEMENTS(login) {
+        const key = SAFE_KEY(login || CUR_LOGIN());
+        if (!key) return 0;
+        const pp = GET_PP(key);
+        const wc = GET_USER_WORLD_COUNTS(key);
+        let n = 0;
+        ACHIEVEMENTS.forEach(a => {
+            if (pp.achievements && pp.achievements[a.id]?.claimedAt) return;
+            if (a.prog(pp, wc) >= a.goal) n++;
+        });
+        return n;
+    }
 
     window._ppServerOffsetMs = 0;
     window._ppServerTimeSynced = false;
@@ -442,14 +610,19 @@
     }
 
     let savedSpeed = 'normal';
-    try { const sp = localStorage.getItem(LS_SPEED_KEY); if (sp === 'fast' || sp === 'normal') savedSpeed = sp; } catch (e) {}
+    try { const sp = localStorage.getItem(LS_SPEED_KEY); if (['normal', 'fast', 'instant'].includes(sp)) savedSpeed = sp; } catch (e) {}
 
     window._ppCache = {};
+    window._ppCaseTimers = [];
     window._ppUi = {
-        subTab: 'overview',
-        custCat: 'banner',
+        subTab: 'overview',      // 'overview' | 'customize' | 'forge' | 'gacha' | 'cases' | 'achievements' | 'tests' | 'progress'
+        custCat: 'banner',       // 'banner' | 'frame' | 'sets' | 'chat' | 'title'
         rarityFilter: 'all',
-        animSpeed: savedSpeed,
+        forgeTier: 'common',     // 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary'
+        forgeSlots: [],          // array of item IDs selected for Bongo-Cat fusion
+        forgeLastResult: null,
+        achCat: 'all',           // 'all' | 'play' | 'social' | 'craft' | 'collect'
+        animSpeed: savedSpeed,   // 'normal' | 'fast' | 'instant'
         editingFavs: false,
         caseSpinning: false,
         caseLastDrop: null,
@@ -463,7 +636,7 @@
     let xpToastTimer = null;
 
     window.PP_SET_ANIM_SPEED = function(speed) {
-        window._ppUi.animSpeed = (speed === 'fast') ? 'fast' : 'normal';
+        window._ppUi.animSpeed = ['normal', 'fast', 'instant'].includes(speed) ? speed : 'normal';
         try { localStorage.setItem(LS_SPEED_KEY, window._ppUi.animSpeed); } catch (e) {}
         RENDER_LOBBY_HTML();
     };
@@ -473,9 +646,13 @@
             xp: 0,
             dust: 0,
             unlocked: ['bn_default', 'fr_default', 'ch_default', 'tt_wanderer'],
+            inv: {},
+            claimedLvItems: [],
             equipped: { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', title: 'tt_wanderer', customBannerImg: '', mythicGlow: 'auto' },
             gacha: { lastDaily: '', lastWeekly: '', lastMonthly: '', totalRolls: 0, pityEpic: 0, pityLeg: 0, pityMythic: 0 },
             dailyCaps: { day: '', chatCnt: 0, postCnt: 0, reactCnt: 0, visitDone: false },
+            stats: { sessions: 0, chatMsgs: 0, feedPosts: 0, heroesCreated: 0, roomsCreated: 0, templatesShared: 0, lvlUps: 0, fusions: 0, mythicForged: 0, salvaged: 0, casesOpened: 0, visits: 0 },
+            achievements: {},
             tests: { dndClass: null, alignment: null, dndRace: null, showBadges: true },
             favs: { classes: [], role: '', style: '', exp: '', motto: '' }
         };
@@ -491,6 +668,19 @@
         } catch (e) { return false; }
     }
 
+    function SYNC_UNLOCKED_FROM_INV(data) {
+        const set = new Set(['bn_default', 'fr_default', 'ch_default', 'tt_wanderer']);
+        // Сохраняем уже открытые титулы (из достижений или старой версии)
+        (data.unlocked || []).forEach(id => {
+            const obj = COSMETIC_MAP[id];
+            if (obj && (obj.free || obj.type === 'title')) set.add(id);
+        });
+        Object.entries(data.inv || {}).forEach(([id, cnt]) => {
+            if ((Number(cnt) || 0) > 0 && COSMETIC_MAP[id]) set.add(id);
+        });
+        data.unlocked = Array.from(set);
+    }
+
     function GET_PP(login) {
         const key = SAFE_KEY(login);
         const raw = (key && window._ppCache[key]) ? window._ppCache[key] : {};
@@ -501,16 +691,39 @@
             xp: Number(raw.xp) || 0,
             dust: Number(raw.dust) || 0,
             unlocked: Array.isArray(raw.unlocked) ? raw.unlocked.slice() : def.unlocked.slice(),
+            inv: (raw.inv && typeof raw.inv === 'object') ? Object.assign({}, raw.inv) : null,
+            claimedLvItems: Array.isArray(raw.claimedLvItems) ? raw.claimedLvItems.slice() : [],
             equipped: Object.assign({}, def.equipped, raw.equipped || {}),
             gacha: Object.assign({}, def.gacha, raw.gacha || {}),
             dailyCaps: Object.assign({}, def.dailyCaps, raw.dailyCaps || {}),
+            stats: Object.assign({}, def.stats, raw.stats || {}),
+            achievements: (raw.achievements && typeof raw.achievements === 'object') ? Object.assign({}, raw.achievements) : {},
             tests: Object.assign({}, def.tests, raw.tests || {}),
             favs: Object.assign({}, def.favs, raw.favs || {})
         };
         if (!Array.isArray(res.favs.classes)) res.favs.classes = [];
+
+        // Мягкая миграция со старой версии (unlocked -> inv с количеством копий)
+        if (!res.inv) {
+            res.inv = {};
+            res.unlocked.forEach(id => {
+                const obj = COSMETIC_MAP[id];
+                if (obj && !obj.free && obj.type !== 'title') res.inv[id] = 1;
+            });
+        }
+        // Однократная выдача наград за уровень (чтобы нельзя было бесконечно переплавлять их в Кузнице)
         const lv = CALC_PROFILE_LEVEL(res.xp).level;
         COSMETICS.forEach(c => {
-            if ((isAdmOwner || c.free || (c.unlockLv && lv >= c.unlockLv)) && !res.unlocked.includes(c.id)) {
+            if (c.free) {
+                if (!res.unlocked.includes(c.id)) res.unlocked.push(c.id);
+                return;
+            }
+            if (c.unlockLv && lv >= c.unlockLv && !res.claimedLvItems.includes(c.id)) {
+                res.claimedLvItems.push(c.id);
+                if (c.type !== 'title' && !(res.inv[c.id] > 0)) res.inv[c.id] = 1;
+                if (!res.unlocked.includes(c.id)) res.unlocked.push(c.id);
+            }
+            if (isAdmOwner && !res.unlocked.includes(c.id)) {
                 res.unlocked.push(c.id);
             }
         });
@@ -520,6 +733,7 @@
     function SAVE_MY_PP(nextData) {
         const key = CUR_LOGIN();
         if (!key) return;
+        SYNC_UNLOCKED_FROM_INV(nextData);
         window._ppCache[key] = nextData;
         try { localStorage.setItem(LS_CACHE_KEY, JSON.stringify(window._ppCache)); } catch (e) {}
         if (window.firebase && firebase.apps && firebase.apps.length) {
@@ -547,19 +761,47 @@
         xpToastTimer = setTimeout(() => { if (box) box.style.display = 'none'; }, 5200);
     }
 
-    window.PP_ADD_XP = function(amount, reason, capField, capMax) {
+    function GRANT_LEVEL_REWARDS(data, oldLv) {
+        const newLv = CALC_PROFILE_LEVEL(data.xp).level;
+        const newlyUnlocked = [];
+        if (newLv > oldLv) {
+            COSMETICS.forEach(c => {
+                if (c.unlockLv && c.unlockLv <= newLv && !data.claimedLvItems.includes(c.id)) {
+                    data.claimedLvItems.push(c.id);
+                    if (c.type !== 'title') data.inv[c.id] = (data.inv[c.id] || 0) + 1;
+                    if (!data.unlocked.includes(c.id)) data.unlocked.push(c.id);
+                    newlyUnlocked.push(c.name);
+                }
+            });
+            if (newLv >= 4 && oldLv < 4) data.dust += 150;
+            if (newLv >= 8 && oldLv < 8) data.dust += 250;
+        }
+        return { newLv, newlyUnlocked };
+    }
+
+    window.PP_ADD_XP = function(amount, reason, capField, capMax, statKey) {
         const key = CUR_LOGIN();
         if (!key || !amount || amount <= 0) return false;
         const data = GET_PP(key);
         const msk = GET_MSK_PARTS();
 
+        if (statKey) {
+            data.stats[statKey] = (data.stats[statKey] || 0) + 1;
+        }
+
         if (data.dailyCaps.day !== msk.dayKey) {
             data.dailyCaps = { day: msk.dayKey, chatCnt: 0, postCnt: 0, reactCnt: 0, visitDone: false };
         }
         if (capField) {
-            if (capMax === 1 && data.dailyCaps[capField]) return false;
+            if (capMax === 1 && data.dailyCaps[capField]) {
+                if (statKey) SAVE_MY_PP(data);
+                return false;
+            }
             if (typeof capMax === 'number' && capMax > 1) {
-                if ((data.dailyCaps[capField] || 0) >= capMax) return false;
+                if ((data.dailyCaps[capField] || 0) >= capMax) {
+                    if (statKey) SAVE_MY_PP(data);
+                    return false;
+                }
                 data.dailyCaps[capField] = (data.dailyCaps[capField] || 0) + 1;
             } else if (capMax === 1) {
                 data.dailyCaps[capField] = true;
@@ -568,17 +810,7 @@
 
         const oldLv = CALC_PROFILE_LEVEL(data.xp).level;
         data.xp += Math.round(amount);
-        const newLv = CALC_PROFILE_LEVEL(data.xp).level;
-        const newlyUnlocked = [];
-        if (newLv > oldLv) {
-            COSMETICS.forEach(c => {
-                if (c.unlockLv && c.unlockLv <= newLv && !data.unlocked.includes(c.id)) {
-                    data.unlocked.push(c.id);
-                    newlyUnlocked.push(c.name);
-                }
-            });
-            if (newLv >= 4 && oldLv < 4) data.dust += 100;
-        }
+        const { newLv, newlyUnlocked } = GRANT_LEVEL_REWARDS(data, oldLv);
         SAVE_MY_PP(data);
 
         if (newLv > oldLv) {
@@ -588,6 +820,62 @@
             SHOW_XP_TOAST(`✨ +${amount} XP профиля`, reason, '#d2b278');
         }
         return true;
+    };
+
+    window.PP_CLAIM_ACHIEVEMENT = function(achId) {
+        const key = CUR_LOGIN();
+        const ach = ACHIEVEMENTS.find(a => a.id === achId);
+        if (!key || !ach) return;
+        const data = GET_PP(key);
+        if (data.achievements[ach.id]?.claimedAt) return;
+        const wc = GET_USER_WORLD_COUNTS(key);
+        if (ach.prog(data, wc) < ach.goal && !IS_BYPASS_ADMIN()) return;
+
+        const oldLv = CALC_PROFILE_LEVEL(data.xp).level;
+        data.achievements[ach.id] = { claimedAt: GET_MSK_PARTS().dateStr };
+        data.xp += (ach.xp || 0);
+        data.dust += (ach.dust || 0);
+        let titleName = '';
+        if (ach.titleId && COSMETIC_MAP[ach.titleId]) {
+            if (!data.unlocked.includes(ach.titleId)) data.unlocked.push(ach.titleId);
+            titleName = COSMETIC_MAP[ach.titleId].name;
+        }
+        const { newLv } = GRANT_LEVEL_REWARDS(data, oldLv);
+        SAVE_MY_PP(data);
+        PLAY_SFX(ach.titleId && COSMETIC_MAP[ach.titleId]?.rarity === 'mythic' ? 'mythic' : 'legendary');
+        const sub = `+${ach.xp} XP • +${ach.dust} ✨ пыли${titleName ? ` • 🏷️ Титул «${titleName}»` : ''}${newLv > oldLv ? ` • 🎉 Ур. ${newLv}!` : ''}`;
+        SHOW_XP_TOAST(`🏆 Достижение: ${ach.name}!`, sub, '#fde047');
+        RENDER_LOBBY_HTML();
+    };
+
+    window.PP_CLAIM_ALL_ACHIEVEMENTS = function() {
+        const key = CUR_LOGIN();
+        if (!key) return;
+        const data = GET_PP(key);
+        const wc = GET_USER_WORLD_COUNTS(key);
+        const oldLv = CALC_PROFILE_LEVEL(data.xp).level;
+        let cnt = 0, totXp = 0, totDust = 0, titles = [];
+        ACHIEVEMENTS.forEach(ach => {
+            if (data.achievements[ach.id]?.claimedAt) return;
+            if (ach.prog(data, wc) >= ach.goal) {
+                data.achievements[ach.id] = { claimedAt: GET_MSK_PARTS().dateStr };
+                data.xp += (ach.xp || 0);
+                data.dust += (ach.dust || 0);
+                totXp += (ach.xp || 0);
+                totDust += (ach.dust || 0);
+                if (ach.titleId && COSMETIC_MAP[ach.titleId]) {
+                    if (!data.unlocked.includes(ach.titleId)) data.unlocked.push(ach.titleId);
+                    titles.push(COSMETIC_MAP[ach.titleId].name);
+                }
+                cnt++;
+            }
+        });
+        if (!cnt) return;
+        GRANT_LEVEL_REWARDS(data, oldLv);
+        SAVE_MY_PP(data);
+        PLAY_SFX('legendary');
+        SHOW_XP_TOAST(`🏆 Забрано достижений: ${cnt}!`, `+${totXp} XP • +${totDust} ✨ пыли${titles.length ? ` • Титулы: ${titles.join(', ')}` : ''}`, '#fde047');
+        RENDER_LOBBY_HTML();
     };
 
     window.PP_SET_MYTHIC_GLOW = function(val) {
@@ -606,7 +894,7 @@
         const data = GET_PP(key);
         const msk = GET_MSK_PARTS();
         if (data.dailyCaps.day !== msk.dayKey || !data.dailyCaps.visitDone) {
-            window.PP_ADD_XP(35, `Ежедневный визит в Таверну (${msk.dateStr} МСК)`, 'visitDone', 1);
+            window.PP_ADD_XP(35, `Ежедневный визит в Таверну (${msk.dateStr} МСК)`, 'visitDone', 1, 'visits');
         }
     }
 
@@ -1078,6 +1366,47 @@
             .pp-drop-reveal { position: relative; overflow: hidden; animation: ppRevealPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
             .pp-confetti { position: absolute; width: 8px; height: 8px; border-radius: 2px; pointer-events: none; animation: ppConfettiFall 0.95s ease-out forwards; }
 
+            
+            /* === КУЗНИЦА СЛИЯНИЯ (BONGO CAT STYLE) И ДОСТИЖЕНИЯ === */
+            .pp-forge-altar {
+                background: radial-gradient(circle at 50% 0%, rgba(192,132,252,0.16), transparent 62%), #131116;
+                border: 1.5px solid var(--pp-fc, #c084fc);
+                border-radius: 14px; padding: 16px; margin-bottom: 14px;
+                box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+            }
+            .pp-forge-slots-row {
+                display: flex; align-items: center; justify-content: center;
+                gap: 9px; flex-wrap: wrap; margin: 12px 0;
+            }
+            .pp-forge-slot {
+                width: 84px; height: 84px; border-radius: 11px;
+                background: rgba(255,255,255,0.03);
+                border: 2px dashed rgba(255,255,255,0.22);
+                display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+                padding: 4px; box-sizing: border-box; cursor: pointer; position: relative;
+                transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+            }
+            .pp-forge-slot.is-filled {
+                border-style: solid; background: rgba(20,17,26,0.92);
+                box-shadow: 0 0 14px var(--pp-fglow, rgba(192,132,252,0.45));
+            }
+            .pp-forge-slot:hover { transform: translateY(-2px); }
+            .pp-forge-out {
+                width: 96px; height: 96px; border-radius: 14px;
+                display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+                border: 2px solid var(--pp-tc, #fbbf24);
+                background: radial-gradient(circle, var(--pp-tbg, rgba(251,191,36,0.2)), #121016);
+                box-shadow: 0 0 22px var(--pp-tglow, rgba(251,191,36,0.42));
+            }
+            .pp-ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 10px; text-align: left; }
+            .pp-ach-card {
+                background: var(--ui-panel2, #161412); border: 1px solid var(--ui-border, #3e372f);
+                border-radius: 11px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
+                transition: transform 0.14s, border-color 0.14s;
+            }
+            .pp-ach-card.is-ready { border: 2px solid #fde047; box-shadow: 0 0 18px rgba(253,224,71,0.2); }
+            .pp-ach-card.is-done  { border-color: #4d7c58; opacity: 0.88; }
+            .pp-subtab-btn { min-width: 84px !important; padding: 7px 7px !important; font-size: 0.8rem !important; }
             @media (max-width: 860px) { .pp-free-wish-grid { grid-template-columns: 1fr !important; } }
         `;
         document.head.appendChild(st);
@@ -1849,8 +2178,8 @@
         }
     };
     const PAID_WISH_WEIGHTS = { common: 26, uncommon: 26, rare: 20, epic: 15, legendary: 10, mythic: 3 };
-    const PAID_WISH_COST_1 = 80;
-    const PAID_WISH_COST_10 = 720;
+    const PAID_WISH_COST_1 = 120;
+    const PAID_WISH_COST_10 = 1080;
 
     function PLAY_SFX(kind) {
         try {
@@ -1911,13 +2240,15 @@
             }
         }
 
-        const typeOk = c => !c.free && (!filterTypes || filterTypes.includes(c.type));
+        // Титулы полностью убраны из Гачи и Кейсов — они выдаются за Достижения!
+        const typeOk = c => !c.free && c.type !== 'title' && (!filterTypes || filterTypes.includes(c.type));
         let pool = COSMETICS.filter(c => typeOk(c) && c.rarity === rarity);
         if (!pool.length) pool = COSMETICS.filter(typeOk);
-        const unowned = pool.filter(c => !data.unlocked.includes(c.id));
-        const pickFrom = (unowned.length && Math.random() < 0.75) ? unowned : pool;
+        const unowned = pool.filter(c => !((data.inv[c.id] || 0) > 0));
+        const pickFrom = (unowned.length && Math.random() < 0.72) ? unowned : pool;
         const drop = pickFrom[Math.floor(Math.random() * pickFrom.length)];
-        const isDup = data.unlocked.includes(drop.id);
+        const prevCount = Number(data.inv[drop.id]) || 0;
+        const isDup = prevCount > 0;
         const rm = RARITY_META[drop.rarity];
 
         data.gacha.totalRolls = (data.gacha.totalRolls || 0) + 1;
@@ -1933,18 +2264,16 @@
             data.gacha.pityMythic = (data.gacha.pityMythic || 0) + 1;
         }
 
-        let dustGain = 0, xpGain = baseXp || 15;
-        if (isDup) { dustGain = rm.dust; xpGain += rm.xpDup; data.dust += dustGain; }
-        else { data.unlocked.push(drop.id); }
+        // Копии копятся в инвентаре (для Кузницы Слияния или ручного распыления в пыль!)
+        data.inv[drop.id] = prevCount + 1;
+        if (!data.unlocked.includes(drop.id)) data.unlocked.push(drop.id);
+        const xpGain = (baseXp || 15) + (isDup ? rm.xpDup : 0);
         data.xp += xpGain;
-        return { item: drop, isDup, dustGain, xpGain };
+        return { item: drop, isDup, copyNum: data.inv[drop.id], dustGain: 0, salvageVal: rm.dust, xpGain };
     }
 
     function FINALIZE_LEVEL_UNLOCKS(data, oldLv) {
-        const newLv = CALC_PROFILE_LEVEL(data.xp).level;
-        if (newLv > oldLv) {
-            COSMETICS.forEach(c => { if (c.unlockLv && c.unlockLv <= newLv && !data.unlocked.includes(c.id)) data.unlocked.push(c.id); });
-        }
+        GRANT_LEVEL_REWARDS(data, oldLv);
     }
 
     function BUILD_DROP_THUMB_HTML(it, rm, pp) {
@@ -1968,8 +2297,10 @@
         const pp = GET_PP(CUR_LOGIN());
         const bestRarity = drops.reduce((best, d) => (RARITY_ORDER[d.item.rarity] > RARITY_ORDER[best] ? d.item.rarity : best), 'common');
         const bestMeta = RARITY_META[bestRarity];
-        const isFast = window._ppUi.animSpeed === 'fast';
-        const totalDurMs = isFast ? 1080 : 3050;
+        const spMode = window._ppUi.animSpeed || 'normal';
+        const isFast = spMode === 'fast';
+        const isInstant = spMode === 'instant';
+        const totalDurMs = isInstant ? 60 : (isFast ? 820 : 3050);
 
         const ov = document.createElement('div');
         ov.id = 'pp-wish-overlay';
@@ -2039,7 +2370,7 @@
                         ${BUILD_DROP_THUMB_HTML(d.item, rm, pp)}
                         <div style="font-weight:800; font-size:0.88rem; color:#fff; line-height:1.2;">${ESC(d.item.name)}</div>
                         ${setInfo ? `<div style="font-size:0.68rem; color:${setInfo.accent}; opacity:0.92;">${setInfo.icon} ${ESC(setInfo.style)}</div>` : ''}
-                        <div style="font-size:0.74rem; color:#ccc;">${tLbl} • ${d.isDup ? `<b style="color:#c084fc;">+${d.dustGain} ✨</b>` : '<b style="color:#86efac;">НОВОЕ!</b>'}</div>
+                        <div style="font-size:0.74rem; color:#ccc;">${tLbl} • ${d.isDup ? `<b style="color:#c084fc;">Копия ×${d.copyNum || 2} (в Кузницу)</b>` : '<b style="color:#86efac;">НОВОЕ!</b>'}</div>
                         <button class="btn-small btn-save" style="width:100%; padding:4px 6px; font-size:0.74rem; margin-top:auto;" onclick="PP_EQUIP_COSMETIC('${d.item.id}'); document.getElementById('pp-wish-overlay')?.remove();">✨ Надеть</button>
                     </div>`;
             }).join('');
@@ -2284,6 +2615,11 @@
         SHOW_WISH_CINEMATIC(drops, `Астральный призыв ×${n}`);
     };
 
+    function CLEAR_CASE_TIMERS() {
+        (window._ppCaseTimers || []).forEach(tid => clearTimeout(tid));
+        window._ppCaseTimers = [];
+    }
+
     window.PP_OPEN_DUST_CASE = function(caseId) {
         const key = CUR_LOGIN();
         const csDef = DUST_CASES.find(x => x.id === caseId);
@@ -2295,33 +2631,54 @@
             return;
         }
 
+        const spMode = window._ppUi.animSpeed || 'normal';
         const oldLv = CALC_PROFILE_LEVEL(data.xp).level;
         if (!isAdm) data.dust -= csDef.cost;
+        data.stats.casesOpened = (data.stats.casesOpened || 0) + 1;
         const dropRes = ROLL_ONE_ITEM(data, csDef.weights, csDef.filterType, 20);
         FINALIZE_LEVEL_UNLOCKS(data, oldLv);
-        SAVE_MY_PP(data);
 
-        const spinPool = COSMETICS.filter(c => !c.free && (!csDef.filterType || csDef.filterType.includes(c.type)));
-        const WIN_IDX = 34;
-        const reelItems = [];
-        for (let i = 0; i < 42; i++) {
-            reelItems.push(i === WIN_IDX ? dropRes.item : spinPool[Math.floor(Math.random() * spinPool.length)]);
-        }
-
-        window._ppUi.caseSpinning = true;
-        window._ppUi.caseLastDrop = null;
-        RENDER_LOBBY_HTML();
-
-        const stage = document.getElementById('pp-case-reel-stage');
-        if (!stage) {
+        // Мгновенный режим (0 сек) — сразу карточка награды без рулетки!
+        if (spMode === 'instant') {
             window._ppUi.caseSpinning = false;
             window._ppUi.caseLastDrop = Object.assign({ fresh: true, caseName: csDef.name }, dropRes);
+            SAVE_MY_PP(data);
+            PLAY_SFX(dropRes.item.rarity);
             RENDER_LOBBY_HTML();
             return;
         }
 
-        const isFast = window._ppUi.animSpeed === 'fast';
-        const durMs = isFast ? 2100 : 5100;
+        // ВАЖНО: ставим caseSpinning = true ДО SAVE_MY_PP, чтобы облачный слушатель не прервал анимацию!
+        CLEAR_CASE_TIMERS();
+        window._ppUi.caseSpinning = true;
+        window._ppUi.caseLastDrop = null;
+        SAVE_MY_PP(data);
+
+        const isFast = spMode === 'fast';
+        const spinPool = COSMETICS.filter(c => !c.free && c.type !== 'title' && (!csDef.filterType || csDef.filterType.includes(c.type)));
+        const WIN_IDX = isFast ? 10 : 34;
+        const TOTAL_SLOTS = isFast ? 15 : 42;
+        const durMs = isFast ? 720 : 4600;
+
+        const reelItems = [];
+        for (let i = 0; i < TOTAL_SLOTS; i++) {
+            reelItems.push(i === WIN_IDX ? dropRes.item : spinPool[Math.floor(Math.random() * spinPool.length)]);
+        }
+
+        const finishCase = () => {
+            if (!window._ppUi.caseSpinning) return;
+            CLEAR_CASE_TIMERS();
+            PLAY_SFX(dropRes.item.rarity);
+            window._ppUi.caseSpinning = false;
+            window._ppUi.caseLastDrop = Object.assign({ fresh: true, caseName: csDef.name }, dropRes);
+            RENDER_LOBBY_HTML();
+        };
+        window.PP_SKIP_CASE_SPIN = finishCase;
+
+        RENDER_LOBBY_HTML();
+
+        const stage = document.getElementById('pp-case-reel-stage');
+        if (!stage) { finishCase(); return; }
 
         const slotHtml = it => {
             const m = RARITY_META[it.rarity];
@@ -2338,6 +2695,7 @@
         stage.innerHTML = `
             <div class="pp-reel-viewport" id="pp-reel-vp">
                 <div class="pp-reel-pointer"></div>
+                <button class="btn-small" style="position:absolute; top:7px; right:8px; z-index:9; padding:2px 8px; font-size:0.72rem; background:rgba(12,10,14,0.85);" onclick="PP_SKIP_CASE_SPIN()">⏭️ Пропустить</button>
                 <div class="pp-reel-strip" id="pp-reel-strip">${reelItems.map(slotHtml).join('')}</div>
             </div>`;
 
@@ -2346,28 +2704,26 @@
         if (vp && strip) {
             const slotW = 140;
             const vpCenter = (vp.offsetWidth || 560) / 2;
-            const jitter = Math.floor((Math.random() - 0.5) * 40);
+            const jitter = Math.floor((Math.random() - 0.5) * 34);
             const targetX = -(WIN_IDX * slotW + 66 - vpCenter + jitter);
             strip.style.transform = 'translateX(0px)';
 
             const tickSteps = isFast
-                ? [80, 180, 310, 480, 720, 1020, 1420, 1800]
-                : [110, 220, 350, 500, 680, 900, 1180, 1520, 1940, 2450, 3050, 3750, 4480];
-            tickSteps.forEach(ms => setTimeout(() => { if (window._ppUi.caseSpinning) PLAY_SFX('tick'); }, ms));
+                ? [70, 180, 340, 540]
+                : [110, 220, 350, 500, 680, 900, 1180, 1520, 1940, 2450, 3050, 3680, 4220];
+            tickSteps.forEach(ms => {
+                window._ppCaseTimers.push(setTimeout(() => { if (window._ppUi.caseSpinning) PLAY_SFX('tick'); }, ms));
+            });
 
             requestAnimationFrame(() => {
                 requestAnimationFrame(() => {
-                    strip.style.transition = `transform ${durMs}ms cubic-bezier(0.06, 0.88, 0.14, 1)`;
+                    const easeCurve = isFast ? 'cubic-bezier(0.15, 0.9, 0.25, 1)' : 'cubic-bezier(0.06, 0.88, 0.14, 1)';
+                    strip.style.transition = `transform ${durMs}ms ${easeCurve}`;
                     strip.style.transform = `translateX(${targetX}px)`;
                 });
             });
 
-            setTimeout(() => {
-                PLAY_SFX(dropRes.item.rarity);
-                window._ppUi.caseSpinning = false;
-                window._ppUi.caseLastDrop = Object.assign({ fresh: true, caseName: csDef.name }, dropRes);
-                RENDER_LOBBY_HTML();
-            }, durMs + 220);
+            window._ppCaseTimers.push(setTimeout(finishCase, durMs + 140));
         }
     };
 
@@ -2375,18 +2731,207 @@
         const key = CUR_LOGIN();
         const item = COSMETIC_MAP[cosId];
         if (!key || !item) return;
+        if (item.type === 'title') {
+            showMessage('🏆 Титул за достижение', 'Титулы больше не создаются за пыль — выполните соответствующее Достижение!');
+            return;
+        }
         const data = GET_PP(key);
-        if (data.unlocked.includes(cosId)) return;
+        if ((data.inv[cosId] || 0) > 0) return;
         const cost = RARITY_META[item.rarity].craftCost;
         if ((data.dust || 0) < cost) {
-            showMessage('✨ Недостаточно пыли', `Для создания «${item.name}» нужно ${cost} ✨ Эфирной пыли (у вас ${data.dust}).`);
+            showMessage('✨ Недостаточно пыли', `Для создания «${item.name}» нужно <b>${cost} ✨ Эфирной пыли</b> (у вас ${data.dust}).`);
             return;
         }
         data.dust -= cost;
-        data.unlocked.push(cosId);
+        data.inv[cosId] = (data.inv[cosId] || 0) + 1;
+        if (!data.unlocked.includes(cosId)) data.unlocked.push(cosId);
         data.equipped[item.type] = cosId;
         SAVE_MY_PP(data);
         SHOW_XP_TOAST(`✨ Создано и надето: ${item.name}!`, `Потрачено ${cost} ✨ Эфирной пыли`, RARITY_META[item.rarity].color);
+        RENDER_LOBBY_HTML();
+    };
+
+    // === ⚗️ КУЗНИЦА СЛИЯНИЯ (BONGO CAT STYLE) И РАСПЫЛЕНИЕ ===
+    function UNEQUIP_IF_DEPLETED(data, itemId) {
+        if ((data.inv[itemId] || 0) > 0) return;
+        const it = COSMETIC_MAP[itemId];
+        if (!it) return;
+        if (data.equipped[it.type] === itemId) {
+            const defId = { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', title: 'tt_wanderer' }[it.type];
+            if (defId) data.equipped[it.type] = defId;
+        }
+    }
+
+    window.PP_SET_FORGE_TIER = function(tier) {
+        if (!FUSION_MAP[tier]) return;
+        window._ppUi.forgeTier = tier;
+        window._ppUi.forgeSlots = [];
+        RENDER_LOBBY_HTML();
+    };
+
+    window.PP_FORGE_ADD_SLOT = function(cosId) {
+        const key = CUR_LOGIN();
+        const it = COSMETIC_MAP[cosId];
+        const tier = window._ppUi.forgeTier || 'common';
+        const rec = FUSION_MAP[tier];
+        if (!key || !it || !rec || it.rarity !== tier || it.free || it.type === 'title') return;
+        const data = GET_PP(key);
+        const owned = Number(data.inv[cosId]) || 0;
+        const alreadyPicked = (window._ppUi.forgeSlots || []).filter(x => x === cosId).length;
+        if (alreadyPicked >= owned) return;
+        if ((window._ppUi.forgeSlots || []).length >= rec.need) return;
+        window._ppUi.forgeSlots.push(cosId);
+        RENDER_LOBBY_HTML();
+    };
+
+    window.PP_FORGE_REMOVE_SLOT = function(idx) {
+        if (!Array.isArray(window._ppUi.forgeSlots)) return;
+        window._ppUi.forgeSlots.splice(idx, 1);
+        RENDER_LOBBY_HTML();
+    };
+
+    window.PP_FORGE_CLEAR = function() {
+        window._ppUi.forgeSlots = [];
+        RENDER_LOBBY_HTML();
+    };
+
+    window.PP_FORGE_AUTOFILL = function(dupsOnly) {
+        const key = CUR_LOGIN();
+        const tier = window._ppUi.forgeTier || 'common';
+        const rec = FUSION_MAP[tier];
+        if (!key || !rec) return;
+        const data = GET_PP(key);
+        const slots = [];
+        const items = COSMETICS.filter(c => !c.free && c.type !== 'title' && c.rarity === tier && (data.inv[c.id] || 0) > 0);
+        // Сначала кладём дубликаты, потом (если dupsOnly=false) — не надетые, потом остальные
+        items.sort((a, b) => {
+            const eqA = data.equipped[a.type] === a.id ? 1 : 0;
+            const eqB = data.equipped[b.type] === b.id ? 1 : 0;
+            if (eqA !== eqB) return eqA - eqB;
+            return (data.inv[b.id] || 0) - (data.inv[a.id] || 0);
+        });
+        for (const it of items) {
+            const avail = dupsOnly ? Math.max(0, (data.inv[it.id] || 0) - 1) : (data.inv[it.id] || 0);
+            for (let k = 0; k < avail && slots.length < rec.need; k++) slots.push(it.id);
+        }
+        window._ppUi.forgeSlots = slots;
+        if (slots.length < rec.need) {
+            SHOW_XP_TOAST('⚗️ Не хватает предметов', `Выбрано ${slots.length} из ${rec.need} (${dupsOnly ? 'только дубли' : 'все доступные'}).`, '#fbbf24');
+        }
+        RENDER_LOBBY_HTML();
+    };
+
+    window.PP_EXECUTE_FUSION = function() {
+        const key = CUR_LOGIN();
+        const tier = window._ppUi.forgeTier || 'common';
+        const rec = FUSION_MAP[tier];
+        const slots = (window._ppUi.forgeSlots || []).slice();
+        if (!key || !rec || slots.length !== rec.need) return;
+
+        const data = GET_PP(key);
+        const neededCounts = {};
+        for (const id of slots) {
+            const it = COSMETIC_MAP[id];
+            if (!it || it.rarity !== tier || it.free || it.type === 'title') return;
+            neededCounts[id] = (neededCounts[id] || 0) + 1;
+        }
+        for (const [id, needCnt] of Object.entries(neededCounts)) {
+            if ((Number(data.inv[id]) || 0) < needCnt) {
+                showMessage('⚗️ Не хватает копий', 'Состав инвентаря изменился — обновите слоты Кузницы.');
+                window._ppUi.forgeSlots = [];
+                RENDER_LOBBY_HTML();
+                return;
+            }
+        }
+
+        // Проверяем: если ВСЕ принесённые в жертву предметы одного типа — гарантируем тот же тип (если он есть в целевой редкости)
+        const typesSet = new Set(slots.map(id => COSMETIC_MAP[id].type));
+        const lockedType = typesSet.size === 1 ? Array.from(typesSet)[0] : null;
+
+        let pool = COSMETICS.filter(c => !c.free && c.type !== 'title' && c.rarity === rec.to && (!lockedType || c.type === lockedType));
+        if (!pool.length) pool = COSMETICS.filter(c => !c.free && c.type !== 'title' && c.rarity === rec.to);
+        if (!pool.length) return;
+
+        // Списываем пожертвованные предметы
+        for (const [id, needCnt] of Object.entries(neededCounts)) {
+            data.inv[id] = Math.max(0, (Number(data.inv[id]) || 0) - needCnt);
+            if (data.inv[id] === 0) delete data.inv[id];
+            UNEQUIP_IF_DEPLETED(data, id);
+        }
+
+        // 80% приоритет на предмет, которого ещё нет в инвентаре!
+        const unowned = pool.filter(c => !((data.inv[c.id] || 0) > 0));
+        const pickFrom = (unowned.length && Math.random() < 0.80) ? unowned : pool;
+        const forged = pickFrom[Math.floor(Math.random() * pickFrom.length)];
+
+        const prevCnt = Number(data.inv[forged.id]) || 0;
+        const isDup = prevCnt > 0;
+        data.inv[forged.id] = prevCnt + 1;
+        if (!data.unlocked.includes(forged.id)) data.unlocked.push(forged.id);
+
+        const oldLv = CALC_PROFILE_LEVEL(data.xp).level;
+        data.xp += rec.xp;
+        data.stats.fusions = (data.stats.fusions || 0) + 1;
+        if (rec.to === 'mythic') data.stats.mythicForged = (data.stats.mythicForged || 0) + 1;
+        GRANT_LEVEL_REWARDS(data, oldLv);
+        SAVE_MY_PP(data);
+
+        window._ppUi.forgeSlots = [];
+        window._ppUi.forgeLastResult = { item: forged, isDup, copyNum: data.inv[forged.id], xpGain: rec.xp, fresh: true, lockedType: !!lockedType };
+        PLAY_SFX(forged.rarity);
+        RENDER_LOBBY_HTML();
+    };
+
+    window.PP_SALVAGE_ONE = function(cosId) {
+        const key = CUR_LOGIN();
+        const it = COSMETIC_MAP[cosId];
+        if (!key || !it || it.free || it.type === 'title') return;
+        const data = GET_PP(key);
+        const cur = Number(data.inv[cosId]) || 0;
+        if (cur <= 0) return;
+        const gain = RARITY_META[it.rarity].dust;
+        data.inv[cosId] = cur - 1;
+        if (data.inv[cosId] <= 0) delete data.inv[cosId];
+        UNEQUIP_IF_DEPLETED(data, cosId);
+        data.dust += gain;
+        data.stats.salvaged = (data.stats.salvaged || 0) + 1;
+        // Убираем лишний слот из Кузницы если он ссылался на этот предмет
+        const slots = window._ppUi.forgeSlots || [];
+        const rem = slots.filter(x => x === cosId).length - (data.inv[cosId] || 0);
+        for (let k = 0; k < rem; k++) {
+            const idx = slots.lastIndexOf(cosId);
+            if (idx !== -1) slots.splice(idx, 1);
+        }
+        SAVE_MY_PP(data);
+        PLAY_SFX('tick');
+        SHOW_XP_TOAST(`✨ Распылено: ${it.name}`, `Получено +${gain} ✨ Эфирной пыли`, '#c084fc');
+        RENDER_LOBBY_HTML();
+    };
+
+    window.PP_SALVAGE_ALL_DUPS = function() {
+        const key = CUR_LOGIN();
+        if (!key) return;
+        const data = GET_PP(key);
+        let cnt = 0, dustGain = 0;
+        Object.keys(data.inv || {}).forEach(id => {
+            const it = COSMETIC_MAP[id];
+            const have = Number(data.inv[id]) || 0;
+            if (!it || it.free || it.type === 'title' || have <= 1) return;
+            const extra = have - 1;
+            data.inv[id] = 1;
+            cnt += extra;
+            dustGain += extra * RARITY_META[it.rarity].dust;
+        });
+        if (!cnt) {
+            showMessage('✨ Дубликатов нет', 'У вас сейчас нет лишних копий (все предметы в 1 экземпляре).');
+            return;
+        }
+        data.dust += dustGain;
+        data.stats.salvaged = (data.stats.salvaged || 0) + cnt;
+        window._ppUi.forgeSlots = [];
+        SAVE_MY_PP(data);
+        PLAY_SFX('rare');
+        SHOW_XP_TOAST(`✨ Распылено дубликатов: ${cnt}`, `Получено +${dustGain} ✨ Эфирной пыли (по 1 копии каждого предмета сохранено)`, '#c084fc');
         RENDER_LOBBY_HTML();
     };
 
@@ -2395,8 +2940,8 @@
         const item = COSMETIC_MAP[cosId];
         if (!key || !item) return;
         const data = GET_PP(key);
-        if (!data.unlocked.includes(cosId) && !IS_BYPASS_ADMIN()) return;
-        if (!data.unlocked.includes(cosId)) data.unlocked.push(cosId);
+        const owned = item.free || (item.type === 'title' ? data.unlocked.includes(cosId) : (data.inv[cosId] || 0) > 0);
+        if (!owned && !IS_BYPASS_ADMIN()) return;
         data.equipped[item.type] = cosId;
         SAVE_MY_PP(data);
         RENDER_LOBBY_HTML();
@@ -2687,7 +3232,7 @@
     };
 
     window.PP_SET_SUBTAB = function(tab) {
-        if (!['overview', 'customize', 'gacha', 'cases', 'tests', 'progress'].includes(tab)) return;
+        if (!['overview', 'customize', 'forge', 'gacha', 'cases', 'achievements', 'tests', 'progress'].includes(tab)) return;
         window._ppUi.subTab = tab;
         window._ppUi.activeTest = null;
         RENDER_LOBBY_HTML();
@@ -2707,9 +3252,10 @@
     function BUILD_SPEED_SWITCH_HTML() {
         const sp = window._ppUi.animSpeed || 'normal';
         return `
-            <div style="display:inline-flex; gap:4px; align-items:center; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); border-radius:8px; padding:3px;">
-                <button class="btn-small ${sp === 'normal' ? 'btn-save' : ''}" style="padding:3px 9px; font-size:0.75rem;" onclick="PP_SET_ANIM_SPEED('normal')">🎬 Обычное</button>
-                <button class="btn-small ${sp === 'fast' ? 'btn-save' : ''}" style="padding:3px 9px; font-size:0.75rem;" onclick="PP_SET_ANIM_SPEED('fast')">⚡ Быстрое</button>
+            <div style="display:inline-flex; gap:4px; align-items:center; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); border-radius:8px; padding:3px; flex-wrap:wrap;">
+                <button class="btn-small ${sp === 'normal' ? 'btn-save' : ''}" style="padding:3px 9px; font-size:0.74rem;" onclick="PP_SET_ANIM_SPEED('normal')">🎬 Обычное</button>
+                <button class="btn-small ${sp === 'fast' ? 'btn-save' : ''}" style="padding:3px 9px; font-size:0.74rem;" onclick="PP_SET_ANIM_SPEED('fast')">⚡ Быстрое</button>
+                <button class="btn-small ${sp === 'instant' ? 'btn-save' : ''}" style="padding:3px 9px; font-size:0.74rem;" onclick="PP_SET_ANIM_SPEED('instant')">⏭️ Мгновенно</button>
             </div>`;
     }
 
@@ -2845,7 +3391,7 @@
         const mythicGlowBar = (cat === 'frame') ? BUILD_MYTHIC_GLOW_PICKER_HTML(pp) : '';
 
         const cards = items.map(it => {
-            const owned = isAdm || pp.unlocked.includes(it.id);
+            const owned = isAdm || it.free || (it.type === 'title' ? pp.unlocked.includes(it.id) : (Number(pp.inv[it.id]) || 0) > 0);
             const eq = pp.equipped[it.type] === it.id;
             const rm = RARITY_META[it.rarity];
             const setInfo = it.set && COLLECTION_MAP[it.set] ? COLLECTION_MAP[it.set] : null;
@@ -2897,15 +3443,22 @@
                 </div>`;
             }
 
+            const copyCnt = (it.type !== 'title' && !it.free) ? (Number(pp.inv[it.id]) || 0) : 0;
+            const copyBadge = copyCnt > 1 ? `<span style="position:absolute; top:8px; left:8px; z-index:6; background:rgba(15,12,24,0.88); border:1px solid #c084fc; color:#e9d5ff; font-size:0.68rem; font-weight:800; padding:1px 6px; border-radius:8px;">×${copyCnt}</span>` : '';
+
             let actionBtn = '';
             if (eq) {
                 actionBtn = `<button class="btn-small" disabled style="width:100%; opacity:0.7;">✅ Надето</button>`;
             } else if (owned) {
                 actionBtn = `<button class="btn-small btn-save" style="width:100%;" onclick="PP_EQUIP_COSMETIC('${it.id}')">✨ Надеть</button>`;
+            } else if (it.type === 'title') {
+                const ach = ACH_BY_TITLE[it.id];
+                actionBtn = `<button class="btn-small" style="width:100%; border-color:#fde047; color:#fef08a;" onclick="PP_SET_SUBTAB('achievements')">🏆 К достижениям →</button>
+                    <small style="color:var(--ui-muted,#999); font-size:0.7rem !important; text-align:center;">${ach ? `Достижение «${ESC(ach.name)}»` : 'Выдаётся за достижения'}</small>`;
             } else {
                 const unlockHint = it.unlockLv ? `Ур. ${it.unlockLv} / ` : '';
                 actionBtn = `<button class="btn-small" style="width:100%;" onclick="PP_CRAFT_COSMETIC('${it.id}')">✨ Создать (${rm.craftCost} пыли)</button>
-                    <small style="color:var(--ui-muted,#888); font-size:0.7rem !important; text-align:center;">${unlockHint}Гача и Кейсы</small>`;
+                    <small style="color:var(--ui-muted,#888); font-size:0.7rem !important; text-align:center;">${unlockHint}Гача • Кейсы • ⚗️ Кузница</small>`;
             }
 
             const auraNameMap = {
@@ -2921,7 +3474,7 @@
 
             return `
                 <div class="pp-cos-card ${eq ? 'is-equipped' : ''} ${it.rarity === 'mythic' ? 'is-mythic-card' : ''} ${!owned ? 'is-locked' : ''}">
-                    ${preview}
+                    ${copyBadge}${preview}
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                         <b style="font-size:0.84rem; line-height:1.2;">${ESC(it.name)}</b>
                         <span style="font-size:0.67rem; color:${rm.color}; background:${rm.bg}; padding:1px 6px; border-radius:8px; font-weight:800; white-space:nowrap;">${rm.label}</span>
@@ -2945,6 +3498,261 @@
             ${customBannerRow}
             ${mythicGlowBar}
             <div class="pp-card-grid">${cards || '<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--ui-muted,#888);">В этой редкости пока нет предметов выбранной категории.</div>'}</div>`;
+    }
+
+    function BUILD_FORGE_TAB_HTML(pp) {
+        const tier = FUSION_MAP[window._ppUi.forgeTier] ? window._ppUi.forgeTier : 'common';
+        const rec = FUSION_MAP[tier];
+        const fromRm = RARITY_META[rec.from];
+        const toRm = RARITY_META[rec.to];
+        const slots = Array.isArray(window._ppUi.forgeSlots) ? window._ppUi.forgeSlots : [];
+
+        // Подсчёт лишних дубликатов для кнопки "Распылить все дубли"
+        let dupCnt = 0, dupDust = 0;
+        Object.entries(pp.inv || {}).forEach(([id, cnt]) => {
+            const it = COSMETIC_MAP[id];
+            const n = Number(cnt) || 0;
+            if (it && !it.free && it.type !== 'title' && n > 1) {
+                dupCnt += (n - 1);
+                dupDust += (n - 1) * RARITY_META[it.rarity].dust;
+            }
+        });
+
+        // Результат последнего слияния
+        const res = window._ppUi.forgeLastResult;
+        const resultBanner = res ? (() => {
+            const rm = RARITY_META[res.item.rarity];
+            const typeLbl = { banner: 'Баннер профиля', frame: 'Рамка аватара', chat: 'Стиль чата' }[res.item.type] || 'Косметика';
+            const confettiHtml = res.fresh ? Array.from({ length: 18 }, (_, i) => {
+                const ang = (Math.PI * 2 * i) / 18, d = 45 + Math.random() * 80;
+                const cols = [rm.color, '#fde047', '#fff', '#c084fc', '#ff4d8d'];
+                return `<span class="pp-confetti" style="left:50%; top:50%; background:${cols[i % cols.length]}; --cx:${Math.round(Math.cos(ang)*d)}px; --cy:${Math.round(Math.sin(ang)*d)}px;"></span>`;
+            }).join('') : '';
+            res.fresh = false;
+            return `
+                <div class="pp-drop-reveal" style="background:linear-gradient(135deg, ${rm.bg}, #161412); border:2px solid ${rm.color}; box-shadow:0 0 26px ${rm.glow}; border-radius:12px; padding:14px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
+                    ${confettiHtml}
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div style="width:74px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">${BUILD_DROP_THUMB_HTML(res.item, rm, pp)}</div>
+                        <div>
+                            <div style="font-size:0.74rem; color:${rm.color}; font-weight:800; text-transform:uppercase;">⚗️ Выковано в Кузнице • ${rm.stars} ${rm.label} (${typeLbl})</div>
+                            <div style="font-size:1.14rem; font-weight:800; color:#fff; margin:2px 0;">✨ ${ESC(res.item.name)}</div>
+                            <div style="font-size:0.81rem; color:#ddd;">
+                                ${res.isDup ? `Копия <b>×${res.copyNum}</b> в инвентаре • <b>+${res.xpGain} XP</b>` : `<b style="color:#86efac;">НОВОЕ в коллекции!</b> • <b>+${res.xpGain} XP</b>`}
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn-save" onclick="PP_EQUIP_COSMETIC('${res.item.id}')">✨ Надеть сразу</button>
+                </div>`;
+        })() : '';
+
+        // Проверка: не жертвуем ли последнюю копию надетого предмета
+        const slotCounts = {};
+        slots.forEach(id => { slotCounts[id] = (slotCounts[id] || 0) + 1; });
+        const sacrificingEquipped = Object.entries(slotCounts).some(([id, used]) => {
+            const it = COSMETIC_MAP[id];
+            return it && pp.equipped[it.type] === id && used >= (Number(pp.inv[id]) || 0);
+        });
+
+        // Проверка гаранта категории (если все слоты одного типа)
+        const typesPicked = Array.from(new Set(slots.map(id => COSMETIC_MAP[id]?.type).filter(Boolean)));
+        let catGuaranteeTxt = 'Случайный визуал (Баннер / Рамка / Чат)';
+        if (slots.length > 0 && typesPicked.length === 1) {
+            const t = typesPicked[0];
+            const hasTargetType = COSMETICS.some(c => !c.free && c.type === t && c.rarity === rec.to);
+            if (hasTargetType) {
+                const ruT = { banner: 'Баннер профиля', frame: 'Рамка аватара', chat: 'Стиль чата' }[t];
+                catGuaranteeTxt = `🎯 Гарантированно: ${ruT} (${toRm.label})`;
+            }
+        }
+
+        // Отрисовка N слотов алтаря
+        const altarSlotsHtml = Array.from({ length: rec.need }, (_, i) => {
+            const id = slots[i];
+            if (!id || !COSMETIC_MAP[id]) {
+                return `<div class="pp-forge-slot" style="color:var(--ui-muted,#777); font-size:0.75rem;" title="Нажмите на предмет ниже, чтобы добавить сюда">+<br><small>${i + 1}/${rec.need}</small></div>`;
+            }
+            const it = COSMETIC_MAP[id];
+            let thumb = `<span style="font-size:1.5rem;">${it.icon || it.badge || '✨'}</span>`;
+            if (it.type === 'frame' && it.img) thumb = `<img src="${it.img}" alt="" style="width:46px; height:46px; object-fit:contain;">`;
+            else if ((it.type === 'banner' || it.type === 'chat') && it.img) thumb = `<div style="width:68px; height:32px; border-radius:5px; background:url('${it.img}') center/cover no-repeat; border:1px solid ${fromRm.color};"></div>`;
+            return `<div class="pp-forge-slot is-filled" style="border-color:${fromRm.color}; --pp-fglow:${fromRm.glow};" title="Нажмите, чтобы убрать из алтаря" onclick="PP_FORGE_REMOVE_SLOT(${i})">
+                <span style="position:absolute; top:2px; right:4px; font-size:0.65rem; color:#f87171;">✕</span>
+                ${thumb}
+                <div style="font-size:0.62rem; color:#eee; max-width:74px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ESC(it.name)}</div>
+            </div>`;
+        }).join('');
+
+        // Доступные предметы выбранной редкости в инвентаре игрока
+        const invItems = COSMETICS
+            .filter(c => !c.free && c.type !== 'title' && c.rarity === tier && (Number(pp.inv[c.id]) || 0) > 0)
+            .sort((a, b) => (Number(pp.inv[b.id]) || 0) - (Number(pp.inv[a.id]) || 0));
+
+        const invGridHtml = invItems.length ? invItems.map(it => {
+            const have = Number(pp.inv[it.id]) || 0;
+            const used = slotCounts[it.id] || 0;
+            const left = Math.max(0, have - used);
+            const isEq = pp.equipped[it.type] === it.id;
+            const tLbl = { banner: 'Баннер', frame: 'Рамка', chat: 'Чат' }[it.type] || '';
+            let thumb = `<div style="height:48px; display:flex; align-items:center; justify-content:center; font-size:1.6rem;">${it.icon || it.badge || '✨'}</div>`;
+            if (it.type === 'banner' && it.img) thumb = `<div style="height:50px; border-radius:6px; background:url('${it.img}') center right/cover no-repeat; border:1px solid ${fromRm.color};"></div>`;
+            else if (it.type === 'chat' && it.img) thumb = `<div style="height:44px; border-radius:6px; background:url('${it.img}') center right/cover no-repeat; border:1px solid ${fromRm.color};"></div>`;
+            else if (it.type === 'frame' && it.img) thumb = `<div style="height:52px; display:flex; align-items:center; justify-content:center;"><img src="${it.img}" alt="" style="width:48px; height:48px; object-fit:contain;"></div>`;
+            else if (it.type === 'banner') thumb = `<div class="pp-bn-base ${it.cls}" style="height:46px; border-radius:6px; border:1px solid ${fromRm.color};">${BANNER_SVG_ARTS[it.id] || ''}</div>`;
+
+            return `
+                <div class="pp-cos-card" style="padding:8px; gap:6px; opacity:${left > 0 ? '1' : '0.45'}; border-color:${used > 0 ? fromRm.color : 'var(--ui-border,#3e372f)'};">
+                    ${thumb}
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
+                        <b style="font-size:0.78rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ESC(it.name)}</b>
+                        <span style="font-size:0.68rem; font-weight:800; color:${have > 1 ? '#86efac' : '#cbd5e1'}; background:rgba(0,0,0,0.45); padding:1px 6px; border-radius:7px;">×${have}${used ? ` (−${used})` : ''}</span>
+                    </div>
+                    <div style="font-size:0.68rem; color:var(--ui-muted,#999); margin-top:-3px;">${tLbl}${isEq ? ' • <b style="color:#4ade80;">Надето</b>' : ''}</div>
+                    <div style="display:flex; gap:4px; margin-top:auto;">
+                        <button class="btn-small btn-save" style="flex:1; padding:4px 6px; font-size:0.72rem;" ${left <= 0 || slots.length >= rec.need ? 'disabled' : ''} onclick="PP_FORGE_ADD_SLOT('${it.id}')">⚗️ В алтарь</button>
+                        <button class="btn-small" style="padding:4px 7px; font-size:0.72rem; color:#e9d5ff;" title="Распылить 1 копию в Эфирную пыль" onclick="PP_SALVAGE_ONE('${it.id}')">+${fromRm.dust} ✨</button>
+                    </div>
+                </div>`;
+        }).join('') : `<div style="grid-column:1/-1; text-align:center; padding:26px 14px; color:var(--ui-muted,#999); background:var(--ui-panel2,#161412); border-radius:10px; border:1px dashed var(--ui-border,#3e372f);">
+            У вас пока нет предметов редкости «<b style="color:${fromRm.color};">${fromRm.label}</b>» в инвентаре.<br>
+            <small>Крутите 🌠 Гачу или открывайте 📦 Кейсы — все копии теперь сохраняются для слияния!</small>
+        </div>`;
+
+        return `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:9px 13px; margin-bottom:12px; text-align:left;">
+                <div style="font-size:0.84rem;">
+                    ✨ Эфирная пыль: <b style="color:#c084fc; font-size:0.96rem;">${pp.dust || 0}</b>
+                    <small style="color:var(--ui-muted,#888); margin-left:6px;">• Сливайте любые ненужные предметы в более высокую редкость!</small>
+                </div>
+                <button class="btn-small" style="border-color:#c084fc; color:#e9d5ff;" ${dupCnt <= 0 ? 'disabled' : ''} onclick="PP_SALVAGE_ALL_DUPS()">
+                    ✨ Распылить все дубли (${dupCnt} шт. → +${dupDust} ✨)
+                </button>
+            </div>
+
+            ${resultBanner}
+
+            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:12px;">
+                ${FUSION_RECIPES.map(r => {
+                    const fm = RARITY_META[r.from], tm = RARITY_META[r.to];
+                    const on = tier === r.from;
+                    const cntHave = COSMETICS.filter(c => !c.free && c.type !== 'title' && c.rarity === r.from).reduce((s, c) => s + (Number(pp.inv[c.id]) || 0), 0);
+                    return `<button data-custom-bg="${on ? '1' : '0'}" class="btn-small" style="padding:5px 10px; font-size:0.76rem; ${on ? `background:${tm.color}; color:#111; border-color:${tm.color}; font-weight:800;` : `border-color:${fm.color}; color:${fm.color};`}" onclick="PP_SET_FORGE_TIER('${r.from}')">
+                        ${r.need}× ${fm.label} → ${tm.label} <small style="opacity:0.85;">(${cntHave})</small>
+                    </button>`;
+                }).join('')}
+            </div>
+
+            <div class="pp-forge-altar" style="--pp-fc:${toRm.color};">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; text-align:left;">
+                    <div>
+                        <b style="color:${toRm.color}; font-size:0.98rem;">⚗️ Алтарь Слияния: ${rec.need}× ${fromRm.label} → 1× ${toRm.stars} ${toRm.label}</b>
+                        <div style="font-size:0.76rem; color:var(--ui-muted,#bbb); margin-top:2px;">${catGuaranteeTxt} • +${rec.xp} XP профиля • 80% шанс нового предмета!</div>
+                    </div>
+                    <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                        <button class="btn-small" style="font-size:0.74rem;" onclick="PP_FORGE_AUTOFILL(true)">🎲 Заполнить дублями</button>
+                        <button class="btn-small" style="font-size:0.74rem;" onclick="PP_FORGE_AUTOFILL(false)">⚡ Заполнить любыми</button>
+                        <button class="btn-small" style="font-size:0.74rem;" onclick="PP_FORGE_CLEAR()">🧹 Очистить</button>
+                    </div>
+                </div>
+
+                <div class="pp-forge-slots-row">
+                    ${altarSlotsHtml}
+                    <div style="font-size:1.5rem; color:${toRm.color}; font-weight:800; padding:0 4px;">➜</div>
+                    <div class="pp-forge-out" style="--pp-tc:${toRm.color}; --pp-tbg:${toRm.bg}; --pp-tglow:${toRm.glow};">
+                        <div style="font-size:1.45rem;">✨</div>
+                        <div style="font-size:0.7rem; font-weight:800; color:${toRm.color};">${toRm.stars}</div>
+                        <div style="font-size:0.68rem; color:#eee;">${toRm.label}</div>
+                    </div>
+                </div>
+
+                ${sacrificingEquipped ? `<div style="font-size:0.77rem; color:#fde047; background:rgba(234,179,8,0.14); border:1px solid rgba(250,204,21,0.45); border-radius:8px; padding:6px 10px; margin-bottom:9px;">⚠️ В алтаре последняя копия надетого предмета — после слияния этот слот профиля вернётся к базовому.</div>` : ''}
+
+                <button class="btn-save" style="width:100%; max-width:340px; padding:10px 18px; font-size:0.93rem;" ${slots.length !== rec.need ? 'disabled' : ''} onclick="PP_EXECUTE_FUSION()">
+                    ⚗️ СЛИТЬ В ${toRm.label.toUpperCase()} (${slots.length}/${rec.need})
+                </button>
+            </div>
+
+            <div style="font-weight:700; color:${fromRm.color}; font-size:0.86rem; margin-bottom:8px; text-align:left;">
+                🎒 Ваши предметы редкости «${fromRm.label}» (нажмите «⚗️ В алтарь» или распылите за +${fromRm.dust} ✨ пыли):
+            </div>
+            <div class="pp-card-grid" style="grid-template-columns:repeat(auto-fill, minmax(185px, 1fr));">${invGridHtml}</div>`;
+    }
+
+    function BUILD_ACHIEVEMENTS_TAB_HTML(pp) {
+        const key = CUR_LOGIN();
+        const wc = GET_USER_WORLD_COUNTS(key);
+        const cat = window._ppUi.achCat || 'all';
+        const isAdm = IS_BYPASS_ADMIN();
+
+        const cats = [
+            { id: 'all',     lbl: '🏆 Все' },
+            { id: 'play',    lbl: '⚔️ Игровой путь' },
+            { id: 'social',  lbl: '🏛️ Таверна' },
+            { id: 'craft',   lbl: '⚗️ Тесты и Кузница' },
+            { id: 'collect', lbl: '✨ Коллекция' }
+        ];
+
+        let readyCnt = 0, doneCnt = 0;
+        const enriched = ACHIEVEMENTS.map(a => {
+            const cur = Math.min(a.goal, Math.max(0, a.prog(pp, wc)));
+            const claimed = !!(pp.achievements && pp.achievements[a.id]?.claimedAt);
+            const ready = !claimed && cur >= a.goal;
+            if (ready) readyCnt++;
+            if (claimed) doneCnt++;
+            return { a, cur, claimed, ready };
+        });
+
+        const list = enriched
+            .filter(x => cat === 'all' || x.a.cat === cat)
+            .sort((x, y) => (y.ready - x.ready) || (x.claimed - y.claimed));
+
+        const cardsHtml = list.map(({ a, cur, claimed, ready }) => {
+            const pct = Math.round((cur / Math.max(1, a.goal)) * 100);
+            const tt = a.titleId ? COSMETIC_MAP[a.titleId] : null;
+            return `
+                <div class="pp-ach-card ${ready ? 'is-ready' : ''} ${claimed ? 'is-done' : ''}">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span style="font-size:1.5rem; line-height:1;">${a.icon}</span>
+                            <div>
+                                <div style="font-weight:800; font-size:0.9rem; color:${claimed ? '#86efac' : (ready ? '#fde047' : '#fff')};">${ESC(a.name)}</div>
+                                <div style="font-size:0.75rem; color:var(--ui-muted,#aaa); line-height:1.3; margin-top:2px;">${ESC(a.desc)}</div>
+                            </div>
+                        </div>
+                        <span style="font-size:0.73rem; font-weight:800; color:${cur >= a.goal ? '#86efac' : 'var(--ui-accent,#d2b278)'}; white-space:nowrap;">${cur}/${a.goal}</span>
+                    </div>
+
+                    <div style="height:5px; background:rgba(0,0,0,0.52); border-radius:4px; overflow:hidden;">
+                        <div style="width:${pct}%; height:100%; background:${claimed ? '#4ade80' : (ready ? 'linear-gradient(90deg,#f59e0b,#fde047)' : 'linear-gradient(90deg,#818cf8,#c084fc)')};"></div>
+                    </div>
+
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-top:auto;">
+                        <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; font-size:0.74rem;">
+                            <span style="color:#86efac; font-weight:700;">+${a.xp} XP</span>
+                            <span style="color:#c084fc; font-weight:700;">+${a.dust} ✨</span>
+                            ${tt ? BUILD_DESIGNER_TITLE_HTML(tt, null, true) : ''}
+                        </div>
+                        ${claimed
+                            ? `<span style="font-size:0.74rem; color:#86efac; font-weight:700;">✅ Получено</span>`
+                            : (ready || isAdm
+                                ? `<button class="btn-small btn-save" style="padding:4px 10px; font-size:0.75rem;" onclick="PP_CLAIM_ACHIEVEMENT('${a.id}')">🎁 ${ready ? 'Забрать' : 'Забрать (Адм)'}</button>`
+                                : `<span style="font-size:0.72rem; color:var(--ui-muted,#777);">🔒 В процессе</span>`)}
+                    </div>
+                </div>`;
+        }).join('');
+
+        return `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:10px 13px; margin-bottom:12px; text-align:left;">
+                <div style="font-size:0.85rem;">
+                    🏆 Выполнено достижений: <b style="color:#fde047;">${doneCnt} / ${ACHIEVEMENTS.length}</b>
+                    <small style="color:var(--ui-muted,#999); margin-left:6px;">• Все уникальные титулы и бонусы XP открываются здесь!</small>
+                </div>
+                ${readyCnt > 0 ? `<button class="btn-small btn-save" onclick="PP_CLAIM_ALL_ACHIEVEMENTS()">🎁 Забрать все готовые (${readyCnt})</button>` : ''}
+            </div>
+            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:11px;">
+                ${cats.map(c => `<button class="btn-small ${cat === c.id ? 'btn-save' : ''}" style="padding:4px 10px; font-size:0.76rem;" onclick="window._ppUi.achCat='${c.id}'; RENDER_LOBBY_HTML();">${c.lbl}</button>`).join('')}
+            </div>
+            <div class="pp-ach-grid">${cardsHtml}</div>`;
     }
 
     function BUILD_GACHA_WISH_TAB_HTML(pp) {
@@ -3054,7 +3862,7 @@
                             <div style="font-size:0.75rem; color:${rm.color}; font-weight:800; text-transform:uppercase;">${ESC(drop.caseName || 'Кейс')} • ${rm.stars} ${rm.label} (${typeLbl})</div>
                             <div style="font-size:1.15rem; font-weight:800; color:#fff; margin:2px 0;">✨ ${ESC(drop.item.name)}</div>
                             <div style="font-size:0.82rem; color:#ddd;">
-                                ${drop.isDup ? `Дубликат → <b style="color:#c084fc;">+${drop.dustGain} ✨ пыли</b> и <b>+${drop.xpGain} XP</b>!` : `Добавлено в вашу коллекцию! <b>+${drop.xpGain} XP</b>.`}
+                                ${drop.isDup ? `Копия <b>×${drop.copyNum || 2}</b> в инвентаре (для <b>⚗️ Кузницы</b> или распыления за <b>+${drop.salvageVal || rm.dust} ✨</b>) • <b>+${drop.xpGain} XP</b>!` : `Новое сокровище в коллекции! <b>+${drop.xpGain} XP</b>.`}
                             </div>
                         </div>
                     </div>
@@ -3065,7 +3873,7 @@
         const inspectObj = window._ppUi.inspectCaseId ? DUST_CASES.find(x => x.id === window._ppUi.inspectCaseId) : null;
         const inspectHtml = inspectObj ? (() => {
             const pool = COSMETICS
-                .filter(c => !c.free && (!inspectObj.filterType || inspectObj.filterType.includes(c.type)) && (inspectObj.weights[c.rarity] || 0) > 0)
+                .filter(c => !c.free && c.type !== 'title' && (!inspectObj.filterType || inspectObj.filterType.includes(c.type)) && (inspectObj.weights[c.rarity] || 0) > 0)
                 .sort((a, b) => RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]);
             return `
                 <div style="background:var(--ui-panel2,#161412); border:1px solid ${inspectObj.accent}; border-radius:10px; padding:11px 13px; margin-bottom:14px; text-align:left;">
@@ -3314,19 +4122,23 @@
 
         if (banner && !panel.querySelector('[data-pp-subtabs]')) {
             const st = window._ppUi.subTab || 'overview';
-            const gBadge = freeGacha > 0 ? ` <span style="background:#4d7c58; color:#fff; border-radius:10px; padding:1px 6px; font-size:0.7rem; margin-left:3px;">${freeGacha}</span>` : '';
+            const achReady = COUNT_CLAIMABLE_ACHIEVEMENTS(key);
+            const gBadge = freeGacha > 0 ? ` <span style="background:#4d7c58; color:#fff; border-radius:10px; padding:1px 6px; font-size:0.68rem; margin-left:2px;">${freeGacha}</span>` : '';
+            const aBadge = achReady > 0 ? ` <span style="background:#d97706; color:#fff; border-radius:10px; padding:1px 6px; font-size:0.68rem; margin-left:2px;">${achReady}</span>` : '';
             const mkBtn = (id, lbl) => `<button data-custom-bg="1" class="pp-subtab-btn ${st === id ? 'is-active' : ''}" onclick="PP_SET_SUBTAB('${id}')">${lbl}</button>`;
 
             const subBar = document.createElement('div');
             subBar.className = 'pp-subtabs';
             subBar.setAttribute('data-pp-subtabs', '1');
             subBar.innerHTML = `
-                ${mkBtn('overview',  '👤 Обзор')}
-                ${mkBtn('customize', '🎨 Кастомизация')}
-                ${mkBtn('gacha',     `🌠 Гача${gBadge}`)}
-                ${mkBtn('cases',     '📦 Кейсы')}
-                ${mkBtn('tests',     '🧭 Тесты')}
-                ${mkBtn('progress',  '⭐ Уровень')}
+                ${mkBtn('overview',     '👤 Обзор')}
+                ${mkBtn('customize',    '🎨 Облик')}
+                ${mkBtn('forge',        '⚗️ Кузница')}
+                ${mkBtn('gacha',        `🌠 Гача${gBadge}`)}
+                ${mkBtn('cases',        '📦 Кейсы')}
+                ${mkBtn('achievements', `🏆 Ачивки${aBadge}`)}
+                ${mkBtn('tests',        '🧭 Тесты')}
+                ${mkBtn('progress',     '⭐ Уровень')}
             `;
             banner.after(subBar);
 
@@ -3336,8 +4148,10 @@
                 const body = document.createElement('div');
                 body.setAttribute('data-pp-tab-body', '1');
                 if (st === 'customize') body.innerHTML = BUILD_CUSTOMIZE_TAB_HTML(pp, lvInfo);
+                else if (st === 'forge') body.innerHTML = BUILD_FORGE_TAB_HTML(pp);
                 else if (st === 'gacha') body.innerHTML = BUILD_GACHA_WISH_TAB_HTML(pp);
                 else if (st === 'cases') body.innerHTML = BUILD_CASES_TAB_HTML(pp);
+                else if (st === 'achievements') body.innerHTML = BUILD_ACHIEVEMENTS_TAB_HTML(pp);
                 else if (st === 'tests') body.innerHTML = BUILD_TESTS_TAB_HTML(pp);
                 else if (st === 'progress') body.innerHTML = BUILD_PROGRESS_TAB_HTML(pp, lvInfo);
                 subBar.after(body);
@@ -3377,7 +4191,7 @@
         if (miniAv) APPLY_AVATAR_FRAME(miniAv, pp, false);
 
         const profTab = Array.from(nav.querySelectorAll('.hub-tab-btn')).find(b => b.textContent.includes('Профиль'));
-        const ready = COUNT_FREE_GACHA_READY(key);
+        const ready = COUNT_FREE_GACHA_READY(key) + COUNT_CLAIMABLE_ACHIEVEMENTS(key);
         if (profTab && ready > 0 && !profTab.querySelector('[data-pp-nav-dot]')) {
             profTab.insertAdjacentHTML('beforeend', `<span data-pp-nav-dot="1" title="Есть бесплатный призыв в Гаче!" style="display:inline-block; width:8px; height:8px; border-radius:50%; background:#4ade80; margin-left:5px; vertical-align:middle;"></span>`);
         }
@@ -3628,7 +4442,7 @@
         window.HUB_SEND_CHAT_MSG = function() {
             const hadTxt = !!(document.getElementById('hub-global-chat-inp')?.value || '').trim();
             _ORIG_HUB_CHAT_PP();
-            if (hadTxt) window.PP_ADD_XP(5, '', 'chatCnt', 5);
+            if (hadTxt) window.PP_ADD_XP(5, '', 'chatCnt', 5, 'chatMsgs');
         };
     }
     const _ORIG_HUB_POST_PP = window.HUB_PUBLISH_FEED_POST;
@@ -3636,7 +4450,7 @@
         window.HUB_PUBLISH_FEED_POST = function() {
             const hadContent = !!((document.getElementById('hub-feed-post-inp')?.value || '').trim() || (window._hubFeedDraftImgs && window._hubFeedDraftImgs.length));
             _ORIG_HUB_POST_PP();
-            if (hadContent) window.PP_ADD_XP(25, 'Публикация поста в Ленте', 'postCnt', 2);
+            if (hadContent) window.PP_ADD_XP(25, 'Публикация поста в Ленте', 'postCnt', 2, 'feedPosts');
         };
     }
     const _ORIG_HUB_CMT_PP = window.HUB_ADD_FEED_COMMENT;
@@ -3651,7 +4465,7 @@
     if (typeof _ORIG_LVLUP_CONF_PP === 'function') {
         window.CONFIRM_HERO_LEVEL_UP = function(mode) {
             _ORIG_LVLUP_CONF_PP(mode);
-            window.PP_ADD_XP(30, 'Повышение уровня героя в кампании');
+            window.PP_ADD_XP(30, 'Повышение уровня героя в кампании', null, null, 'lvlUps');
         };
     }
 
@@ -3663,7 +4477,7 @@
             const before = (typeof GC === 'function') ? GC().length : 0;
             const res = orig.apply(this, arguments);
             const after = (typeof GC === 'function') ? GC().length : 0;
-            if (after > before) window.PP_ADD_XP(20, 'Создан новый персонаж');
+            if (after > before) window.PP_ADD_XP(20, 'Создан новый персонаж', null, null, 'heroesCreated');
             return res;
         };
     });
@@ -3675,7 +4489,7 @@
             const before = (typeof GET_ROOMS === 'function') ? GET_ROOMS().length : 0;
             const res = _ORIG_CREATE_ROOM_PP.apply(this, arguments);
             const after = (typeof GET_ROOMS === 'function') ? GET_ROOMS().length : 0;
-            if (after > before) window.PP_ADD_XP(30, 'Создана новая кампания');
+            if (after > before) window.PP_ADD_XP(30, 'Создана новая кампания', null, null, 'roomsCreated');
             return res;
         };
     }
@@ -3687,7 +4501,7 @@
             const before = (typeof GET_SHARED_TEMPLATES === 'function') ? GET_SHARED_TEMPLATES().length : 0;
             const res = _ORIG_SHARE_TPL_PP(charIdx);
             const after = (typeof GET_SHARED_TEMPLATES === 'function') ? GET_SHARED_TEMPLATES().length : 0;
-            if (after > before) window.PP_ADD_XP(40, 'Опубликован шаблон персонажа');
+            if (after > before) window.PP_ADD_XP(40, 'Опубликован шаблон персонажа', null, null, 'templatesShared');
             return res;
         };
     }
@@ -3696,7 +4510,7 @@
     if (typeof _ORIG_END_SESS_PP === 'function') {
         window.END_SESSION_RECORD = function() {
             const r = _ORIG_END_SESS_PP.apply(this, arguments);
-            window.PP_ADD_XP(60, 'Завершена игровая сессия');
+            window.PP_ADD_XP(60, 'Завершена игровая сессия', null, null, 'sessions');
             return r;
         };
     }
