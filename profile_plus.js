@@ -1,12 +1,12 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 7.0: 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
+// 🏆 ПРОФИЛЬ 7.1: 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
 // 47 БАННЕРОВ, 47 РАМОК, 20 СТИЛЕЙ ЧАТА (83 .WEBP АРТА),
 // 12 УНИКАЛЬНЫХ МИФИЧЕСКИХ СЦЕН БАННЕРОВ + 14 УНИКАЛЬНЫХ МИФИЧЕСКИХ
 // ЭФФЕКТОВ РАМОК + НАСТРОЙКА ЦВЕТА СВЕЧЕНИЯ, РОВНОЕ ОТОБРАЖЕНИЕ
 // КАСТОМИЗАЦИИ И РАМОК В ЧАТЕ ПОЛЬЗОВАТЕЛЕЙ (profile_plus.js)
 // Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
 // ================================================================
-(function INIT_PROFILE_PLUS_V7() {
+(function INIT_PROFILE_PLUS_V7_1() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
     const LS_SPEED_KEY = 'dnd_pp_anim_speed_v1';
@@ -233,17 +233,17 @@
         { id: 'fr_art_chrono',      type: 'frame', rarity: 'mythic', name: 'Пески Времени',         img: 'assets/frames/fr_art_chrono.webp',      glow: '#38bdf8', auraFx: 'm_hourglass', set: 'set_arcane_relics', icon: '⏳' },
         { id: 'fr_art_phoenix',     type: 'frame', rarity: 'mythic', name: 'Крылья Феникса',        img: 'assets/frames/fr_art_phoenix.webp',     glow: '#fbbf24', auraFx: 'm_phoenix',   set: 'set_arcane_relics', icon: '🔥' },
 
-        // --- СТИЛИ ЧАТА (20 шт.: старые CSS понижены до Обычных / Необычных / Редких + 10 арт-текстур!) ---
+        // --- СТИЛИ ЧАТА (20 шт.: все базовые CSS — Обычные + 10 арт-текстур Эпик/Легенда/Мифик!) ---
         { id: 'ch_default',   type: 'chat', rarity: 'common',   name: 'Обычный стиль',     free: true,  cls: 'pp-ch-default', badge: '' },
         { id: 'ch_amber',     type: 'chat', rarity: 'common',   name: 'Тёплый свиток',     unlockLv: 3, cls: 'pp-ch-amber',   badge: '🕯️' },
         { id: 'ch_forest',    type: 'chat', rarity: 'common',   name: 'Лесной шёпот',      cls: 'pp-ch-forest',  badge: '🌿' },
-        { id: 'ch_frost',     type: 'chat', rarity: 'uncommon', name: 'Морозное стекло',   cls: 'pp-ch-frost',   badge: '❄️' },
-        { id: 'ch_crimson',   type: 'chat', rarity: 'uncommon', name: 'Клятва паладина',   cls: 'pp-ch-crimson', badge: '⚔️' },
-        { id: 'ch_dragon',    type: 'chat', rarity: 'uncommon', name: 'Тлеющий уголь',     cls: 'pp-ch-dragon',  badge: '🔥' },
-        { id: 'ch_royal',     type: 'chat', rarity: 'uncommon', name: 'Золотая кайма',     cls: 'pp-ch-royal',   badge: '✨' },
-        { id: 'ch_arcane',    type: 'chat', rarity: 'rare',     name: 'Эфирный манускрипт',cls: 'pp-ch-arcane',  badge: '🔮' },
-        { id: 'ch_shadow',    type: 'chat', rarity: 'rare',     name: 'Чернила полуночи',  cls: 'pp-ch-shadow',  badge: '🌙' },
-        { id: 'ch_oracle',    type: 'chat', rarity: 'rare',     name: 'Звёздный оракул',   cls: 'pp-ch-oracle',  badge: '🌠' },
+        { id: 'ch_frost',     type: 'chat', rarity: 'common',   name: 'Морозное стекло',   cls: 'pp-ch-frost',   badge: '❄️' },
+        { id: 'ch_crimson',   type: 'chat', rarity: 'common',   name: 'Клятва паладина',   cls: 'pp-ch-crimson', badge: '⚔️' },
+        { id: 'ch_dragon',    type: 'chat', rarity: 'common',   name: 'Тлеющий уголь',     cls: 'pp-ch-dragon',  badge: '🔥' },
+        { id: 'ch_royal',     type: 'chat', rarity: 'common',   name: 'Золотая кайма',     cls: 'pp-ch-royal',   badge: '✨' },
+        { id: 'ch_arcane',    type: 'chat', rarity: 'common',   name: 'Эфирный манускрипт',cls: 'pp-ch-arcane',  badge: '🔮' },
+        { id: 'ch_shadow',    type: 'chat', rarity: 'common',   name: 'Чернила полуночи',  cls: 'pp-ch-shadow',  badge: '🌙' },
+        { id: 'ch_oracle',    type: 'chat', rarity: 'common',   name: 'Звёздный оракул',   cls: 'pp-ch-oracle',  badge: '🌠' },
 
         { id: 'ch_epic_scroll',    type: 'chat', rarity: 'epic', name: 'Свиток Архивариуса', img: 'assets/chats/ch_epic_scroll.webp',    fx: 'golddust', badge: '📜' },
         { id: 'ch_epic_frost',     type: 'chat', rarity: 'epic', name: 'Морозный Сланец',    img: 'assets/chats/ch_epic_frost.webp',     fx: 'snow',     badge: '❄️' },
@@ -989,8 +989,10 @@
     }
 
     // ================================================================
-    // 7. CANVAS 60FPS-СЦЕНЫ ДЛЯ 12 МИФИЧЕСКИХ БАННЕРОВ И 14 МИФИЧЕСКИХ РАМОК
+    // 7. CANVAS 60FPS-СЦЕНЫ ДЛЯ БАННЕРОВ И 14 УНИКАЛЬНЫХ МИФИЧЕСКИХ РАМОК
     // ================================================================
+    function PICK(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
     function MOUNT_BANNER_CANVAS_FX(hostEl, fxType, rarity, density = 1) {
         if (!hostEl || !fxType) return;
         hostEl.querySelectorAll(':scope > .pp-fx-canvas').forEach(c => c.remove());
@@ -1003,7 +1005,7 @@
 
         const isMythic = rarity === 'mythic';
         const isEpic = rarity === 'epic';
-        const cnt = Math.max(8, Math.round((isMythic ? 34 : (isEpic ? 16 : 22)) * density));
+        const cnt = Math.max(8, Math.round((isMythic ? 36 : (isEpic ? 16 : 22)) * density));
 
         let W = 0, H = 0;
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -1026,11 +1028,11 @@
                 y: init ? rnd(0, H) : 0,
                 vx: 0, vy: 0,
                 r: rnd(1.5, 3.5),
-                a: rnd(0.4, 0.95),
+                a: rnd(0.45, 0.95),
                 ph: rnd(0, Math.PI * 2),
                 rot: rnd(0, Math.PI * 2),
                 vrot: rnd(-0.04, 0.04),
-                col: '#fff'
+                col: '#ffffff'
             };
             if (fxType === 'vampire_bats') {
                 p.x = init ? rnd(W * 0.2, W) : W + rnd(10, 45);
@@ -1041,30 +1043,40 @@
                 p.x = rnd(W * 0.25, W * 0.95); p.y = init ? rnd(0, H) : -12;
                 p.vx = -rnd(0.3, 0.8); p.vy = rnd(0.5, 1.15);
                 p.r = fxType === 'nouveau_prism' ? rnd(3.5, 6.5) : rnd(4, 7.5);
-                const pal = fxType === 'nouveau_prism' ? ['#34d399', '#38bdf8', '#c084fc', '#fde047'] : ['#fef9c3', '#fde047', '#fff'];
-                p.col = pal[Math.floor(Math.random() * pal.length)];
+                p.col = fxType === 'nouveau_prism'
+                    ? PICK(['#34d399', '#38bdf8', '#c084fc', '#fde047'])
+                    : PICK(['#fef9c3', '#fde047', '#ffffff']);
             } else if (fxType === 'eldritch_rift') {
                 p.x = W * 0.78 + rnd(-35, 35); p.y = H * 0.45 + rnd(-25, 25);
                 const ang = rnd(0, Math.PI * 2), spd = rnd(0.4, 1.4);
                 p.vx = Math.cos(ang) * spd; p.vy = Math.sin(ang) * spd;
                 p.r = rnd(1.6, 3.4);
-                p.col = ['#f0abfc', '#fb7185', '#fde047'][Math.floor(Math.random() * 3)];
+                p.col = PICK(['#f0abfc', '#fb7185', '#fde047']);
             } else if (fxType === 'kitsune_wisps') {
                 p.x = init ? rnd(W * 0.25, W) : W * 0.65 + rnd(-40, 120);
                 p.y = init ? rnd(0, H) : H + rnd(6, 20);
                 p.vx = -rnd(0.3, 0.9); p.vy = -rnd(0.5, 1.2);
                 p.r = rnd(2.2, 4.2);
-                p.col = ['#e0f2fe', '#38bdf8', '#818cf8'][Math.floor(Math.random() * 3)];
-            } else if (fxType === 'dragon_hoard' || fxType === 'averno_inferno') {
-                p.x = rnd(W * 0.22, W); p.y = init ? rnd(0, H) : H + rnd(4, 20);
-                p.vx = rnd(-0.4, 0.4); p.vy = -rnd(0.7, 1.85);
-                p.r = rnd(1.8, 3.8);
-                p.col = fxType === 'averno_inferno' ? ['#fde047', '#fb923c', '#ef4444'] : ['#fef08a', '#fbbf24', '#f97316'];
-            } else if (fxType === 'petals' || fxType === 'sakura_moon' || fxType === 'leaves') {
+                p.col = PICK(['#e0f2fe', '#38bdf8', '#818cf8']);
+            } else if (fxType === 'dragon_hoard' || fxType === 'averno_inferno' || fxType === 'embers') {
+                p.x = rnd(W * 0.2, W); p.y = init ? rnd(0, H) : H + rnd(4, 20);
+                p.vx = rnd(-0.4, 0.4); p.vy = -rnd(0.65, fxType === 'averno_inferno' ? 1.95 : 1.45);
+                p.r = rnd(1.7, 3.6);
+                p.col = fxType === 'averno_inferno'
+                    ? PICK(['#fde047', '#fb923c', '#ef4444'])
+                    : PICK(['#fef08a', '#fbbf24', '#f97316']);
+            } else if (fxType === 'sakura_moon' || fxType === 'petals') {
+                p.x = init ? rnd(W * 0.15, W + 20) : rnd(W * 0.35, W + 40);
+                p.y = init ? rnd(0, H) : -rnd(8, 28);
+                p.vx = -rnd(0.65, 1.45); p.vy = rnd(0.45, 1.05);
+                p.r = rnd(4.2, 7.2);
+                p.col = PICK(['#fff1f2', '#fbcfe8', '#f9a8d4', '#f472b6']);
+                p.a = rnd(0.68, 0.96);
+            } else if (fxType === 'leaves') {
                 p.y = init ? rnd(0, H) : -rnd(8, 24);
                 p.vx = -rnd(0.45, 1.15); p.vy = rnd(0.45, 1.05);
-                p.r = rnd(3.5, 6.2);
-                p.col = fxType === 'leaves' ? ['#fb923c', '#f59e0b', '#ef4444'] : ['#fbcfe8', '#f9a8d4', '#f472b6'];
+                p.r = rnd(3.8, 6.4);
+                p.col = PICK(['#fb923c', '#f59e0b', '#ef4444', '#eab308']);
             } else if (fxType === 'snow' || fxType === 'rain') {
                 p.y = init ? rnd(0, H) : -rnd(8, 24);
                 p.vx = fxType === 'rain' ? -rnd(1.8, 2.8) : rnd(-0.35, 0.35);
@@ -1080,17 +1092,15 @@
                 p.vx = fxType === 'synth_waves' ? -rnd(0.8, 1.8) : 0;
                 p.vy = fxType === 'synth_waves' ? rnd(0.2, 0.6) : rnd(2.8, 5.4);
                 p.r = rnd(8, 18);
-                p.col = fxType === 'synth_waves' ? (Math.random() < 0.5 ? '#f43f5e' : '#38bdf8') : (Math.random() < 0.5 ? '#22d3ee' : '#f43f5e');
+                p.col = fxType === 'synth_waves' ? PICK(['#f43f5e', '#38bdf8']) : PICK(['#22d3ee', '#f43f5e']);
             } else {
-                // stars, astral_const, fireflies, spores, underdark_spores, golddust, void
                 p.vx = rnd(-0.25, 0.25); p.vy = rnd(-0.25, 0.15);
                 p.r = rnd(1.4, 3.2);
-                const pal = (fxType === 'spores' || fxType === 'underdark_spores') ? ['#67e8f9', '#e879f9', '#a78bfa']
-                    : (fxType === 'fireflies' ? ['#fef08a', '#a3e635', '#fde047']
-                    : (fxType === 'golddust' ? ['#fef08a', '#fbbf24', '#fcd34d']
-                    : (fxType === 'void' ? ['#e879f9', '#a855f7', '#818cf8']
-                    : ['#ffffff', '#bae6fd', '#fde047'])));
-                p.col = pal[Math.floor(Math.random() * pal.length)];
+                p.col = (fxType === 'spores' || fxType === 'underdark_spores') ? PICK(['#67e8f9', '#e879f9', '#a78bfa'])
+                    : (fxType === 'fireflies' ? PICK(['#fef08a', '#a3e635', '#fde047'])
+                    : (fxType === 'golddust' ? PICK(['#fef08a', '#fbbf24', '#fcd34d'])
+                    : (fxType === 'void' ? PICK(['#e879f9', '#a855f7', '#818cf8'])
+                    : PICK(['#ffffff', '#bae6fd', '#fde047']))));
             }
             return p;
         };
@@ -1105,8 +1115,13 @@
             t += 0.016;
             ctx.clearRect(0, 0, W, H);
 
-            // Уникальный фоновый слой для отдельных Мифических сцен
-            if (fxType === 'celestial_rays') {
+            if (fxType === 'sakura_moon') {
+                // Мягкое лунно-розовое свечение в правом углу у цветущей сакуры
+                const mg = ctx.createRadialGradient(W * 0.84, H * 0.25, 6, W * 0.84, H * 0.25, H * 0.95);
+                mg.addColorStop(0, `rgba(251,207,232,${0.10 + Math.sin(t * 1.4) * 0.04})`);
+                mg.addColorStop(1, 'transparent');
+                ctx.fillStyle = mg; ctx.fillRect(0, 0, W, H);
+            } else if (fxType === 'celestial_rays') {
                 ctx.save();
                 for (let r = 0; r < 4; r++) {
                     const rx = W * (0.45 + r * 0.14) + Math.sin(t * 0.7 + r) * 18;
@@ -1142,7 +1157,6 @@
                 ctx.restore();
             }
 
-            // Соединяющиеся линии созвездий для Астральной Библиотеки
             if (fxType === 'astral_const') {
                 ctx.save();
                 for (let i = 0; i < parts.length; i++) {
@@ -1162,17 +1176,31 @@
             for (let i = 0; i < parts.length; i++) {
                 const p = parts[i];
                 p.ph += 0.045; p.rot += p.vrot;
-                p.x += p.vx + (fxType.includes('sakura') || fxType === 'petals' || fxType === 'leaves' || fxType === 'snow' || fxType === 'bubbles' || fxType === 'kitsune_wisps' ? Math.sin(p.ph) * 0.42 : 0);
-                p.y += p.vy;
+                p.x += p.vx + (fxType === 'sakura_moon' || fxType === 'petals' || fxType === 'leaves' || fxType === 'snow' || fxType === 'bubbles' || fxType === 'kitsune_wisps' ? Math.sin(p.ph) * 0.55 : 0);
+                p.y += p.vy + (fxType === 'sakura_moon' ? Math.cos(p.ph * 0.8) * 0.2 : 0);
 
-                if (p.y < -30 || p.y > H + 30 || p.x < -45 || p.x > W + 45) {
+                if (p.y < -32 || p.y > H + 32 || p.x < -48 || p.x > W + 52) {
                     parts[i] = spawn(false);
                     continue;
                 }
 
                 ctx.save();
-                if (fxType === 'vampire_bats') {
-                    // Силуэт летучей мыши с машущими крыльями
+                if (fxType === 'sakura_moon' || fxType === 'petals') {
+                    // Настоящий нежно-розовый лепесток сакуры с характерной выемкой и лёгким свечением!
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.scale(1, 0.5 + Math.abs(Math.sin(p.ph)) * 0.5);
+                    ctx.globalAlpha = p.a;
+                    ctx.shadowBlur = 7; ctx.shadowColor = '#f472b6';
+                    ctx.fillStyle = p.col;
+                    const s = p.r;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -s * 0.45);
+                    ctx.bezierCurveTo(s * 0.75, -s, s * 1.15, s * 0.15, 0, s * 0.85);
+                    ctx.bezierCurveTo(-s * 1.15, s * 0.15, -s * 0.75, -s, 0, -s * 0.45);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (fxType === 'vampire_bats') {
                     const flap = Math.sin(p.ph * 3.6) * 0.55;
                     ctx.translate(p.x, p.y);
                     ctx.fillStyle = 'rgba(15,6,10,0.88)';
@@ -1184,12 +1212,10 @@
                     ctx.quadraticCurveTo(p.r * 0.6, -p.r * (0.9 + flap), 0, 0);
                     ctx.fill();
                 } else if (fxType === 'celestial_rays') {
-                    // Лёгкое парящее пёрышко
                     ctx.translate(p.x, p.y); ctx.rotate(Math.sin(p.ph) * 0.35);
                     ctx.fillStyle = 'rgba(255,254,240,0.85)';
                     ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.3, p.r * 0.38, 0, 0, Math.PI * 2); ctx.fill();
                 } else if (fxType === 'nouveau_prism') {
-                    // Ромбик-кристалл / витражный блик
                     ctx.translate(p.x, p.y); ctx.rotate(p.rot);
                     ctx.fillStyle = p.col; ctx.globalAlpha = 0.45 + 0.45 * Math.sin(p.ph);
                     ctx.beginPath();
@@ -1200,7 +1226,7 @@
                     ctx.globalAlpha = fxType === 'rain' ? 0.52 : 0.42;
                     ctx.lineWidth = fxType === 'rain' ? 1.1 : 1.6;
                     ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 1.4, p.y - p.r); ctx.stroke();
-                } else if (fxType === 'petals' || fxType === 'sakura_moon' || fxType === 'leaves') {
+                } else if (fxType === 'leaves') {
                     ctx.translate(p.x, p.y); ctx.rotate(p.rot);
                     ctx.scale(1, 0.55 + Math.abs(Math.sin(p.ph)) * 0.45);
                     ctx.fillStyle = p.col; ctx.globalAlpha = p.a;
@@ -1208,7 +1234,7 @@
                 } else if (fxType === 'bubbles') {
                     ctx.globalAlpha = p.a * 0.75; ctx.strokeStyle = p.col; ctx.lineWidth = 1;
                     ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.stroke();
-                } else if (fxType === 'dragon_hoard' || fxType === 'averno_inferno' || fxType === 'kitsune_wisps' || fxType === 'eldritch_rift') {
+                } else if (fxType === 'dragon_hoard' || fxType === 'averno_inferno' || fxType === 'embers' || fxType === 'kitsune_wisps' || fxType === 'eldritch_rift') {
                     const flick = 0.55 + 0.45 * Math.sin(p.ph * 2.2);
                     ctx.globalAlpha = p.a * flick;
                     ctx.shadowBlur = 11; ctx.shadowColor = p.col;
@@ -1230,7 +1256,7 @@
         requestAnimationFrame(tick);
     }
 
-    // Уникальный микро-Canvas вокруг КАЖДОЙ из 14 Мифических рамок!
+    // 14 АБСОЛЮТНО РАЗНЫХ МИКРО-CANVAS АНИМАЦИЙ (ПО ОДНОЙ УНИКАЛЬНОЙ НА КАЖДУЮ МИФИЧЕСКУЮ РАМКУ!)
     function MOUNT_MYTHIC_FRAME_CANVAS(stageEl, auraFx, color, isPrism) {
         if (!stageEl || !auraFx) return;
         stageEl.querySelectorAll(':scope > .pp-fr-canvas').forEach(c => c.remove());
@@ -1241,118 +1267,297 @@
         const ctx = canvas.getContext('2d');
         if (!ctx) return;
 
-        const size = Math.max(56, (stageEl.clientWidth || 54) * 1.68);
+        let size = 0;
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-        canvas.width = Math.round(size * dpr);
-        canvas.height = Math.round(size * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const syncSize = () => {
+            const hostW = stageEl.clientWidth || stageEl.offsetWidth || 62;
+            const target = Math.max(64, Math.round(hostW * 1.68));
+            if (target !== size) {
+                size = target;
+                canvas.width = Math.round(size * dpr);
+                canvas.height = Math.round(size * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        };
+        syncSize();
 
-        const cx = size / 2, cy = size / 2;
-        const baseR = size * 0.30;
         const prismPal = ['#ff4d8d', '#fde047', '#34d399', '#38bdf8', '#c084fc'];
         const getCol = (idx = 0) => isPrism ? prismPal[idx % prismPal.length] : (color || '#ff4d8d');
+
+        // Индивидуальные частицы для живых физических сцен (лавовые угли, песок времени, споры, феникс)
+        const subParts = Array.from({ length: 14 }, (_, i) => ({
+            a: (Math.PI * 2 * i) / 14,
+            off: Math.random(),
+            spd: 0.4 + Math.random() * 0.9,
+            sz: 1.4 + Math.random() * 2.2,
+            ph: Math.random() * Math.PI * 2
+        }));
 
         let t = 0;
         const tick = () => {
             if (!canvas.isConnected) return;
             if (document.hidden) { requestAnimationFrame(tick); return; }
+            syncSize();
             t += 0.024;
             ctx.clearRect(0, 0, size, size);
+
+            const cx = size / 2, cy = size / 2;
+            // R = чёткий внешний край нарисованной рамки (чтобы эффекты были отлично видны снаружи!)
+            const R = size * 0.39;
+            const sc = size / 110; // масштаб под любой размер аватара (чат 38px, карточка 62px, профиль 96px)
 
             ctx.save();
             ctx.translate(cx, cy);
 
-            if (auraFx === 'm_inferno' || auraFx === 'm_embers' || auraFx === 'm_phoenix') {
-                // Языки пламени / искры вокруг кольца
-                const flames = auraFx === 'm_phoenix' ? 10 : 8;
-                for (let i = 0; i < flames; i++) {
-                    const ang = (Math.PI * 2 * i) / flames + Math.sin(t * 1.4 + i) * 0.14;
-                    const hLen = (auraFx === 'm_phoenix' ? 7 : 5.5) + Math.sin(t * 4.5 + i * 2.1) * 3.2;
-                    const fx = Math.cos(ang) * baseR, fy = Math.sin(ang) * baseR;
-                    ctx.save();
-                    ctx.translate(fx, fy); ctx.rotate(ang + Math.PI / 2);
-                    ctx.fillStyle = getCol(i); ctx.globalAlpha = 0.65;
-                    ctx.beginPath(); ctx.moveTo(-2.8, 0); ctx.quadraticCurveTo(0, -hLen * 1.4, 2.8, 0); ctx.closePath(); ctx.fill();
-                    ctx.restore();
+            if (auraFx === 'm_inferno') {
+                // 1. ДРАКОНЬЕ ЗОЛОТО: два противоположных вихря драконьего пламени со шлейфом
+                for (let w = 0; w < 2; w++) {
+                    const headA = t * 1.65 + w * Math.PI;
+                    for (let k = 0; k < 10; k++) {
+                        const a = headA - k * 0.14;
+                        const rr = R + Math.sin(t * 5 + k) * 2.5 * sc;
+                        const frac = 1 - k / 10;
+                        ctx.fillStyle = k < 2 ? '#fff7ed' : getCol(w + k);
+                        ctx.globalAlpha = frac * 0.85;
+                        ctx.shadowBlur = 10 * sc; ctx.shadowColor = getCol(w);
+                        ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, (3.6 * frac + 0.8) * sc, 0, Math.PI * 2); ctx.fill();
+                    }
                 }
             } else if (auraFx === 'm_constell') {
-                // Две вращающиеся звезды на орбитах со светящимися следами
-                for (let s = 0; s < 2; s++) {
-                    const oa = t * (s === 0 ? 1.5 : -1.2) + s * Math.PI;
-                    const sx = Math.cos(oa) * (baseR + 3), sy = Math.sin(oa) * (baseR + 3);
-                    ctx.fillStyle = getCol(s); ctx.shadowBlur = 8; ctx.shadowColor = getCol(s);
-                    ctx.beginPath(); ctx.arc(sx, sy, 2.8, 0, Math.PI * 2); ctx.fill();
-                }
-            } else if (auraFx === 'm_sakura') {
-                // 4 лепестка сакуры кружат вокруг рамки
-                for (let k = 0; k < 4; k++) {
-                    const a = t * 1.1 + (Math.PI / 2) * k;
-                    const px = Math.cos(a) * (baseR + 2), py = Math.sin(a) * (baseR + 2);
-                    ctx.save(); ctx.translate(px, py); ctx.rotate(a + t * 2);
-                    ctx.fillStyle = isPrism ? getCol(k) : '#f9a8d4'; ctx.globalAlpha = 0.85;
-                    ctx.beginPath(); ctx.ellipse(0, 0, 3.6, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+                // 2. АСТРАЛЬНАЯ АСТРОЛЯБИЯ: наклонная прецессирующая орбита + 3 четырёхлучевые звезды с линиями созвездия
+                ctx.save();
+                ctx.rotate(t * 0.25);
+                ctx.strokeStyle = getCol(0); ctx.globalAlpha = 0.45; ctx.lineWidth = 1.2 * sc;
+                ctx.beginPath(); ctx.ellipse(0, 0, R + 7 * sc, R - 4 * sc, 0.35, 0, Math.PI * 2); ctx.stroke();
+                ctx.restore();
+                const pts = [];
+                for (let s = 0; s < 3; s++) {
+                    const a = t * (0.95 + s * 0.22) + (Math.PI * 2 * s) / 3;
+                    const rr = R + 4 * sc + Math.sin(t * 2 + s) * 3 * sc;
+                    const sx = Math.cos(a) * rr, sy = Math.sin(a) * rr;
+                    pts.push([sx, sy]);
+                    ctx.save(); ctx.translate(sx, sy);
+                    ctx.fillStyle = '#ffffff'; ctx.shadowBlur = 10 * sc; ctx.shadowColor = getCol(s);
+                    const sr = 5.2 * sc;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -sr); ctx.quadraticCurveTo(0, 0, sr, 0); ctx.quadraticCurveTo(0, 0, 0, sr);
+                    ctx.quadraticCurveTo(0, 0, -sr, 0); ctx.quadraticCurveTo(0, 0, 0, -sr); ctx.fill();
                     ctx.restore();
                 }
-            } else if (auraFx === 'm_lightning' || auraFx === 'm_synth_arc') {
-                // Периодическая вспышка ломаного разряда на краю рамки
-                if (Math.sin(t * 3.7) > 0.35) {
-                    const ba = Math.floor(t * 2.2) * 1.3;
-                    const x1 = Math.cos(ba) * (baseR - 2), y1 = Math.sin(ba) * (baseR - 2);
-                    const xm = Math.cos(ba + 0.14) * (baseR + 6), ym = Math.sin(ba + 0.14) * (baseR + 6);
-                    const x2 = Math.cos(ba + 0.28) * (baseR - 1), y2 = Math.sin(ba + 0.28) * (baseR - 1);
-                    ctx.strokeStyle = getCol(0); ctx.shadowBlur = 9; ctx.shadowColor = getCol(0); ctx.lineWidth = 1.6;
-                    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(xm, ym); ctx.lineTo(x2, y2); ctx.stroke();
+                ctx.strokeStyle = getCol(1); ctx.globalAlpha = 0.32; ctx.lineWidth = 0.9 * sc;
+                ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); ctx.lineTo(pts[2][0], pts[2][1]); ctx.stroke();
+            } else if (auraFx === 'm_sakura') {
+                // 3. САКУРА КИНЦУГИ: 6 нежных розовых лепестков сакуры кружат вокруг рамки + золотые искорки кинцуги
+                for (let k = 0; k < 6; k++) {
+                    const a = t * 0.9 + (Math.PI * 2 * k) / 6;
+                    const rr = R + 4 * sc + Math.sin(t * 2.4 + k * 1.7) * 4 * sc;
+                    const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
+                    ctx.save(); ctx.translate(px, py); ctx.rotate(a + t * 1.9);
+                    ctx.scale(1, 0.55 + Math.abs(Math.sin(t * 2.5 + k)) * 0.45);
+                    ctx.fillStyle = isPrism ? getCol(k) : (k % 2 === 0 ? '#fbcfe8' : '#f472b6');
+                    ctx.shadowBlur = 6 * sc; ctx.shadowColor = getCol(k); ctx.globalAlpha = 0.92;
+                    const s = 4.6 * sc;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -s * 0.4);
+                    ctx.bezierCurveTo(s * 0.7, -s, s, s * 0.2, 0, s * 0.8);
+                    ctx.bezierCurveTo(-s, s * 0.2, -s * 0.7, -s, 0, -s * 0.4);
+                    ctx.closePath(); ctx.fill();
+                    ctx.restore();
+                }
+            } else if (auraFx === 'm_lightning') {
+                // 4. ГОЛОГРАММА НЕОНА: техно-скобки HUD + трескучие ломаные молнии по окружности
+                ctx.save(); ctx.rotate(-t * 0.8);
+                ctx.strokeStyle = getCol(0); ctx.globalAlpha = 0.65; ctx.lineWidth = 1.6 * sc;
+                for (let q = 0; q < 4; q++) {
+                    const qa = (Math.PI / 2) * q;
+                    ctx.beginPath(); ctx.arc(0, 0, R + 6 * sc, qa - 0.25, qa + 0.25); ctx.stroke();
+                }
+                ctx.restore();
+                for (let b = 0; b < 2; b++) {
+                    if (Math.sin(t * 5.2 + b * 2.7) > -0.1) {
+                        const ba = Math.floor(t * 3.1 + b * 2) * 1.7 + b * Math.PI;
+                        ctx.strokeStyle = b === 0 ? getCol(0) : (isPrism ? getCol(2) : '#f472b6');
+                        ctx.shadowBlur = 12 * sc; ctx.shadowColor = ctx.strokeStyle; ctx.lineWidth = 1.8 * sc;
+                        ctx.beginPath();
+                        for (let seg = 0; seg <= 4; seg++) {
+                            const sa = ba + seg * 0.16;
+                            const sr = R + (seg === 0 || seg === 4 ? 0 : ((seg % 2 === 0 ? -1 : 1) * 6.5 * sc));
+                            const lx = Math.cos(sa) * sr, ly = Math.sin(sa) * sr;
+                            if (seg === 0) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
+                        }
+                        ctx.stroke();
+                    }
+                }
+            } else if (auraFx === 'm_embers') {
+                // 5. ОБСИДИАН АВЕРНО: поток восходящих раскалённых углей снизу вверх по бокам рамки
+                for (let i = 0; i < subParts.length; i++) {
+                    const p = subParts[i];
+                    const prog = (p.off + t * 0.35 * p.spd) % 1;
+                    const side = i % 2 === 0 ? 1 : -1;
+                    const ex = side * (R * 0.72 + Math.sin(prog * 5 + p.ph) * 8 * sc);
+                    const ey = R * 0.95 - prog * (R * 2.05);
+                    ctx.fillStyle = prog < 0.3 ? '#fef08a' : getCol(i);
+                    ctx.globalAlpha = Math.sin(prog * Math.PI) * 0.95;
+                    ctx.shadowBlur = 8 * sc; ctx.shadowColor = getCol(i);
+                    ctx.beginPath(); ctx.arc(ex, ey, p.sz * sc * (1 - prog * 0.5), 0, Math.PI * 2); ctx.fill();
                 }
             } else if (auraFx === 'm_bats') {
-                // Мини-силуэты летучих мышей по кругу
-                for (let b = 0; b < 3; b++) {
-                    const a = -t * 1.35 + (Math.PI * 2 * b) / 3;
-                    const bx = Math.cos(a) * (baseR + 3), by = Math.sin(a) * (baseR + 3);
-                    const wing = Math.sin(t * 10 + b) * 2.2;
+                // 6. КРЫЛЬЯ ВАМПИРА: 4 машущие летучие мыши по волнистой орбите + багровая дымка
+                ctx.strokeStyle = getCol(0); ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 2); ctx.lineWidth = 4 * sc;
+                ctx.beginPath(); ctx.arc(0, 0, R + 2 * sc, 0.3, Math.PI - 0.3); ctx.stroke();
+                for (let b = 0; b < 4; b++) {
+                    const a = -t * 1.15 + (Math.PI * 2 * b) / 4;
+                    const rr = R + 5 * sc + Math.sin(t * 3.2 + b) * 3.5 * sc;
+                    const bx = Math.cos(a) * rr, by = Math.sin(a) * rr;
+                    const wing = Math.sin(t * 11 + b * 1.5) * 3.2 * sc;
                     ctx.save(); ctx.translate(bx, by); ctx.rotate(a + Math.PI / 2);
-                    ctx.fillStyle = getCol(b); ctx.globalAlpha = 0.85;
-                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-4, -wing); ctx.lineTo(-1.5, 1.5); ctx.lineTo(1.5, 1.5); ctx.lineTo(4, -wing); ctx.closePath(); ctx.fill();
+                    ctx.fillStyle = getCol(b); ctx.shadowBlur = 7 * sc; ctx.shadowColor = getCol(b); ctx.globalAlpha = 0.92;
+                    ctx.beginPath();
+                    ctx.moveTo(0, -1 * sc); ctx.lineTo(-5.5 * sc, -wing); ctx.lineTo(-2 * sc, 2 * sc);
+                    ctx.lineTo(0, 0.8 * sc); ctx.lineTo(2 * sc, 2 * sc); ctx.lineTo(5.5 * sc, -wing);
+                    ctx.closePath(); ctx.fill();
                     ctx.restore();
                 }
             } else if (auraFx === 'm_halo_rays') {
-                // Лучи света расходятся от рамки
-                const rays = 12;
-                for (let r = 0; r < rays; r++) {
-                    const a = t * 0.5 + (Math.PI * 2 * r) / rays;
-                    const len = 4 + ((Math.sin(t * 3 + r) + 1) * 3);
-                    ctx.strokeStyle = getCol(r); ctx.globalAlpha = 0.45; ctx.lineWidth = 1.4;
+                // 7. КРЫЛЬЯ СЕРАФИМА: вращающиеся лучи небесного нимба + нежные падающие белые перья
+                for (let r = 0; r < 14; r++) {
+                    const a = t * 0.4 + (Math.PI * 2 * r) / 14;
+                    const len = (5 + (r % 2 === 0 ? 6 : 2.5) + Math.sin(t * 3 + r) * 2.5) * sc;
+                    ctx.strokeStyle = r % 2 === 0 ? '#ffffff' : getCol(r);
+                    ctx.globalAlpha = 0.55; ctx.lineWidth = (r % 2 === 0 ? 1.8 : 1.1) * sc;
                     ctx.beginPath();
-                    ctx.moveTo(Math.cos(a) * baseR, Math.sin(a) * baseR);
-                    ctx.lineTo(Math.cos(a) * (baseR + len), Math.sin(a) * (baseR + len));
+                    ctx.moveTo(Math.cos(a) * (R - 1 * sc), Math.sin(a) * (R - 1 * sc));
+                    ctx.lineTo(Math.cos(a) * (R + len), Math.sin(a) * (R + len));
                     ctx.stroke();
                 }
-            } else if (auraFx === 'm_abyss_ring' || auraFx === 'm_spores') {
-                // Пульсирующее кольцо энергии / спор
-                const pulseR = baseR + ((t * 7) % 8);
-                const alpha = Math.max(0, 1 - ((t * 7) % 8) / 8) * 0.65;
-                ctx.strokeStyle = getCol(0); ctx.globalAlpha = alpha; ctx.lineWidth = 1.6;
-                ctx.beginPath(); ctx.arc(0, 0, pulseR, 0, Math.PI * 2); ctx.stroke();
+                for (let f = 0; f < 4; f++) {
+                    const prog = (f * 0.25 + t * 0.24) % 1;
+                    const side = f % 2 === 0 ? 1 : -1;
+                    const fx = side * (R + 3 * sc) + Math.sin(prog * 6 + f) * 4 * sc;
+                    const fy = -R * 0.9 + prog * (R * 1.9);
+                    ctx.save(); ctx.translate(fx, fy); ctx.rotate(side * 0.4 + Math.sin(prog * 5) * 0.3);
+                    ctx.fillStyle = '#fffbeb'; ctx.globalAlpha = Math.sin(prog * Math.PI) * 0.9;
+                    ctx.beginPath(); ctx.ellipse(0, 0, 4.5 * sc, 1.5 * sc, 0, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                }
+            } else if (auraFx === 'm_abyss_ring') {
+                // 8. ОКО БЕЗДНЫ: двойные пульсирующие ударные кольца разлома + искажённые дуги Бездны
+                for (let w = 0; w < 2; w++) {
+                    const prog = (t * 0.48 + w * 0.5) % 1;
+                    const pr = R - 2 * sc + prog * 12 * sc;
+                    ctx.strokeStyle = getCol(w); ctx.globalAlpha = (1 - prog) * 0.85; ctx.lineWidth = (2.4 * (1 - prog) + 0.6) * sc;
+                    ctx.beginPath(); ctx.arc(0, 0, pr, 0, Math.PI * 2); ctx.stroke();
+                }
+                ctx.save(); ctx.rotate(-t * 1.1);
+                ctx.strokeStyle = getCol(2); ctx.globalAlpha = 0.7; ctx.lineWidth = 1.6 * sc;
+                for (let k = 0; k < 3; k++) {
+                    const ka = (Math.PI * 2 * k) / 3;
+                    ctx.beginPath(); ctx.arc(0, 0, R + 3 * sc, ka, ka + 0.65); ctx.stroke();
+                }
+                ctx.restore();
+            } else if (auraFx === 'm_prism_gems') {
+                // 9. ВИТРАЖНЫЕ ОПАЛЫ: грани-ромбики самоцветов + 2 порхающие хрустальные бабочки
+                for (let g = 0; g < 6; g++) {
+                    const a = t * 0.65 + (Math.PI * 2 * g) / 6;
+                    const gx = Math.cos(a) * (R + 4 * sc), gy = Math.sin(a) * (R + 4 * sc);
+                    const pulse = 0.65 + 0.35 * Math.sin(t * 4 + g * 1.2);
+                    ctx.save(); ctx.translate(gx, gy); ctx.rotate(a);
+                    ctx.fillStyle = prismPal[(g + Math.floor(t * 1.2)) % prismPal.length];
+                    ctx.globalAlpha = 0.85 * pulse; ctx.shadowBlur = 8 * sc; ctx.shadowColor = ctx.fillStyle;
+                    const d = 3.8 * sc * pulse;
+                    ctx.beginPath(); ctx.moveTo(0, -d); ctx.lineTo(d * 0.7, 0); ctx.lineTo(0, d); ctx.lineTo(-d * 0.7, 0); ctx.closePath(); ctx.fill();
+                    ctx.restore();
+                }
             } else if (auraFx === 'm_foxfire') {
-                // Вьющиеся лисьи огоньки
-                for (let f = 0; f < 3; f++) {
-                    const a = t * 1.8 + (Math.PI * 2 * f) / 3;
-                    const rad = baseR + Math.sin(t * 3 + f * 2) * 3.5;
-                    ctx.fillStyle = getCol(f); ctx.shadowBlur = 9; ctx.shadowColor = getCol(f);
-                    ctx.beginPath(); ctx.arc(Math.cos(a) * rad, Math.sin(a) * rad, 2.5, 0, Math.PI * 2); ctx.fill();
+                // 10. МАСКА КИЦУНЭ: 5 мистических каплевидных лисьих огоньков со змеистыми шлейфами
+                for (let f = 0; f < 5; f++) {
+                    const baseA = t * 1.25 + (Math.PI * 2 * f) / 5;
+                    for (let tail = 5; tail >= 0; tail--) {
+                        const a = baseA - tail * 0.11;
+                        const rr = R + 4 * sc + Math.sin(t * 3.5 + f * 2 - tail * 0.4) * 4 * sc;
+                        const frac = 1 - tail / 6;
+                        ctx.fillStyle = tail === 0 ? '#ffffff' : getCol(f);
+                        ctx.globalAlpha = frac * 0.88;
+                        ctx.shadowBlur = 10 * sc; ctx.shadowColor = getCol(f);
+                        ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, (3.2 * frac + 0.6) * sc, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+            } else if (auraFx === 'm_spores') {
+                // 11. СПОРЫ ПОДЗЕМЬЯ: мягко всплывающие биолюминесцентные споры-пузырьки с ореолом
+                for (let i = 0; i < 10; i++) {
+                    const p = subParts[i];
+                    const prog = (p.off + t * 0.25 * p.spd) % 1;
+                    const a = p.a + Math.sin(t + i) * 0.25;
+                    const rr = R - 1 * sc + prog * 13 * sc;
+                    const sx = Math.cos(a) * rr, sy = Math.sin(a) * rr;
+                    const col = isPrism ? getCol(i) : (i % 2 === 0 ? getCol(0) : '#67e8f9');
+                    ctx.fillStyle = col; ctx.shadowBlur = 10 * sc; ctx.shadowColor = col;
+                    ctx.globalAlpha = Math.sin(prog * Math.PI) * 0.92;
+                    ctx.beginPath(); ctx.arc(sx, sy, (1.6 + Math.sin(prog * Math.PI) * 2.3) * sc, 0, Math.PI * 2); ctx.fill();
+                }
+            } else if (auraFx === 'm_synth_arc') {
+                // 12. ХРОМИРОВАННЫЙ СИНТВЕЙВ: радиальный неоновый эквалайзер 80-х вокруг рамки!
+                const bars = 24;
+                for (let b = 0; b < bars; b++) {
+                    const a = (Math.PI * 2 * b) / bars + t * 0.35;
+                    const amp = 2.2 + Math.abs(Math.sin(t * 4.5 + b * 0.75)) * 7.5;
+                    ctx.strokeStyle = b % 2 === 0 ? getCol(b) : (isPrism ? getCol(b + 2) : '#22d3ee');
+                    ctx.shadowBlur = 7 * sc; ctx.shadowColor = ctx.strokeStyle;
+                    ctx.globalAlpha = 0.82; ctx.lineWidth = 2.0 * sc; ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(a) * (R + 1 * sc), Math.sin(a) * (R + 1 * sc));
+                    ctx.lineTo(Math.cos(a) * (R + (1 + amp) * sc), Math.sin(a) * (R + (1 + amp) * sc));
+                    ctx.stroke();
                 }
             } else if (auraFx === 'm_hourglass') {
-                // Вращающаяся стрелка хрономанта
-                ctx.save(); ctx.rotate(t * 1.4);
-                ctx.strokeStyle = getCol(0); ctx.lineWidth = 1.6; ctx.globalAlpha = 0.78;
-                ctx.beginPath(); ctx.moveTo(0, -baseR + 2); ctx.lineTo(0, -baseR - 5); ctx.stroke();
-                ctx.restore();
-            } else {
-                // m_prism_gems: переливающиеся самоцветы
-                for (let g = 0; g < 4; g++) {
-                    const a = t * 0.9 + (Math.PI / 2) * g;
-                    ctx.fillStyle = prismPal[(g + Math.floor(t)) % prismPal.length];
-                    ctx.shadowBlur = 8; ctx.shadowColor = ctx.fillStyle;
-                    ctx.beginPath(); ctx.arc(Math.cos(a) * (baseR + 2), Math.sin(a) * (baseR + 2), 2.4, 0, Math.PI * 2); ctx.fill();
+                // 13. ПЕСКИ ВРЕМЕНИ: вращающийся циферблат с делениями, двойной стрелкой и потоком песка времени!
+                ctx.strokeStyle = getCol(0); ctx.globalAlpha = 0.55; ctx.lineWidth = 1.2 * sc;
+                for (let h = 0; h < 12; h++) {
+                    const ha = (Math.PI * 2 * h) / 12;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(ha) * (R + 1 * sc), Math.sin(ha) * (R + 1 * sc));
+                    ctx.lineTo(Math.cos(ha) * (R + (h % 3 === 0 ? 5.5 : 3) * sc), Math.sin(ha) * (R + (h % 3 === 0 ? 5.5 : 3) * sc));
+                    ctx.stroke();
+                }
+                // Быстрая и медленная стрелки по внешнему ободу
+                [t * 2.2, t * 0.35].forEach((ang, idx) => {
+                    ctx.strokeStyle = idx === 0 ? '#ffffff' : getCol(1);
+                    ctx.shadowBlur = 8 * sc; ctx.shadowColor = getCol(0);
+                    ctx.globalAlpha = 0.92; ctx.lineWidth = (idx === 0 ? 1.8 : 2.4) * sc;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(ang) * (R - 1 * sc), Math.sin(ang) * (R - 1 * sc));
+                    ctx.lineTo(Math.cos(ang) * (R + (idx === 0 ? 9 : 6.5) * sc), Math.sin(ang) * (R + (idx === 0 ? 9 : 6.5) * sc));
+                    ctx.stroke();
+                });
+                // Сыплющиеся песчинки времени сверху вниз
+                for (let s = 0; s < 6; s++) {
+                    const prog = (s / 6 + t * 0.5) % 1;
+                    const sx = (Math.sin(s * 4.1) * 4) * sc;
+                    const sy = -R - 7 * sc + prog * 14 * sc;
+                    ctx.fillStyle = '#fde047'; ctx.globalAlpha = Math.sin(prog * Math.PI);
+                    ctx.beginPath(); ctx.arc(sx, sy, 1.5 * sc, 0, Math.PI * 2); ctx.fill();
+                }
+            } else if (auraFx === 'm_phoenix') {
+                // 14. КРЫЛЬЯ ФЕНИКСА: симметричные огненные вспышки крыльев слева/справа + золотой шлейф вверх
+                for (let side of [-1, 1]) {
+                    for (let f = 0; f < 5; f++) {
+                        const baseAng = side === 1 ? (-0.75 + f * 0.34) : (Math.PI + 0.75 - f * 0.34);
+                        const flare = (5 + Math.sin(t * 5.2 - f * 0.8) * 4.5 + (4 - f) * 1.2) * sc;
+                        const sx = Math.cos(baseAng) * R, sy = Math.sin(baseAng) * R;
+                        const ex = Math.cos(baseAng) * (R + flare), ey = Math.sin(baseAng) * (R + flare) - 3 * sc;
+                        const grad = ctx.createLinearGradient(sx, sy, ex, ey);
+                        grad.addColorStop(0, '#fef08a'); grad.addColorStop(0.5, getCol(f)); grad.addColorStop(1, 'transparent');
+                        ctx.strokeStyle = grad; ctx.lineWidth = (3.4 - f * 0.35) * sc; ctx.lineCap = 'round';
+                        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
+                    }
+                }
+                for (let i = 0; i < 6; i++) {
+                    const prog = (i / 6 + t * 0.42) % 1;
+                    const px = Math.sin(t * 3 + i * 2) * (R * 0.55);
+                    const py = -R * 0.65 - prog * 14 * sc;
+                    ctx.fillStyle = '#fef08a'; ctx.shadowBlur = 8 * sc; ctx.shadowColor = getCol(0);
+                    ctx.globalAlpha = 1 - prog;
+                    ctx.beginPath(); ctx.arc(px, py, (2.2 * (1 - prog) + 0.5) * sc, 0, Math.PI * 2); ctx.fill();
                 }
             }
 
@@ -1394,11 +1599,12 @@
         if (svgArt) el.insertAdjacentHTML('afterbegin', svgArt);
     }
 
+    // ВАЖНО: режим «Призма» меняет ТОЛЬКО цвет, сохраняя у КАЖДОЙ Мифической рамки её собственную уникальную анимацию!
     function BUILD_FRAME_ART_OVERLAY_HTML(frObj, pp) {
         if (!frObj || !frObj.img) return '';
         if (frObj.rarity === 'mythic') {
             const mg = RESOLVE_MYTHIC_GLOW(frObj, pp);
-            const fxKey = mg.isPrism ? 'm_prism_gems' : (frObj.auraFx || 'm_constell');
+            const fxKey = frObj.auraFx || 'm_constell';
             return `<img src="${frObj.img}" alt="" class="pp-fr-img is-mythic" data-pp-mfx="${fxKey}" data-pp-mcol="${mg.color}" data-pp-mprism="${mg.isPrism ? '1' : '0'}" style="--pp-mg:${mg.color};" loading="lazy">`;
         }
         const fg = frObj.glow || RARITY_META[frObj.rarity].color;
@@ -1442,7 +1648,7 @@
             stage.insertAdjacentHTML('beforeend', BUILD_FRAME_ART_OVERLAY_HTML(frObj, pp));
             if (frObj.rarity === 'mythic') {
                 const mg = RESOLVE_MYTHIC_GLOW(frObj, pp);
-                MOUNT_MYTHIC_FRAME_CANVAS(stage, mg.isPrism ? 'm_prism_gems' : (frObj.auraFx || 'm_constell'), mg.color, mg.isPrism);
+                MOUNT_MYTHIC_FRAME_CANVAS(stage, frObj.auraFx || 'm_constell', mg.color, mg.isPrism);
             }
             return;
         }
