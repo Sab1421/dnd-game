@@ -1,12 +1,12 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 7.1: 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
+// 🏆 ПРОФИЛЬ 7.2: 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
 // 47 БАННЕРОВ, 47 РАМОК, 20 СТИЛЕЙ ЧАТА (83 .WEBP АРТА),
 // 12 УНИКАЛЬНЫХ МИФИЧЕСКИХ СЦЕН БАННЕРОВ + 14 УНИКАЛЬНЫХ МИФИЧЕСКИХ
 // ЭФФЕКТОВ РАМОК + НАСТРОЙКА ЦВЕТА СВЕЧЕНИЯ, РОВНОЕ ОТОБРАЖЕНИЕ
 // КАСТОМИЗАЦИИ И РАМОК В ЧАТЕ ПОЛЬЗОВАТЕЛЕЙ (profile_plus.js)
 // Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
 // ================================================================
-(function INIT_PROFILE_PLUS_V7_1() {
+(function INIT_PROFILE_PLUS_V7_2() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
     const LS_SPEED_KEY = 'dnd_pp_anim_speed_v1';
@@ -57,7 +57,7 @@
         { id: 'set_neon',          name: 'Неоновый Маготех',      style: 'Киберпанк (Arcane)',      icon: '⚡', accent: '#22d3ee', rarity: 'mythic' },
         { id: 'set_averno',        name: 'Врата Аверно',          style: 'Дарк-масло (Diablo)',     icon: '🔥', accent: '#f97316', rarity: 'mythic' },
         { id: 'set_vampire',       name: 'Замок Кровавой Луны',   style: 'Готика (Castlevania)',    icon: '🦇', accent: '#ef4444', rarity: 'mythic' },
-        { id: 'set_celestial',     name: 'Небесное Святилище',    style: 'Высокое фэнтези',         icon: '🪽', accent: '#fef08a', rarity: 'mythic' },
+        { id: 'set_celestial',     name: 'Небесное Святилище',    style: 'Высокое фэнтези',         icon: '🕊️', accent: '#fef08a', rarity: 'mythic' },
         { id: 'set_eldritch',      name: 'Разлом Древних',        style: 'Космический Лавкрафт',    icon: '🐙', accent: '#c084fc', rarity: 'mythic' },
         { id: 'set_nouveau',       name: 'Витраж Ар-Нуво',        style: 'Стиль Альфонса Мухи',     icon: '💎', accent: '#34d399', rarity: 'mythic' },
         { id: 'set_kitsune',       name: 'Дух Кицунэ',            style: 'Тушь и Укиё-э (Okami)',   icon: '🦊', accent: '#38bdf8', rarity: 'mythic' },
@@ -171,7 +171,7 @@
         { id: 'bn_art_neon',           type: 'banner', rarity: 'mythic', name: 'Неоновый Маготех',      img: 'assets/banners/bn_art_neon.webp',           fx: 'neon_grid',      set: 'set_neon',      icon: '⚡' },
         { id: 'bn_art_averno',         type: 'banner', rarity: 'mythic', name: 'Врата Аверно',          img: 'assets/banners/bn_art_averno.webp',         fx: 'averno_inferno', set: 'set_averno',    icon: '🔥' },
         { id: 'bn_art_vampire',        type: 'banner', rarity: 'mythic', name: 'Замок Кровавой Луны',   img: 'assets/banners/bn_art_vampire.webp',        fx: 'vampire_bats',   set: 'set_vampire',   icon: '🦇' },
-        { id: 'bn_art_celestial',      type: 'banner', rarity: 'mythic', name: 'Небесное Святилище',    img: 'assets/banners/bn_art_celestial.webp',      fx: 'celestial_rays', set: 'set_celestial', icon: '🪽' },
+        { id: 'bn_art_celestial',      type: 'banner', rarity: 'mythic', name: 'Небесное Святилище',    img: 'assets/banners/bn_art_celestial.webp',      fx: 'celestial_rays', set: 'set_celestial', icon: '🕊️' },
         { id: 'bn_art_eldritch',       type: 'banner', rarity: 'mythic', name: 'Разлом Древних',        img: 'assets/banners/bn_art_eldritch.webp',       fx: 'eldritch_rift',  set: 'set_eldritch',  icon: '🐙' },
         { id: 'bn_art_nouveau',        type: 'banner', rarity: 'mythic', name: 'Витраж Ар-Нуво',        img: 'assets/banners/bn_art_nouveau.webp',        fx: 'nouveau_prism',  set: 'set_nouveau',   icon: '💎' },
         { id: 'bn_art_kitsune',        type: 'banner', rarity: 'mythic', name: 'Дух Кицунэ',            img: 'assets/banners/bn_art_kitsune.webp',        fx: 'kitsune_wisps',  set: 'set_kitsune',   icon: '🦊' },
@@ -224,7 +224,7 @@
         { id: 'fr_art_neon',        type: 'frame', rarity: 'mythic', name: 'Голограмма Неона',      img: 'assets/frames/fr_art_neon.webp',        glow: '#22d3ee', auraFx: 'm_lightning', set: 'set_neon',          icon: '⚡' },
         { id: 'fr_art_averno',      type: 'frame', rarity: 'mythic', name: 'Обсидиан Аверно',       img: 'assets/frames/fr_art_averno.webp',      glow: '#ea580c', auraFx: 'm_embers',    set: 'set_averno',        icon: '🔥' },
         { id: 'fr_art_vampire',     type: 'frame', rarity: 'mythic', name: 'Крылья Вампира',        img: 'assets/frames/fr_art_vampire.webp',     glow: '#dc2626', auraFx: 'm_bats',      set: 'set_vampire',       icon: '🦇' },
-        { id: 'fr_art_celestial',   type: 'frame', rarity: 'mythic', name: 'Крылья Серафима',       img: 'assets/frames/fr_art_celestial.webp',   glow: '#fef08a', auraFx: 'm_halo_rays', set: 'set_celestial',     icon: '🪽' },
+        { id: 'fr_art_celestial',   type: 'frame', rarity: 'mythic', name: 'Крылья Серафима',       img: 'assets/frames/fr_art_celestial.webp',   glow: '#fef08a', auraFx: 'm_halo_rays', set: 'set_celestial',     icon: '🕊️' },
         { id: 'fr_art_eldritch',    type: 'frame', rarity: 'mythic', name: 'Око Бездны',            img: 'assets/frames/fr_art_eldritch.webp',    glow: '#c084fc', auraFx: 'm_abyss_ring',set: 'set_eldritch',      icon: '🐙' },
         { id: 'fr_art_nouveau',     type: 'frame', rarity: 'mythic', name: 'Витражные Опалы',       img: 'assets/frames/fr_art_nouveau.webp',     glow: '#34d399', auraFx: 'm_prism_gems',set: 'set_nouveau',       icon: '💎' },
         { id: 'fr_art_kitsune',     type: 'frame', rarity: 'mythic', name: 'Маска Кицунэ',          img: 'assets/frames/fr_art_kitsune.webp',     glow: '#38bdf8', auraFx: 'm_foxfire',   set: 'set_kitsune',       icon: '🦊' },
@@ -746,24 +746,119 @@
             .pp-bn-averno    { background: radial-gradient(circle at 85% 30%, rgba(249,115,22,0.58), transparent 48%), linear-gradient(130deg, #3c1008, #1e0907, #441608) !important; }
             .pp-bn-starlib   { background: radial-gradient(circle at 82% 38%, rgba(250,204,21,0.4), transparent 45%), linear-gradient(135deg, #1b1736 0%, #241914 55%, #120f1e 100%) !important; }
 
-            /* === РАМКИ АВАТАРА + МИКРО-CANVAS МИФИЧЕСКИХ ЭФФЕКТОВ === */
+            /* === РАМКИ АВАТАРА + МАСКИРОВАННЫЙ СВЕТ НА АРТЕ + ОРГАНИЧЕСКИЙ VFX === */
+            @keyframes ppSheenDiag {
+                0%   { background-position: -160% -160%; }
+                45%  { background-position: 180% 180%; }
+                100% { background-position: 180% 180%; }
+            }
+            @keyframes ppSheenPulse {
+                0%, 100% { opacity: 0.16; }
+                50%      { opacity: 0.62; }
+            }
+            @keyframes ppSheenRotate {
+                0%   { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+            }
+            @keyframes ppBackBreath {
+                0%, 100% { opacity: 0.34; transform: scale(0.96); }
+                50%      { opacity: 0.62; transform: scale(1.04); }
+            }
             .pp-av-stage {
                 position: relative; display: inline-flex; align-items: center; justify-content: center;
                 flex-shrink: 0; vertical-align: middle; overflow: visible !important;
             }
             .pp-fr-svg { position: absolute; inset: -16%; width: 132%; height: 132%; pointer-events: none; z-index: 4; }
+            .pp-fr-backglow {
+                position: absolute; inset: -24%; width: 148%; height: 148%;
+                border-radius: 50%; pointer-events: none; z-index: 3;
+                background: radial-gradient(circle, transparent 42%, var(--pp-mg, rgba(251,191,36,0.45)) 66%, transparent 80%);
+                filter: blur(8px);
+                animation: ppBackBreath 3.6s ease-in-out infinite;
+            }
+            .pp-fr-backglow.is-prism {
+                background: conic-gradient(from 0deg, rgba(255,77,141,0.48), rgba(253,224,71,0.45), rgba(52,211,153,0.45), rgba(56,189,248,0.48), rgba(192,132,252,0.48), rgba(255,77,141,0.48));
+                -webkit-mask-image: radial-gradient(circle, transparent 46%, #000 64%, transparent 78%);
+                mask-image: radial-gradient(circle, transparent 46%, #000 64%, transparent 78%);
+                animation: ppSheenRotate 7s linear infinite;
+            }
             .pp-fr-img {
                 position: absolute; inset: -22%; width: 144%; height: 144%;
                 object-fit: contain; pointer-events: none; z-index: 5;
                 user-select: none; -webkit-user-drag: none;
             }
-            .pp-fr-canvas {
-                position: absolute; inset: -34%; width: 168%; height: 168%;
-                pointer-events: none; z-index: 6; display: block;
+            /* Маскированный блик — подсвечивает ТОЛЬКО нарисованную текстуру самой рамки (металл, камни, руны, лаву) */
+            .pp-fr-sheen {
+                position: absolute; inset: -22%; width: 144%; height: 144%;
+                pointer-events: none; z-index: 6;
+                -webkit-mask-image: var(--pp-mask); mask-image: var(--pp-mask);
+                -webkit-mask-size: contain; mask-size: contain;
+                -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+                -webkit-mask-position: center; mask-position: center;
+                mix-blend-mode: screen;
+                overflow: hidden;
             }
-            .pp-fr-img.is-epic      { filter: drop-shadow(0 0 5px var(--pp-fg, rgba(192,132,252,0.58))); }
+            .pp-fr-sheen.sh-gold {
+                background: linear-gradient(125deg, transparent 34%, rgba(254,243,199,0.58) 49%, rgba(251,191,36,0.35) 54%, transparent 68%);
+                background-size: 260% 260%;
+                animation: ppSheenDiag 4.2s ease-in-out infinite;
+            }
+            .pp-fr-sheen.sh-chrome {
+                background: linear-gradient(118deg, transparent 35%, rgba(255,255,255,0.75) 48%, rgba(56,189,248,0.45) 53%, rgba(244,63,94,0.35) 58%, transparent 70%);
+                background-size: 260% 260%;
+                animation: ppSheenDiag 3.2s ease-in-out infinite;
+            }
+            .pp-fr-sheen.sh-molten {
+                background: radial-gradient(circle at 50% 50%, transparent 45%, rgba(251,146,60,0.62) 66%, rgba(239,68,68,0.45) 78%, transparent 95%);
+                animation: ppSheenPulse 2.4s ease-in-out infinite;
+            }
+            .pp-fr-sheen.sh-opal {
+                background: conic-gradient(from 0deg, rgba(52,211,153,0.48), rgba(56,189,248,0.45), rgba(192,132,252,0.52), rgba(253,224,71,0.45), rgba(244,114,182,0.45), rgba(52,211,153,0.48));
+                opacity: 0.55;
+                animation: ppSheenRotate 6.5s linear infinite;
+            }
+            .pp-fr-sheen.sh-neon {
+                background: linear-gradient(90deg, rgba(34,211,238,0.5) 0%, transparent 42%, transparent 58%, rgba(244,114,182,0.55) 100%);
+                animation: ppSheenPulse 2.1s ease-in-out infinite;
+            }
+            .pp-fr-sheen.sh-void {
+                background: radial-gradient(circle at 50% 12%, rgba(216,180,254,0.78) 0%, rgba(168,85,247,0.38) 38%, transparent 74%);
+                animation: ppSheenPulse 2.8s ease-in-out infinite;
+            }
+            .pp-fr-sheen.sh-heaven {
+                background: linear-gradient(180deg, rgba(255,254,240,0.68) 0%, rgba(254,240,138,0.32) 45%, transparent 82%);
+                animation: ppSheenPulse 3.2s ease-in-out infinite;
+            }
+            .pp-fr-sheen.sh-kintsugi {
+                background: linear-gradient(135deg, transparent 36%, rgba(253,224,71,0.55) 49%, rgba(251,207,232,0.4) 55%, transparent 68%);
+                background-size: 260% 260%;
+                animation: ppSheenDiag 4.8s ease-in-out infinite;
+            }
+            .pp-fr-sheen.sh-foxfire {
+                background: radial-gradient(circle at 50% 65%, transparent 38%, rgba(56,189,248,0.58) 65%, rgba(129,140,248,0.35) 85%, transparent 100%);
+                animation: ppSheenPulse 2.5s ease-in-out infinite;
+            }
+            .pp-fr-sheen.sh-bio {
+                background: conic-gradient(from 40deg, rgba(56,189,248,0.45), rgba(232,121,249,0.5), rgba(139,92,246,0.35), rgba(56,189,248,0.45));
+                opacity: 0.48;
+                animation: ppSheenPulse 3.5s ease-in-out infinite;
+            }
+            .pp-fr-sheen.sh-moon {
+                background: linear-gradient(140deg, transparent 35%, rgba(248,250,252,0.48) 49%, rgba(220,38,38,0.42) 55%, transparent 69%);
+                background-size: 260% 260%;
+                animation: ppSheenDiag 4.5s ease-in-out infinite;
+            }
+            .pp-fr-sheen.sh-chrono {
+                background: conic-gradient(from 0deg, transparent 0deg, rgba(253,224,71,0.55) 26deg, rgba(56,189,248,0.45) 52deg, transparent 88deg);
+                animation: ppSheenRotate 6s linear infinite;
+            }
+            .pp-fr-canvas {
+                position: absolute; inset: -28%; width: 156%; height: 156%;
+                pointer-events: none; z-index: 7; display: block;
+            }
+            .pp-fr-img.is-epic      { filter: drop-shadow(0 0 4px var(--pp-fg, rgba(192,132,252,0.5))); }
             .pp-fr-img.is-legendary { animation: ppGlowPulse 3.2s ease-in-out infinite; }
-            .pp-fr-img.is-mythic    { filter: drop-shadow(0 0 7px var(--pp-mg, rgba(255,77,141,0.75))); }
+            .pp-fr-img.is-mythic    { filter: drop-shadow(0 0 4px rgba(0,0,0,0.65)) drop-shadow(0 0 8px var(--pp-mg, rgba(251,191,36,0.45))); }
 
             .pp-fr-spin { animation: ppSpinSlow 14s linear infinite; }
             .pp-fr-default    { border: 2px solid var(--ui-accent, #d2b278) !important; }
@@ -1256,8 +1351,37 @@
         requestAnimationFrame(tick);
     }
 
-    // 14 АБСОЛЮТНО РАЗНЫХ МИКРО-CANVAS АНИМАЦИЙ (ПО ОДНОЙ УНИКАЛЬНОЙ НА КАЖДУЮ МИФИЧЕСКУЮ РАМКУ!)
-    function MOUNT_MYTHIC_FRAME_CANVAS(stageEl, auraFx, color, isPrism) {
+    // ================================================================
+    // 7B. ОРГАНИЧЕСКИЕ AAA-АНИМАЦИИ ДЛЯ КАЖДОЙ ИЗ 14 МИФИЧЕСКИХ РАМОК
+    //     Никаких грубых векторных палок/кружочков — только мягкий свет,
+    //     блики на самих камнях/металле, туман, лепестки, искры и боке!
+    // ================================================================
+    const MYTHIC_SHEEN_MAP = {
+        m_inferno:    'sh-gold',
+        m_constell:   'sh-chrono',
+        m_sakura:     'sh-kintsugi',
+        m_lightning:  'sh-neon',
+        m_embers:     'sh-molten',
+        m_bats:       'sh-moon',
+        m_halo_rays:  'sh-heaven',
+        m_abyss_ring: 'sh-void',
+        m_prism_gems: 'sh-opal',
+        m_foxfire:    'sh-foxfire',
+        m_spores:     'sh-bio',
+        m_synth_arc:  'sh-chrome',
+        m_hourglass:  'sh-chrono',
+        m_phoenix:    'sh-molten'
+    };
+
+    function HEX_RGBA(hex, alpha) {
+        const h = String(hex || '#ffffff').replace('#', '');
+        const r = parseInt(h.slice(0, 2), 16) || 255;
+        const g = parseInt(h.slice(2, 4), 16) || 255;
+        const b = parseInt(h.slice(4, 6), 16) || 255;
+        return `rgba(${r},${g},${b},${alpha})`;
+    }
+
+    function MOUNT_MYTHIC_FRAME_CANVAS(stageEl, auraFx, color, isPrism, isCustomColor) {
         if (!stageEl || !auraFx) return;
         stageEl.querySelectorAll(':scope > .pp-fr-canvas').forEach(c => c.remove());
 
@@ -1271,7 +1395,7 @@
         const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
         const syncSize = () => {
             const hostW = stageEl.clientWidth || stageEl.offsetWidth || 62;
-            const target = Math.max(64, Math.round(hostW * 1.68));
+            const target = Math.max(64, Math.round(hostW * 1.56));
             if (target !== size) {
                 size = target;
                 canvas.width = Math.round(size * dpr);
@@ -1281,16 +1405,70 @@
         };
         syncSize();
 
-        const prismPal = ['#ff4d8d', '#fde047', '#34d399', '#38bdf8', '#c084fc'];
-        const getCol = (idx = 0) => isPrism ? prismPal[idx % prismPal.length] : (color || '#ff4d8d');
+        const prismPal = ['#ff6b9d', '#fde047', '#34d399', '#38bdf8', '#c084fc'];
+        const colOf = (nativeHex, idx = 0) => {
+            if (isPrism) return prismPal[idx % prismPal.length];
+            if (isCustomColor && color) return color;
+            return nativeHex || color || '#fbbf24';
+        };
 
-        // Индивидуальные частицы для живых физических сцен (лавовые угли, песок времени, споры, феникс)
-        const subParts = Array.from({ length: 14 }, (_, i) => ({
-            a: (Math.PI * 2 * i) / 14,
-            off: Math.random(),
-            spd: 0.4 + Math.random() * 0.9,
-            sz: 1.4 + Math.random() * 2.2,
-            ph: Math.random() * Math.PI * 2
+        // Мягкий объёмный огонёк / боке (радиальный градиент без жёстких границ)
+        const drawOrb = (x, y, r, hex, alpha, whiteCore = true) => {
+            if (alpha <= 0.01 || r <= 0.2) return;
+            const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+            if (whiteCore) g.addColorStop(0, `rgba(255,255,255,${Math.min(1, alpha * 1.1)})`);
+            g.addColorStop(whiteCore ? 0.28 : 0, HEX_RGBA(hex, alpha * 0.85));
+            g.addColorStop(0.65, HEX_RGBA(hex, alpha * 0.28));
+            g.addColorStop(1, HEX_RGBA(hex, 0));
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+        };
+
+        // Ювелирный блик-звёздочка прямо на самоцвете или грани металла (тонкий оптический flare)
+        const drawGemFlare = (x, y, len, hex, alpha, rot = 0) => {
+            if (alpha <= 0.02) return;
+            drawOrb(x, y, len * 0.72, hex, alpha * 0.65, true);
+            ctx.save();
+            ctx.translate(x, y); ctx.rotate(rot);
+            const g1 = ctx.createLinearGradient(-len, 0, len, 0);
+            g1.addColorStop(0, 'rgba(255,255,255,0)');
+            g1.addColorStop(0.46, HEX_RGBA(hex, alpha * 0.7));
+            g1.addColorStop(0.5, `rgba(255,255,255,${alpha})`);
+            g1.addColorStop(0.54, HEX_RGBA(hex, alpha * 0.7));
+            g1.addColorStop(1, 'rgba(255,255,255,0)');
+            ctx.fillStyle = g1;
+            ctx.beginPath(); ctx.ellipse(0, 0, len, Math.max(0.65, len * 0.09), 0, 0, Math.PI * 2); ctx.fill();
+            ctx.rotate(Math.PI / 2);
+            ctx.beginPath(); ctx.ellipse(0, 0, len * 0.82, Math.max(0.6, len * 0.08), 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        };
+
+        // Нежный полупрозрачный лепесток сакуры
+        const drawSoftPetal = (x, y, s, rot, tilt, hex, alpha) => {
+            if (alpha <= 0.02) return;
+            ctx.save();
+            ctx.translate(x, y); ctx.rotate(rot); ctx.scale(1, tilt);
+            ctx.globalAlpha = alpha;
+            const g = ctx.createRadialGradient(0, -s * 0.1, 0, 0, 0, s);
+            g.addColorStop(0, '#fff1f2');
+            g.addColorStop(0.55, hex);
+            g.addColorStop(1, HEX_RGBA(hex, 0.25));
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.moveTo(0, -s * 0.35);
+            ctx.bezierCurveTo(s * 0.65, -s * 0.9, s * 0.95, s * 0.15, 0, s * 0.75);
+            ctx.bezierCurveTo(-s * 0.95, s * 0.15, -s * 0.65, -s * 0.9, 0, -s * 0.35);
+            ctx.closePath(); ctx.fill();
+            ctx.restore();
+        };
+
+        // Пул мягких органических частиц с детерминированными фазами
+        const motes = Array.from({ length: 16 }, (_, i) => ({
+            ang: (Math.PI * 2 * i) / 16 + (i % 3) * 0.19,
+            off: (i * 0.173) % 1,
+            spd: 0.22 + (i % 5) * 0.09,
+            sz: 1.5 + (i % 4) * 0.75,
+            ph: i * 1.37
         }));
 
         let t = 0;
@@ -1298,266 +1476,224 @@
             if (!canvas.isConnected) return;
             if (document.hidden) { requestAnimationFrame(tick); return; }
             syncSize();
-            t += 0.024;
+            t += 0.018;
             ctx.clearRect(0, 0, size, size);
 
             const cx = size / 2, cy = size / 2;
-            // R = чёткий внешний край нарисованной рамки (чтобы эффекты были отлично видны снаружи!)
-            const R = size * 0.39;
-            const sc = size / 110; // масштаб под любой размер аватара (чат 38px, карточка 62px, профиль 96px)
+            const R = size * 0.365;   // точно по телу кольца нарисованной рамки!
+            const sc = size / 100;
 
             ctx.save();
             ctx.translate(cx, cy);
+            ctx.globalCompositeOperation = 'lighter';
 
             if (auraFx === 'm_inferno') {
-                // 1. ДРАКОНЬЕ ЗОЛОТО: два противоположных вихря драконьего пламени со шлейфом
-                for (let w = 0; w < 2; w++) {
-                    const headA = t * 1.65 + w * Math.PI;
-                    for (let k = 0; k < 10; k++) {
-                        const a = headA - k * 0.14;
-                        const rr = R + Math.sin(t * 5 + k) * 2.5 * sc;
-                        const frac = 1 - k / 10;
-                        ctx.fillStyle = k < 2 ? '#fff7ed' : getCol(w + k);
-                        ctx.globalAlpha = frac * 0.85;
-                        ctx.shadowBlur = 10 * sc; ctx.shadowColor = getCol(w);
-                        ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, (3.6 * frac + 0.8) * sc, 0, Math.PI * 2); ctx.fill();
-                    }
+                // 1. ДРАКОНЬЕ ЗОЛОТО: блики на 4 рубинах (12/3/6/9 ч) + мягкие золотые угли, поднимающиеся от огненной каймы
+                const rubyAngles = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+                rubyAngles.forEach((a, i) => {
+                    const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * 2.2 + i * 1.57), 2);
+                    const rx = Math.cos(a) * (R * 1.03), ry = Math.sin(a) * (R * 1.03);
+                    drawGemFlare(rx, ry, (5.5 + pulse * 4) * sc, colOf('#fbbf24', i), 0.25 + pulse * 0.65, t * 0.3);
+                });
+                for (let i = 0; i < 10; i++) {
+                    const m = motes[i];
+                    const pr = (m.off + t * m.spd * 0.75) % 1;
+                    const side = (i % 2 === 0 ? 1 : -1);
+                    const ex = side * (R * (0.78 + Math.sin(m.ph) * 0.24)) + Math.sin(pr * 4 + m.ph) * 3.5 * sc;
+                    const ey = R * 0.85 - pr * (R * 1.85);
+                    drawOrb(ex, ey, (2.4 + m.sz * 0.5) * sc * (1 - pr * 0.4), colOf(i % 2 === 0 ? '#f97316' : '#fde047', i), Math.sin(pr * Math.PI) * 0.75, true);
                 }
             } else if (auraFx === 'm_constell') {
-                // 2. АСТРАЛЬНАЯ АСТРОЛЯБИЯ: наклонная прецессирующая орбита + 3 четырёхлучевые звезды с линиями созвездия
-                ctx.save();
-                ctx.rotate(t * 0.25);
-                ctx.strokeStyle = getCol(0); ctx.globalAlpha = 0.45; ctx.lineWidth = 1.2 * sc;
-                ctx.beginPath(); ctx.ellipse(0, 0, R + 7 * sc, R - 4 * sc, 0.35, 0, Math.PI * 2); ctx.stroke();
-                ctx.restore();
-                const pts = [];
-                for (let s = 0; s < 3; s++) {
-                    const a = t * (0.95 + s * 0.22) + (Math.PI * 2 * s) / 3;
-                    const rr = R + 4 * sc + Math.sin(t * 2 + s) * 3 * sc;
-                    const sx = Math.cos(a) * rr, sy = Math.sin(a) * rr;
-                    pts.push([sx, sy]);
-                    ctx.save(); ctx.translate(sx, sy);
-                    ctx.fillStyle = '#ffffff'; ctx.shadowBlur = 10 * sc; ctx.shadowColor = getCol(s);
-                    const sr = 5.2 * sc;
-                    ctx.beginPath();
-                    ctx.moveTo(0, -sr); ctx.quadraticCurveTo(0, 0, sr, 0); ctx.quadraticCurveTo(0, 0, 0, sr);
-                    ctx.quadraticCurveTo(0, 0, -sr, 0); ctx.quadraticCurveTo(0, 0, 0, -sr); ctx.fill();
-                    ctx.restore();
+                // 2. АСТРАЛЬНАЯ АСТРОЛЯБИЯ: сияющие блики на 4 угловых звёздных кристаллах + шёлковый шлейф звёздной пыли
+                const gemAngles = [-Math.PI * 0.75, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.75];
+                gemAngles.forEach((a, i) => {
+                    const tw = Math.pow(0.5 + 0.5 * Math.sin(t * 2.4 + i * 1.7), 3);
+                    const gx = Math.cos(a) * (R * 1.02), gy = Math.sin(a) * (R * 1.02);
+                    drawGemFlare(gx, gy, (4.5 + tw * 5.5) * sc, colOf(i % 2 === 0 ? '#93c5fd' : '#c084fc', i), 0.2 + tw * 0.75, 0);
+                });
+                // Шёлковый поток крошечной звёздной пыли вдоль кольца
+                for (let k = 0; k < 12; k++) {
+                    const a = t * 0.65 - k * 0.14;
+                    const fade = 1 - k / 12;
+                    const rr = R * 1.04 + Math.sin(a * 3 + t) * 2.5 * sc;
+                    drawOrb(Math.cos(a) * rr, Math.sin(a) * rr, (2.8 * fade + 0.6) * sc, colOf(k % 2 === 0 ? '#fde047' : '#818cf8', k), fade * 0.62, true);
                 }
-                ctx.strokeStyle = getCol(1); ctx.globalAlpha = 0.32; ctx.lineWidth = 0.9 * sc;
-                ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); ctx.lineTo(pts[1][0], pts[1][1]); ctx.lineTo(pts[2][0], pts[2][1]); ctx.stroke();
             } else if (auraFx === 'm_sakura') {
-                // 3. САКУРА КИНЦУГИ: 6 нежных розовых лепестков сакуры кружат вокруг рамки + золотые искорки кинцуги
-                for (let k = 0; k < 6; k++) {
-                    const a = t * 0.9 + (Math.PI * 2 * k) / 6;
-                    const rr = R + 4 * sc + Math.sin(t * 2.4 + k * 1.7) * 4 * sc;
-                    const px = Math.cos(a) * rr, py = Math.sin(a) * rr;
-                    ctx.save(); ctx.translate(px, py); ctx.rotate(a + t * 1.9);
-                    ctx.scale(1, 0.55 + Math.abs(Math.sin(t * 2.5 + k)) * 0.45);
-                    ctx.fillStyle = isPrism ? getCol(k) : (k % 2 === 0 ? '#fbcfe8' : '#f472b6');
-                    ctx.shadowBlur = 6 * sc; ctx.shadowColor = getCol(k); ctx.globalAlpha = 0.92;
-                    const s = 4.6 * sc;
-                    ctx.beginPath();
-                    ctx.moveTo(0, -s * 0.4);
-                    ctx.bezierCurveTo(s * 0.7, -s, s, s * 0.2, 0, s * 0.8);
-                    ctx.bezierCurveTo(-s, s * 0.2, -s * 0.7, -s, 0, -s * 0.4);
-                    ctx.closePath(); ctx.fill();
-                    ctx.restore();
+                // 3. САКУРА КИНЦУГИ: нежные полупрозрачные лепестки отлетают от 4 цветочных углов + мягкая золотая пыльца
+                ctx.globalCompositeOperation = 'source-over';
+                const corners = [-Math.PI * 0.75, -Math.PI * 0.25, Math.PI * 0.25, Math.PI * 0.75];
+                for (let i = 0; i < 8; i++) {
+                    const m = motes[i];
+                    const pr = (m.off + t * 0.24 * (0.8 + (i % 3) * 0.2)) % 1;
+                    const ca = corners[i % 4];
+                    const bx = Math.cos(ca) * (R * 0.96), by = Math.sin(ca) * (R * 0.96);
+                    const px = bx - pr * 13 * sc + Math.sin(pr * 5 + m.ph) * 4 * sc;
+                    const py = by + pr * 12 * sc;
+                    const al = Math.sin(pr * Math.PI) * 0.82;
+                    drawSoftPetal(px, py, (3.2 + (i % 2) * 1.1) * sc, m.ph + pr * 3.5, 0.55 + Math.abs(Math.sin(pr * 4 + i)) * 0.45, colOf('#f9a8d4', i), al);
+                }
+                ctx.globalCompositeOperation = 'lighter';
+                for (let g = 0; g < 6; g++) {
+                    const m = motes[g + 8];
+                    const tw = Math.pow(0.5 + 0.5 * Math.sin(t * 2.5 + m.ph), 2);
+                    const gx = Math.cos(m.ang) * (R * 0.98), gy = Math.sin(m.ang) * (R * 0.98);
+                    drawOrb(gx, gy, (2.2 + tw * 1.4) * sc, colOf('#fde047', g), tw * 0.55, true);
                 }
             } else if (auraFx === 'm_lightning') {
-                // 4. ГОЛОГРАММА НЕОНА: техно-скобки HUD + трескучие ломаные молнии по окружности
-                ctx.save(); ctx.rotate(-t * 0.8);
-                ctx.strokeStyle = getCol(0); ctx.globalAlpha = 0.65; ctx.lineWidth = 1.6 * sc;
-                for (let q = 0; q < 4; q++) {
-                    const qa = (Math.PI / 2) * q;
-                    ctx.beginPath(); ctx.arc(0, 0, R + 6 * sc, qa - 0.25, qa + 0.25); ctx.stroke();
-                }
-                ctx.restore();
+                // 4. ГОЛОГРАММА НЕОНА: мягкое свечение 4 силовых узлов + тонкие разряды ВДОЛЬ самого кольца (слева циан, справа маджента)
+                const nodes = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+                nodes.forEach((a, i) => {
+                    const p = 0.5 + 0.5 * Math.sin(t * 3.5 + i * 1.5);
+                    const c = i === 1 ? colOf('#e879f9', 1) : (i === 3 ? colOf('#22d3ee', 0) : colOf('#a855f7', 2));
+                    drawOrb(Math.cos(a) * R, Math.sin(a) * R, (6 + p * 3.5) * sc, c, 0.35 + p * 0.42, true);
+                });
+                // Тонкая микро-искра бежит строго по желобку кольца
                 for (let b = 0; b < 2; b++) {
-                    if (Math.sin(t * 5.2 + b * 2.7) > -0.1) {
-                        const ba = Math.floor(t * 3.1 + b * 2) * 1.7 + b * Math.PI;
-                        ctx.strokeStyle = b === 0 ? getCol(0) : (isPrism ? getCol(2) : '#f472b6');
-                        ctx.shadowBlur = 12 * sc; ctx.shadowColor = ctx.strokeStyle; ctx.lineWidth = 1.8 * sc;
+                    const active = Math.sin(t * 4.4 + b * 2.9);
+                    if (active > 0.15) {
+                        const baseA = b === 0 ? (Math.PI + Math.sin(t * 1.7) * 0.9) : (Math.sin(t * 1.9 + 1) * 0.9);
+                        const arcCol = b === 0 ? colOf('#22d3ee', 0) : colOf('#f472b6', 1);
+                        ctx.save();
+                        ctx.strokeStyle = HEX_RGBA(arcCol, active * 0.65);
+                        ctx.lineWidth = 2.6 * sc; ctx.lineCap = 'round';
                         ctx.beginPath();
-                        for (let seg = 0; seg <= 4; seg++) {
-                            const sa = ba + seg * 0.16;
-                            const sr = R + (seg === 0 || seg === 4 ? 0 : ((seg % 2 === 0 ? -1 : 1) * 6.5 * sc));
-                            const lx = Math.cos(sa) * sr, ly = Math.sin(sa) * sr;
-                            if (seg === 0) ctx.moveTo(lx, ly); else ctx.lineTo(lx, ly);
+                        const pts = [];
+                        for (let s = 0; s <= 5; s++) {
+                            const sa = baseA + (s - 2.5) * 0.14;
+                            const jit = (s === 0 || s === 5) ? 0 : Math.sin(t * 28 + s * 7 + b * 3) * 2.2 * sc;
+                            const px = Math.cos(sa) * (R + jit), py = Math.sin(sa) * (R + jit);
+                            pts.push([px, py]);
+                            if (s === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
                         }
                         ctx.stroke();
+                        ctx.strokeStyle = `rgba(255,255,255,${active * 0.85})`;
+                        ctx.lineWidth = 0.8 * sc;
+                        ctx.stroke();
+                        ctx.restore();
                     }
                 }
             } else if (auraFx === 'm_embers') {
-                // 5. ОБСИДИАН АВЕРНО: поток восходящих раскалённых углей снизу вверх по бокам рамки
-                for (let i = 0; i < subParts.length; i++) {
-                    const p = subParts[i];
-                    const prog = (p.off + t * 0.35 * p.spd) % 1;
-                    const side = i % 2 === 0 ? 1 : -1;
-                    const ex = side * (R * 0.72 + Math.sin(prog * 5 + p.ph) * 8 * sc);
-                    const ey = R * 0.95 - prog * (R * 2.05);
-                    ctx.fillStyle = prog < 0.3 ? '#fef08a' : getCol(i);
-                    ctx.globalAlpha = Math.sin(prog * Math.PI) * 0.95;
-                    ctx.shadowBlur = 8 * sc; ctx.shadowColor = getCol(i);
-                    ctx.beginPath(); ctx.arc(ex, ey, p.sz * sc * (1 - prog * 0.5), 0, Math.PI * 2); ctx.fill();
+                // 5. ОБСИДИАН АВЕРНО: тлеющие лавовые трещины + медленный поток мелкого раскалённого пепла вверх
+                for (let k = 0; k < 6; k++) {
+                    const a = (Math.PI * 2 * k) / 6 + 0.5;
+                    const p = 0.4 + 0.6 * Math.sin(t * 2.4 + k * 1.3);
+                    drawOrb(Math.cos(a) * (R * 0.92), Math.sin(a) * (R * 0.92), (5.5 + p * 3) * sc, colOf('#ea580c', k), 0.22 + p * 0.32, false);
+                }
+                for (let i = 0; i < 12; i++) {
+                    const m = motes[i];
+                    const pr = (m.off + t * m.spd * 0.85) % 1;
+                    const ex = Math.cos(m.ang) * (R * 0.95) + Math.sin(pr * 4 + m.ph) * 4 * sc;
+                    const ey = Math.sin(m.ang) * (R * 0.55) + R * 0.45 - pr * (R * 1.65);
+                    drawOrb(ex, ey, (1.8 + m.sz * 0.45) * sc * (1 - pr * 0.5), colOf(pr < 0.35 ? '#fde047' : '#f97316', i), Math.sin(pr * Math.PI) * 0.85, true);
                 }
             } else if (auraFx === 'm_bats') {
-                // 6. КРЫЛЬЯ ВАМПИРА: 4 машущие летучие мыши по волнистой орбите + багровая дымка
-                ctx.strokeStyle = getCol(0); ctx.globalAlpha = 0.25 + 0.15 * Math.sin(t * 2); ctx.lineWidth = 4 * sc;
-                ctx.beginPath(); ctx.arc(0, 0, R + 2 * sc, 0.3, Math.PI - 0.3); ctx.stroke();
-                for (let b = 0; b < 4; b++) {
-                    const a = -t * 1.15 + (Math.PI * 2 * b) / 4;
-                    const rr = R + 5 * sc + Math.sin(t * 3.2 + b) * 3.5 * sc;
-                    const bx = Math.cos(a) * rr, by = Math.sin(a) * rr;
-                    const wing = Math.sin(t * 11 + b * 1.5) * 3.2 * sc;
-                    ctx.save(); ctx.translate(bx, by); ctx.rotate(a + Math.PI / 2);
-                    ctx.fillStyle = getCol(b); ctx.shadowBlur = 7 * sc; ctx.shadowColor = getCol(b); ctx.globalAlpha = 0.92;
-                    ctx.beginPath();
-                    ctx.moveTo(0, -1 * sc); ctx.lineTo(-5.5 * sc, -wing); ctx.lineTo(-2 * sc, 2 * sc);
-                    ctx.lineTo(0, 0.8 * sc); ctx.lineTo(2 * sc, 2 * sc); ctx.lineTo(5.5 * sc, -wing);
-                    ctx.closePath(); ctx.fill();
-                    ctx.restore();
+                // 6. КРЫЛЬЯ ВАМПИРА: бархатный багровый туман снизу и по бокам + холодный блеск 4 кровавых рубинов
+                for (let i = 0; i < 6; i++) {
+                    const a = Math.PI * 0.12 + (Math.PI * 0.76 * i) / 5 + Math.sin(t * 0.7 + i) * 0.16;
+                    const rr = R * 1.02 + Math.sin(t * 1.3 + i * 2) * 3 * sc;
+                    drawOrb(Math.cos(a) * rr, Math.sin(a) * rr, (11 + (i % 2) * 4) * sc, colOf('#dc2626', i), 0.16 + 0.08 * Math.sin(t * 1.6 + i), false);
                 }
+                const rubies = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+                rubies.forEach((a, i) => {
+                    const tw = Math.pow(0.5 + 0.5 * Math.sin(t * 1.9 + i * 1.57), 3);
+                    drawGemFlare(Math.cos(a) * (R * 1.02), Math.sin(a) * (R * 1.02), (4.5 + tw * 4.5) * sc, colOf('#ef4444', i), 0.2 + tw * 0.75, Math.PI / 4);
+                });
             } else if (auraFx === 'm_halo_rays') {
-                // 7. КРЫЛЬЯ СЕРАФИМА: вращающиеся лучи небесного нимба + нежные падающие белые перья
-                for (let r = 0; r < 14; r++) {
-                    const a = t * 0.4 + (Math.PI * 2 * r) / 14;
-                    const len = (5 + (r % 2 === 0 ? 6 : 2.5) + Math.sin(t * 3 + r) * 2.5) * sc;
-                    ctx.strokeStyle = r % 2 === 0 ? '#ffffff' : getCol(r);
-                    ctx.globalAlpha = 0.55; ctx.lineWidth = (r % 2 === 0 ? 1.8 : 1.1) * sc;
-                    ctx.beginPath();
-                    ctx.moveTo(Math.cos(a) * (R - 1 * sc), Math.sin(a) * (R - 1 * sc));
-                    ctx.lineTo(Math.cos(a) * (R + len), Math.sin(a) * (R + len));
-                    ctx.stroke();
-                }
-                for (let f = 0; f < 4; f++) {
-                    const prog = (f * 0.25 + t * 0.24) % 1;
-                    const side = f % 2 === 0 ? 1 : -1;
-                    const fx = side * (R + 3 * sc) + Math.sin(prog * 6 + f) * 4 * sc;
-                    const fy = -R * 0.9 + prog * (R * 1.9);
-                    ctx.save(); ctx.translate(fx, fy); ctx.rotate(side * 0.4 + Math.sin(prog * 5) * 0.3);
-                    ctx.fillStyle = '#fffbeb'; ctx.globalAlpha = Math.sin(prog * Math.PI) * 0.9;
-                    ctx.beginPath(); ctx.ellipse(0, 0, 4.5 * sc, 1.5 * sc, 0, 0, Math.PI * 2); ctx.fill();
-                    ctx.restore();
+                // 7. КРЫЛЬЯ СЕРАФИМА: мягкое небесное сияние за короной (12ч) + деликатные золотистые пылинки света, плывущие вверх
+                const topPulse = 0.75 + 0.25 * Math.sin(t * 2.0);
+                drawOrb(0, -R * 1.08, 18 * sc * topPulse, colOf('#fef08a', 0), 0.45 * topPulse, true);
+                drawGemFlare(0, -R * 1.02, (8 + topPulse * 3.5) * sc, colOf('#fef08a', 0), 0.65 * topPulse, 0);
+                for (let i = 0; i < 10; i++) {
+                    const m = motes[i];
+                    const pr = (m.off + t * 0.22 * m.spd) % 1;
+                    const sx = (i % 2 === 0 ? 1 : -1) * (R * (0.65 + (i % 3) * 0.16)) + Math.sin(pr * 4 + m.ph) * 3 * sc;
+                    const sy = R * 0.55 - pr * (R * 1.6);
+                    drawOrb(sx, sy, (2.1 + m.sz * 0.35) * sc, colOf('#fef9c3', i), Math.sin(pr * Math.PI) * 0.72, true);
                 }
             } else if (auraFx === 'm_abyss_ring') {
-                // 8. ОКО БЕЗДНЫ: двойные пульсирующие ударные кольца разлома + искажённые дуги Бездны
-                for (let w = 0; w < 2; w++) {
-                    const prog = (t * 0.48 + w * 0.5) % 1;
-                    const pr = R - 2 * sc + prog * 12 * sc;
-                    ctx.strokeStyle = getCol(w); ctx.globalAlpha = (1 - prog) * 0.85; ctx.lineWidth = (2.4 * (1 - prog) + 0.6) * sc;
-                    ctx.beginPath(); ctx.arc(0, 0, pr, 0, Math.PI * 2); ctx.stroke();
+                // 8. ОКО БЕЗДНЫ: таинственная фиолетовая дымка и энергия, стягивающаяся прямо к Оку на 12 часах
+                const eyePulse = 0.65 + 0.35 * Math.sin(t * 2.5);
+                drawOrb(0, -R * 1.02, 13 * sc * eyePulse, colOf('#c084fc', 0), 0.58 * eyePulse, true);
+                drawGemFlare(0, -R * 1.02, (7 + eyePulse * 3) * sc, colOf('#e879f9', 1), 0.55 * eyePulse, 0);
+                for (let i = 0; i < 10; i++) {
+                    const m = motes[i];
+                    const pr = (m.off + t * 0.28 * m.spd) % 1;
+                    const a = m.ang + pr * 0.9;
+                    const rr = R * (1.28 - pr * 0.32); // мягкое притяжение внутрь к Бездне
+                    drawOrb(Math.cos(a) * rr, Math.sin(a) * rr, (3.2 * (1 - pr * 0.3)) * sc, colOf(i % 2 === 0 ? '#a855f7' : '#e879f9', i), Math.sin(pr * Math.PI) * 0.68, true);
                 }
-                ctx.save(); ctx.rotate(-t * 1.1);
-                ctx.strokeStyle = getCol(2); ctx.globalAlpha = 0.7; ctx.lineWidth = 1.6 * sc;
-                for (let k = 0; k < 3; k++) {
-                    const ka = (Math.PI * 2 * k) / 3;
-                    ctx.beginPath(); ctx.arc(0, 0, R + 3 * sc, ka, ka + 0.65); ctx.stroke();
-                }
-                ctx.restore();
             } else if (auraFx === 'm_prism_gems') {
-                // 9. ВИТРАЖНЫЕ ОПАЛЫ: грани-ромбики самоцветов + 2 порхающие хрустальные бабочки
-                for (let g = 0; g < 6; g++) {
-                    const a = t * 0.65 + (Math.PI * 2 * g) / 6;
-                    const gx = Math.cos(a) * (R + 4 * sc), gy = Math.sin(a) * (R + 4 * sc);
-                    const pulse = 0.65 + 0.35 * Math.sin(t * 4 + g * 1.2);
-                    ctx.save(); ctx.translate(gx, gy); ctx.rotate(a);
-                    ctx.fillStyle = prismPal[(g + Math.floor(t * 1.2)) % prismPal.length];
-                    ctx.globalAlpha = 0.85 * pulse; ctx.shadowBlur = 8 * sc; ctx.shadowColor = ctx.fillStyle;
-                    const d = 3.8 * sc * pulse;
-                    ctx.beginPath(); ctx.moveTo(0, -d); ctx.lineTo(d * 0.7, 0); ctx.lineTo(0, d); ctx.lineTo(-d * 0.7, 0); ctx.closePath(); ctx.fill();
-                    ctx.restore();
+                // 9. ВИТРАЖНЫЕ ОПАЛЫ: переливающиеся радужные блики на 4 опалах (12/3/6/9 ч) и на витражных лепестках
+                const opals = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+                opals.forEach((a, i) => {
+                    const tw = Math.pow(0.5 + 0.5 * Math.sin(t * 2.1 + i * 1.6), 2.2);
+                    const c = prismPal[(i + Math.floor(t * 0.8)) % prismPal.length];
+                    drawGemFlare(Math.cos(a) * (R * 1.02), Math.sin(a) * (R * 1.02), (5 + tw * 5) * sc, isCustomColor && !isPrism ? color : c, 0.28 + tw * 0.72, t * 0.25);
+                });
+                for (let i = 0; i < 6; i++) {
+                    const m = motes[i];
+                    const tw = Math.pow(0.5 + 0.5 * Math.sin(t * 2.8 + m.ph), 3);
+                    const c = prismPal[(i + 2) % prismPal.length];
+                    drawOrb(Math.cos(m.ang) * (R * 0.98), Math.sin(m.ang) * (R * 0.98), (3.2 + tw * 2) * sc, isCustomColor && !isPrism ? color : c, tw * 0.52, true);
                 }
             } else if (auraFx === 'm_foxfire') {
-                // 10. МАСКА КИЦУНЭ: 5 мистических каплевидных лисьих огоньков со змеистыми шлейфами
-                for (let f = 0; f < 5; f++) {
-                    const baseA = t * 1.25 + (Math.PI * 2 * f) / 5;
-                    for (let tail = 5; tail >= 0; tail--) {
-                        const a = baseA - tail * 0.11;
-                        const rr = R + 4 * sc + Math.sin(t * 3.5 + f * 2 - tail * 0.4) * 4 * sc;
-                        const frac = 1 - tail / 6;
-                        ctx.fillStyle = tail === 0 ? '#ffffff' : getCol(f);
-                        ctx.globalAlpha = frac * 0.88;
-                        ctx.shadowBlur = 10 * sc; ctx.shadowColor = getCol(f);
-                        ctx.beginPath(); ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, (3.2 * frac + 0.6) * sc, 0, Math.PI * 2); ctx.fill();
-                    }
-                }
-            } else if (auraFx === 'm_spores') {
-                // 11. СПОРЫ ПОДЗЕМЬЯ: мягко всплывающие биолюминесцентные споры-пузырьки с ореолом
+                // 10. МАСКА КИЦУНЭ: воздушные спектральные язычки синего лисьего пламени, мягко поднимающиеся от боков и низа
                 for (let i = 0; i < 10; i++) {
-                    const p = subParts[i];
-                    const prog = (p.off + t * 0.25 * p.spd) % 1;
-                    const a = p.a + Math.sin(t + i) * 0.25;
-                    const rr = R - 1 * sc + prog * 13 * sc;
-                    const sx = Math.cos(a) * rr, sy = Math.sin(a) * rr;
-                    const col = isPrism ? getCol(i) : (i % 2 === 0 ? getCol(0) : '#67e8f9');
-                    ctx.fillStyle = col; ctx.shadowBlur = 10 * sc; ctx.shadowColor = col;
-                    ctx.globalAlpha = Math.sin(prog * Math.PI) * 0.92;
-                    ctx.beginPath(); ctx.arc(sx, sy, (1.6 + Math.sin(prog * Math.PI) * 2.3) * sc, 0, Math.PI * 2); ctx.fill();
+                    const m = motes[i];
+                    const pr = (m.off + t * 0.34 * m.spd) % 1;
+                    const side = i % 2 === 0 ? 1 : -1;
+                    const fx = side * (R * (0.86 + Math.sin(m.ph) * 0.16)) + Math.sin(pr * 6 + m.ph) * 4.5 * sc;
+                    const fy = R * 0.78 - pr * (R * 1.72);
+                    const rad = (5.5 * Math.sin(pr * Math.PI) + 1.5) * sc;
+                    drawOrb(fx, fy, rad, colOf(i % 2 === 0 ? '#38bdf8' : '#818cf8', i), Math.sin(pr * Math.PI) * 0.65, true);
+                }
+                // Мягкий огонёк у маски Кицунэ на 12 ч
+                const mp = 0.5 + 0.5 * Math.sin(t * 2.2);
+                drawOrb(0, -R * 0.98, (6 + mp * 3) * sc, colOf('#7dd3fc', 0), 0.25 + mp * 0.28, false);
+            } else if (auraFx === 'm_spores') {
+                // 11. СПОРЫ ПОДЗЕМЬЯ: мягкое биолюминесцентное боке (голубые и лиловые споры), лениво всплывающее от грибов
+                for (let i = 0; i < 12; i++) {
+                    const m = motes[i];
+                    const pr = (m.off + t * 0.18 * m.spd) % 1;
+                    const a = m.ang + Math.sin(t * 0.9 + m.ph) * 0.18;
+                    const rr = R * 0.92 + pr * 13 * sc;
+                    const col = colOf(i % 2 === 0 ? '#67e8f9' : '#e879f9', i);
+                    drawOrb(Math.cos(a) * rr, Math.sin(a) * rr - pr * 4 * sc, (2.6 + (i % 3) * 1.1) * sc, col, Math.sin(pr * Math.PI) * 0.72, true);
                 }
             } else if (auraFx === 'm_synth_arc') {
-                // 12. ХРОМИРОВАННЫЙ СИНТВЕЙВ: радиальный неоновый эквалайзер 80-х вокруг рамки!
-                const bars = 24;
-                for (let b = 0; b < bars; b++) {
-                    const a = (Math.PI * 2 * b) / bars + t * 0.35;
-                    const amp = 2.2 + Math.abs(Math.sin(t * 4.5 + b * 0.75)) * 7.5;
-                    ctx.strokeStyle = b % 2 === 0 ? getCol(b) : (isPrism ? getCol(b + 2) : '#22d3ee');
-                    ctx.shadowBlur = 7 * sc; ctx.shadowColor = ctx.strokeStyle;
-                    ctx.globalAlpha = 0.82; ctx.lineWidth = 2.0 * sc; ctx.lineCap = 'round';
-                    ctx.beginPath();
-                    ctx.moveTo(Math.cos(a) * (R + 1 * sc), Math.sin(a) * (R + 1 * sc));
-                    ctx.lineTo(Math.cos(a) * (R + (1 + amp) * sc), Math.sin(a) * (R + (1 + amp) * sc));
-                    ctx.stroke();
-                }
-            } else if (auraFx === 'm_hourglass') {
-                // 13. ПЕСКИ ВРЕМЕНИ: вращающийся циферблат с делениями, двойной стрелкой и потоком песка времени!
-                ctx.strokeStyle = getCol(0); ctx.globalAlpha = 0.55; ctx.lineWidth = 1.2 * sc;
-                for (let h = 0; h < 12; h++) {
-                    const ha = (Math.PI * 2 * h) / 12;
-                    ctx.beginPath();
-                    ctx.moveTo(Math.cos(ha) * (R + 1 * sc), Math.sin(ha) * (R + 1 * sc));
-                    ctx.lineTo(Math.cos(ha) * (R + (h % 3 === 0 ? 5.5 : 3) * sc), Math.sin(ha) * (R + (h % 3 === 0 ? 5.5 : 3) * sc));
-                    ctx.stroke();
-                }
-                // Быстрая и медленная стрелки по внешнему ободу
-                [t * 2.2, t * 0.35].forEach((ang, idx) => {
-                    ctx.strokeStyle = idx === 0 ? '#ffffff' : getCol(1);
-                    ctx.shadowBlur = 8 * sc; ctx.shadowColor = getCol(0);
-                    ctx.globalAlpha = 0.92; ctx.lineWidth = (idx === 0 ? 1.8 : 2.4) * sc;
-                    ctx.beginPath();
-                    ctx.moveTo(Math.cos(ang) * (R - 1 * sc), Math.sin(ang) * (R - 1 * sc));
-                    ctx.lineTo(Math.cos(ang) * (R + (idx === 0 ? 9 : 6.5) * sc), Math.sin(ang) * (R + (idx === 0 ? 9 : 6.5) * sc));
-                    ctx.stroke();
+                // 12. ХРОМИРОВАННЫЙ СИНТВЕЙВ: анаморфные 80s блики прямо на хромовых бликах рамки + неоновый закат наверху!
+                drawOrb(0, -R * 1.04, 15 * sc, colOf('#f43f5e', 0), 0.34 + 0.16 * Math.sin(t * 2.3), false);
+                const glints = [-Math.PI * 0.78, -Math.PI * 0.22, Math.PI * 0.22, Math.PI * 0.78];
+                glints.forEach((a, i) => {
+                    const tw = Math.pow(0.5 + 0.5 * Math.sin(t * 2.7 + i * 1.9), 3);
+                    const c = i % 2 === 0 ? colOf('#22d3ee', 0) : colOf('#f472b6', 1);
+                    drawGemFlare(Math.cos(a) * (R * 1.01), Math.sin(a) * (R * 1.01), (5.5 + tw * 6) * sc, c, 0.22 + tw * 0.78, 0);
                 });
-                // Сыплющиеся песчинки времени сверху вниз
-                for (let s = 0; s < 6; s++) {
-                    const prog = (s / 6 + t * 0.5) % 1;
-                    const sx = (Math.sin(s * 4.1) * 4) * sc;
-                    const sy = -R - 7 * sc + prog * 14 * sc;
-                    ctx.fillStyle = '#fde047'; ctx.globalAlpha = Math.sin(prog * Math.PI);
-                    ctx.beginPath(); ctx.arc(sx, sy, 1.5 * sc, 0, Math.PI * 2); ctx.fill();
+            } else if (auraFx === 'm_hourglass') {
+                // 13. ПЕСКИ ВРЕМЕНИ: мерцающие песчинки в песочных часах наверху (12ч) + шёлковая пыль времени по дуге
+                const hp = 0.6 + 0.4 * Math.sin(t * 2.2);
+                drawOrb(0, -R * 1.02, 10 * sc * hp, colOf('#38bdf8', 0), 0.42 * hp, true);
+                for (let s = 0; s < 5; s++) {
+                    const pr = (s / 5 + t * 0.45) % 1;
+                    drawOrb(Math.sin(s * 3 + t) * 1.6 * sc, -R * 1.12 + pr * 10 * sc, 1.8 * sc, colOf('#fde047', s), Math.sin(pr * Math.PI) * 0.85, true);
+                }
+                for (let k = 0; k < 10; k++) {
+                    const a = -0.7 + ((t * 0.55 + k * 0.14) % 2.8);
+                    const fade = Math.sin(((a + 0.7) / 2.8) * Math.PI);
+                    const rr = R * 1.03 + Math.sin(a * 4) * 2.5 * sc;
+                    drawOrb(Math.cos(a) * rr, Math.sin(a) * rr, (2.8 * fade + 0.5) * sc, colOf(k % 2 === 0 ? '#7dd3fc' : '#fde047', k), fade * 0.68, true);
                 }
             } else if (auraFx === 'm_phoenix') {
-                // 14. КРЫЛЬЯ ФЕНИКСА: симметричные огненные вспышки крыльев слева/справа + золотой шлейф вверх
-                for (let side of [-1, 1]) {
-                    for (let f = 0; f < 5; f++) {
-                        const baseAng = side === 1 ? (-0.75 + f * 0.34) : (Math.PI + 0.75 - f * 0.34);
-                        const flare = (5 + Math.sin(t * 5.2 - f * 0.8) * 4.5 + (4 - f) * 1.2) * sc;
-                        const sx = Math.cos(baseAng) * R, sy = Math.sin(baseAng) * R;
-                        const ex = Math.cos(baseAng) * (R + flare), ey = Math.sin(baseAng) * (R + flare) - 3 * sc;
-                        const grad = ctx.createLinearGradient(sx, sy, ex, ey);
-                        grad.addColorStop(0, '#fef08a'); grad.addColorStop(0.5, getCol(f)); grad.addColorStop(1, 'transparent');
-                        ctx.strokeStyle = grad; ctx.lineWidth = (3.4 - f * 0.35) * sc; ctx.lineCap = 'round';
-                        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke();
-                    }
-                }
-                for (let i = 0; i < 6; i++) {
-                    const prog = (i / 6 + t * 0.42) % 1;
-                    const px = Math.sin(t * 3 + i * 2) * (R * 0.55);
-                    const py = -R * 0.65 - prog * 14 * sc;
-                    ctx.fillStyle = '#fef08a'; ctx.shadowBlur = 8 * sc; ctx.shadowColor = getCol(0);
-                    ctx.globalAlpha = 1 - prog;
-                    ctx.beginPath(); ctx.arc(px, py, (2.2 * (1 - prog) + 0.5) * sc, 0, Math.PI * 2); ctx.fill();
+                // 14. КРЫЛЬЯ ФЕНИКСА: жаркое солнечное сияние у головы феникса + золотые искры-перья, взлетающие с крыльев вверх
+                const fp = 0.65 + 0.35 * Math.sin(t * 2.6);
+                drawOrb(0, -R * 1.05, 14 * sc * fp, colOf('#fbbf24', 0), 0.48 * fp, true);
+                for (let i = 0; i < 12; i++) {
+                    const m = motes[i];
+                    const pr = (m.off + t * 0.36 * m.spd) % 1;
+                    const side = i % 2 === 0 ? 1 : -1;
+                    const px = side * (R * (0.88 + pr * 0.2)) + Math.sin(pr * 4 + m.ph) * 3 * sc;
+                    const py = R * 0.55 - pr * (R * 1.75);
+                    drawOrb(px, py, (2.6 + (1 - pr) * 2.4) * sc, colOf(pr < 0.4 ? '#fef08a' : '#f97316', i), Math.sin(pr * Math.PI) * 0.82, true);
                 }
             }
 
@@ -1569,9 +1705,9 @@
 
     function RESOLVE_MYTHIC_GLOW(frObj, pp) {
         const pref = (pp && pp.equipped && pp.equipped.mythicGlow) || 'auto';
-        if (pref === 'prism') return { isPrism: true, color: '#ff4d8d' };
-        if (pref && pref !== 'auto' && /^#[0-9a-f]{6}$/i.test(pref)) return { isPrism: false, color: pref };
-        return { isPrism: frObj.auraFx === 'm_prism_gems', color: frObj.glow || '#ff4d8d' };
+        if (pref === 'prism') return { isPrism: true, isCustom: false, color: frObj.glow || '#ff4d8d' };
+        if (pref && pref !== 'auto' && /^#[0-9a-f]{6}$/i.test(pref)) return { isPrism: false, isCustom: true, color: pref };
+        return { isPrism: frObj.auraFx === 'm_prism_gems', isCustom: false, color: frObj.glow || '#fbbf24' };
     }
 
     function APPLY_BANNER_DECOR(el, pp, enableFx = true) {
@@ -1599,13 +1735,16 @@
         if (svgArt) el.insertAdjacentHTML('afterbegin', svgArt);
     }
 
-    // ВАЖНО: режим «Призма» меняет ТОЛЬКО цвет, сохраняя у КАЖДОЙ Мифической рамки её собственную уникальную анимацию!
     function BUILD_FRAME_ART_OVERLAY_HTML(frObj, pp) {
         if (!frObj || !frObj.img) return '';
         if (frObj.rarity === 'mythic') {
             const mg = RESOLVE_MYTHIC_GLOW(frObj, pp);
             const fxKey = frObj.auraFx || 'm_constell';
-            return `<img src="${frObj.img}" alt="" class="pp-fr-img is-mythic" data-pp-mfx="${fxKey}" data-pp-mcol="${mg.color}" data-pp-mprism="${mg.isPrism ? '1' : '0'}" style="--pp-mg:${mg.color};" loading="lazy">`;
+            const sheenCls = MYTHIC_SHEEN_MAP[fxKey] || 'sh-gold';
+            const backHtml = `<span class="pp-fr-backglow ${mg.isPrism ? 'is-prism' : ''}" style="--pp-mg:${HEX_RGBA(mg.color, 0.55)};"></span>`;
+            const imgHtml = `<img src="${frObj.img}" alt="" class="pp-fr-img is-mythic" data-pp-mfx="${fxKey}" data-pp-mcol="${mg.color}" data-pp-mprism="${mg.isPrism ? '1' : '0'}" data-pp-mcustom="${mg.isCustom ? '1' : '0'}" style="--pp-mg:${HEX_RGBA(mg.color, 0.52)};" loading="lazy">`;
+            const sheenHtml = `<span class="pp-fr-sheen ${sheenCls}" style="--pp-mask:url('${frObj.img}');"></span>`;
+            return backHtml + imgHtml + sheenHtml;
         }
         const fg = frObj.glow || RARITY_META[frObj.rarity].color;
         return `<img src="${frObj.img}" alt="" class="pp-fr-img is-${frObj.rarity}" style="--pp-fg:${fg};" loading="lazy">`;
@@ -1620,7 +1759,8 @@
                 stage,
                 img.getAttribute('data-pp-mfx'),
                 img.getAttribute('data-pp-mcol'),
-                img.getAttribute('data-pp-mprism') === '1'
+                img.getAttribute('data-pp-mprism') === '1',
+                img.getAttribute('data-pp-mcustom') === '1'
             );
         });
     }
@@ -1644,11 +1784,11 @@
                 parent.insertBefore(stage, avEl);
                 stage.appendChild(avEl);
             }
-            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img, :scope > .pp-fr-canvas').forEach(s => s.remove());
+            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img, :scope > .pp-fr-canvas, :scope > .pp-fr-sheen, :scope > .pp-fr-backglow').forEach(s => s.remove());
             stage.insertAdjacentHTML('beforeend', BUILD_FRAME_ART_OVERLAY_HTML(frObj, pp));
             if (frObj.rarity === 'mythic') {
                 const mg = RESOLVE_MYTHIC_GLOW(frObj, pp);
-                MOUNT_MYTHIC_FRAME_CANVAS(stage, frObj.auraFx || 'm_constell', mg.color, mg.isPrism);
+                MOUNT_MYTHIC_FRAME_CANVAS(stage, frObj.auraFx || 'm_constell', mg.color, mg.isPrism, mg.isCustom);
             }
             return;
         }
@@ -1666,7 +1806,7 @@
             stage.appendChild(avEl);
         }
         if (stage) {
-            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img, :scope > .pp-fr-canvas').forEach(s => s.remove());
+            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img, :scope > .pp-fr-canvas, :scope > .pp-fr-sheen, :scope > .pp-fr-backglow').forEach(s => s.remove());
             if (svg) stage.insertAdjacentHTML('beforeend', svg);
         }
     }
@@ -2769,11 +2909,11 @@
             }
 
             const auraNameMap = {
-                m_inferno: '🔥 Пламя дракона', m_constell: '🌌 Орбита звёзд', m_sakura: '🌸 Сакура',
-                m_lightning: '⚡ Молнии', m_embers: '🌋 Угли Аверно', m_bats: '🦇 Летучие мыши',
-                m_halo_rays: '☀️ Лучи нимба', m_abyss_ring: '🌀 Кольцо Бездны', m_prism_gems: '🌈 Призма',
-                m_foxfire: '🦊 Лисий огонь', m_spores: '🍄 Споры', m_synth_arc: '🌆 Неоновый разряд',
-                m_hourglass: '⏳ Стрелка времени', m_phoenix: '🔥 Крылья пламени'
+                m_inferno: '🔥 Блеск рубинов и жар', m_constell: '🌌 Звёздная пыль', m_sakura: '🌸 Лепестки и кинцуги',
+                m_lightning: '⚡ Разряд контура', m_embers: '🌋 Пульс магмы', m_bats: '🦇 Багровый туман',
+                m_halo_rays: '☀️ Небесное сияние', m_abyss_ring: '👁️ Аура Ока', m_prism_gems: '💎 Перелив опалов',
+                m_foxfire: '🦊 Пламя духов', m_spores: '🍄 Био-споры', m_synth_arc: '🌆 Блик хрома',
+                m_hourglass: '⏳ Песок времени', m_phoenix: '🔥 Перья пламени'
             };
             const subLine = setInfo
                 ? `${setInfo.icon} ${ESC(setInfo.style)}${it.auraFx ? ' • ' + (auraNameMap[it.auraFx] || '') : ''}`
