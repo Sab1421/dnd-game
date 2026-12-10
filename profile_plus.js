@@ -1,11 +1,12 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 5.0: 40 БАННЕРОВ, 40 РАМОК, 5 УРОВНЕЙ РЕДКОСТИ (ДО МИФИКА),
-// НАРИСОВАННЫЕ АРТЫ (.webp), ЖИВЫЕ ЧАСТИЦЫ, КОЛЛЕКЦИИ-СЕТЫ,
-// АСТРАЛЬНАЯ ГАЧА (×1/×10) И КЕЙСЫ ЗА ПЫЛЬ (profile_plus.js)
+// 🏆 ПРОФИЛЬ 6.0: 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
+// 47 БАННЕРОВ И 47 РАМОК (73 .WEBP АРТА), CANVAS 60FPS-АНИМАЦИИ,
+// УНИКАЛЬНЫЕ МИФИЧЕСКИЕ АУРЫ + НАСТРОЙКА ЦВЕТА СВЕЧЕНИЯ РАМОК,
+// КИНЕМАТОГРАФИЧНАЯ CANVAS-КРУТКА ГАЧИ И ВИТРИНЫ ПРИЗЫВОВ (profile_plus.js)
 // Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
 // Полностью обратно совместим со всеми старыми ID косметики и данными игроков
 // ================================================================
-(function INIT_PROFILE_PLUS_V5() {
+(function INIT_PROFILE_PLUS_V6() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
     const LS_SPEED_KEY = 'dnd_pp_anim_speed_v1';
@@ -19,52 +20,79 @@
     const IS_BYPASS_ADMIN = () => (typeof window.IS_ADMIN === 'function') && window.IS_ADMIN();
 
     // ================================================================
-    // 1. ПЯТЬ УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ)
+    // 1. ШЕСТЬ УРОВНЕЙ РЕДКОСТИ (ПЛАВНЫЙ РОСТ ГРАФОНА ОТ ★ ДО ✦ 6★ ✦)
     // ================================================================
-    const RARITY_ORDER = { common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
+    const RARITY_ORDER = { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythic: 6 };
     const RARITY_META = {
-        common:    { label: 'Обычная',     stars: '★★',      color: '#a1a8b3', bg: 'rgba(148,163,184,0.14)', glow: 'rgba(148,163,184,0.38)', beam: '#cbd5e1', dust: 15,  xpDup: 10,  craftCost: 50 },
-        rare:      { label: 'Редкая',      stars: '★★★',     color: '#38bdf8', bg: 'rgba(56,189,248,0.16)',  glow: 'rgba(56,189,248,0.58)',  beam: '#38bdf8', dust: 35,  xpDup: 20,  craftCost: 110 },
-        epic:      { label: 'Эпическая',   stars: '★★★★',    color: '#c084fc', bg: 'rgba(192,132,252,0.19)', glow: 'rgba(192,132,252,0.72)', beam: '#c084fc', dust: 70,  xpDup: 35,  craftCost: 220 },
-        legendary: { label: 'Легендарная', stars: '★★★★★',   color: '#fbbf24', bg: 'rgba(245,158,11,0.22)',  glow: 'rgba(251,191,36,0.88)',  beam: '#fde047', dust: 160, xpDup: 60,  craftCost: 480 },
-        mythic:    { label: 'Мифическая',  stars: '✦ 6★ ✦',  color: '#ff4d8d', bg: 'rgba(244,63,94,0.25)',   glow: 'rgba(255,77,141,0.96)',  beam: '#ff3e81', dust: 320, xpDup: 110, craftCost: 900 }
+        common:    { label: 'Обычная',     stars: '★',      color: '#9ca3af', bg: 'rgba(148,163,184,0.13)', glow: 'rgba(148,163,184,0.34)', beam: '#cbd5e1', dust: 12,  xpDup: 10,  craftCost: 45 },
+        uncommon:  { label: 'Необычная',   stars: '★★',     color: '#4ade80', bg: 'rgba(74,222,128,0.14)',  glow: 'rgba(74,222,128,0.48)',  beam: '#4ade80', dust: 25,  xpDup: 15,  craftCost: 85 },
+        rare:      { label: 'Редкая',      stars: '★★★',    color: '#38bdf8', bg: 'rgba(56,189,248,0.16)',  glow: 'rgba(56,189,248,0.60)',  beam: '#38bdf8', dust: 45,  xpDup: 22,  craftCost: 145 },
+        epic:      { label: 'Эпическая',   stars: '★★★★',   color: '#c084fc', bg: 'rgba(192,132,252,0.19)', glow: 'rgba(192,132,252,0.75)', beam: '#c084fc', dust: 85,  xpDup: 38,  craftCost: 260 },
+        legendary: { label: 'Легендарная', stars: '★★★★★',  color: '#fbbf24', bg: 'rgba(245,158,11,0.22)',  glow: 'rgba(251,191,36,0.90)',  beam: '#fde047', dust: 170, xpDup: 65,  craftCost: 500 },
+        mythic:    { label: 'Мифическая',  stars: '✦ 6★ ✦', color: '#ff4d8d', bg: 'rgba(244,63,94,0.25)',   glow: 'rgba(255,77,141,0.96)',  beam: '#ff3e81', dust: 340, xpDup: 115, craftCost: 920 }
     };
 
+    // Палитра настройки цвета свечения для Мифических рамок
+    const MYTHIC_GLOW_PRESETS = [
+        { id: 'auto',    label: 'Родной цвет рамки', swatch: 'conic-gradient(from 0deg, #fbbf24, #ff4d8d, #38bdf8, #a855f7, #fbbf24)' },
+        { id: 'prism',   label: 'Призма (Радуга)',   swatch: 'linear-gradient(135deg, #ff4d8d, #fde047, #22d3ee, #c084fc)' },
+        { id: '#ff4d8d', label: 'Алый Мифик',        swatch: '#ff4d8d' },
+        { id: '#fbbf24', label: 'Драконье золото',   swatch: '#fbbf24' },
+        { id: '#f97316', label: 'Пламя Аверно',      swatch: '#f97316' },
+        { id: '#ef4444', label: 'Кровавый рубин',    swatch: '#ef4444' },
+        { id: '#a855f7', label: 'Аметист Бездны',    swatch: '#a855f7' },
+        { id: '#22d3ee', label: 'Неон Циан',         swatch: '#22d3ee' },
+        { id: '#38bdf8', label: 'Лисьи огни',        swatch: '#38bdf8' },
+        { id: '#34d399', label: 'Изумруд',           swatch: '#34d399' },
+        { id: '#f472b6', label: 'Сакура',            swatch: '#f472b6' },
+        { id: '#f8fafc', label: 'Лунный свет',       swatch: '#f8fafc' }
+    ];
+
     // ================================================================
-    // 2. ТЕМАТИЧЕСКИЕ КОЛЛЕКЦИИ-СЕТЫ (РАЗНЫЕ ХУДОЖЕСТВЕННЫЕ СТИЛИ)
+    // 2. ТЕМАТИЧЕСКИЕ КОЛЛЕКЦИИ-СЕТЫ (32 СТИЛЯ: ЭПИК / ЛЕГЕНДА / МИФИК)
     // ================================================================
     const COLLECTIONS = [
-        { id: 'set_dragon',       name: 'Сокровищница Дракона',  style: 'Тёмный Эпик (BG3)',       icon: '🐉', accent: '#fbbf24', rarity: 'mythic' },
-        { id: 'set_astral',       name: 'Астральная Библиотека', style: 'Сияющее Аниме (HSR)',     icon: '🌌', accent: '#818cf8', rarity: 'mythic' },
-        { id: 'set_sakura',       name: 'Лунная Сакура',         style: 'Японская акварель',       icon: '🌸', accent: '#f472b6', rarity: 'mythic' },
-        { id: 'set_neon',         name: 'Неоновый Маготех',      style: 'Киберпанк (Arcane)',      icon: '⚡', accent: '#22d3ee', rarity: 'mythic' },
-        { id: 'set_averno',       name: 'Врата Аверно',          style: 'Дарк-масло (Diablo)',     icon: '🔥', accent: '#f97316', rarity: 'mythic' },
-        { id: 'set_vampire',      name: 'Замок Кровавой Луны',   style: 'Готика (Castlevania)',    icon: '🦇', accent: '#ef4444', rarity: 'mythic' },
-        { id: 'set_celestial',    name: 'Небесное Святилище',    style: 'Высокое фэнтези',         icon: '🪽', accent: '#fef08a', rarity: 'mythic' },
-        { id: 'set_eldritch',     name: 'Разлом Древних',        style: 'Космический Лавкрафт',    icon: '🐙', accent: '#c084fc', rarity: 'mythic' },
-        { id: 'set_nouveau',      name: 'Витраж Ар-Нуво',        style: 'Стиль Альфонса Мухи',     icon: '💎', accent: '#34d399', rarity: 'mythic' },
-        { id: 'set_kitsune',      name: 'Дух Кицунэ',            style: 'Тушь и Укиё-э (Okami)',   icon: '🦊', accent: '#38bdf8', rarity: 'mythic' },
-        { id: 'set_underdark',    name: 'Грибное Подземье',      style: 'Биолюминесценция D&D',    icon: '🍄', accent: '#e879f9', rarity: 'mythic' },
-        { id: 'set_synthwave',    name: 'Синтвейв Дракон',       style: 'Ретровейв 80-х',          icon: '🌆', accent: '#f43f5e', rarity: 'mythic' },
-        { id: 'set_arcane_relics',name: 'Артефакты Судьбы',      style: 'Элитные реликвии',        icon: '⏳', accent: '#fbbf24', rarity: 'mythic' },
-        { id: 'set_gothic',       name: 'Готический Собор',      style: 'Тушь (Darkest Dungeon)',  icon: '🕯️', accent: '#a855f7', rarity: 'legendary' },
-        { id: 'set_pixel',        name: 'Пиксельный Замок',      style: '16-bit Ретро-пиксель',    icon: '👾', accent: '#60a5fa', rarity: 'legendary' },
-        { id: 'set_woodland',     name: 'Лесная Таверна',        style: 'Уютная сказка (Ghibli)',  icon: '🌿', accent: '#4ade80', rarity: 'legendary' },
-        { id: 'set_frost',        name: 'Северное Сияние',       style: 'Скандинавский концепт',   icon: '❄️', accent: '#7dd3fc', rarity: 'legendary' },
-        { id: 'set_steampunk',    name: 'Небесный Стимпанк',     style: 'Викторианская латунь',    icon: '⚙️', accent: '#f59e0b', rarity: 'legendary' },
-        { id: 'set_atlantis',     name: 'Подводная Атлантида',   style: 'Глубинное фэнтези',       icon: '🌊', accent: '#2dd4bf', rarity: 'legendary' },
-        { id: 'set_egypt',        name: 'Пески Древнего Египта', style: 'Пустынный эпос',          icon: '🏜️', accent: '#eab308', rarity: 'legendary' },
-        { id: 'set_pirate',       name: 'Корсары и Кракен',      style: 'Морские легенды',         icon: '🏴‍☠️', accent: '#38bdf8', rarity: 'legendary' },
-        { id: 'set_alchemy',      name: 'Лаборатория Алхимика',  style: 'Уютная иллюстрация',      icon: '🧪', accent: '#4ade80', rarity: 'legendary' },
-        { id: 'set_autumn',       name: 'Осенняя Сказка',        style: 'Тёплая живопись',         icon: '🍁', accent: '#fb923c', rarity: 'legendary' },
-        { id: 'set_knight',       name: 'Цитадель Рыцарей',      style: 'Суровый реализм',         icon: '⚔️', accent: '#94a3b8', rarity: 'legendary' },
-        { id: 'set_wildwest',     name: 'Магический Фронтир',    style: 'Графический роман',       icon: '🤠', accent: '#f59e0b', rarity: 'legendary' }
+        // --- МИФИЧЕСКИЕ (13 сетов) ---
+        { id: 'set_dragon',        name: 'Сокровищница Дракона',  style: 'Тёмный Эпик (BG3)',       icon: '🐉', accent: '#fbbf24', rarity: 'mythic' },
+        { id: 'set_astral',        name: 'Астральная Библиотека', style: 'Сияющее Аниме (HSR)',     icon: '🌌', accent: '#818cf8', rarity: 'mythic' },
+        { id: 'set_sakura',        name: 'Лунная Сакура',         style: 'Японская акварель',       icon: '🌸', accent: '#f472b6', rarity: 'mythic' },
+        { id: 'set_neon',          name: 'Неоновый Маготех',      style: 'Киберпанк (Arcane)',      icon: '⚡', accent: '#22d3ee', rarity: 'mythic' },
+        { id: 'set_averno',        name: 'Врата Аверно',          style: 'Дарк-масло (Diablo)',     icon: '🔥', accent: '#f97316', rarity: 'mythic' },
+        { id: 'set_vampire',       name: 'Замок Кровавой Луны',   style: 'Готика (Castlevania)',    icon: '🦇', accent: '#ef4444', rarity: 'mythic' },
+        { id: 'set_celestial',     name: 'Небесное Святилище',    style: 'Высокое фэнтези',         icon: '🪽', accent: '#fef08a', rarity: 'mythic' },
+        { id: 'set_eldritch',      name: 'Разлом Древних',        style: 'Космический Лавкрафт',    icon: '🐙', accent: '#c084fc', rarity: 'mythic' },
+        { id: 'set_nouveau',       name: 'Витраж Ар-Нуво',        style: 'Стиль Альфонса Мухи',     icon: '💎', accent: '#34d399', rarity: 'mythic' },
+        { id: 'set_kitsune',       name: 'Дух Кицунэ',            style: 'Тушь и Укиё-э (Okami)',   icon: '🦊', accent: '#38bdf8', rarity: 'mythic' },
+        { id: 'set_underdark',     name: 'Грибное Подземье',      style: 'Биолюминесценция D&D',    icon: '🍄', accent: '#e879f9', rarity: 'mythic' },
+        { id: 'set_synthwave',     name: 'Синтвейв Дракон',       style: 'Ретровейв 80-х',          icon: '🌆', accent: '#f43f5e', rarity: 'mythic' },
+        { id: 'set_arcane_relics', name: 'Артефакты Судьбы',      style: 'Элитные реликвии',        icon: '⏳', accent: '#fbbf24', rarity: 'mythic' },
+        // --- ЛЕГЕНДАРНЫЕ (12 сетов) ---
+        { id: 'set_gothic',        name: 'Готический Собор',      style: 'Тушь (Darkest Dungeon)',  icon: '🕯️', accent: '#a855f7', rarity: 'legendary' },
+        { id: 'set_pixel',         name: 'Пиксельный Замок',      style: '16-bit Ретро-пиксель',    icon: '👾', accent: '#60a5fa', rarity: 'legendary' },
+        { id: 'set_woodland',      name: 'Лесная Таверна',        style: 'Уютная сказка (Ghibli)',  icon: '🌿', accent: '#4ade80', rarity: 'legendary' },
+        { id: 'set_frost',         name: 'Северное Сияние',       style: 'Скандинавский концепт',   icon: '❄️', accent: '#7dd3fc', rarity: 'legendary' },
+        { id: 'set_steampunk',     name: 'Небесный Стимпанк',     style: 'Викторианская латунь',    icon: '⚙️', accent: '#f59e0b', rarity: 'legendary' },
+        { id: 'set_atlantis',      name: 'Подводная Атлантида',   style: 'Глубинное фэнтези',       icon: '🌊', accent: '#2dd4bf', rarity: 'legendary' },
+        { id: 'set_egypt',         name: 'Пески Древнего Египта', style: 'Пустынный эпос',          icon: '🏜️', accent: '#eab308', rarity: 'legendary' },
+        { id: 'set_pirate',        name: 'Корсары и Кракен',      style: 'Морские легенды',         icon: '🏴‍☠️', accent: '#38bdf8', rarity: 'legendary' },
+        { id: 'set_alchemy',       name: 'Лаборатория Алхимика',  style: 'Уютная иллюстрация',      icon: '🧪', accent: '#4ade80', rarity: 'legendary' },
+        { id: 'set_autumn',        name: 'Осенняя Сказка',        style: 'Тёплая живопись',         icon: '🍁', accent: '#fb923c', rarity: 'legendary' },
+        { id: 'set_knight',        name: 'Цитадель Рыцарей',      style: 'Суровый реализм',         icon: '⚔️', accent: '#94a3b8', rarity: 'legendary' },
+        { id: 'set_wildwest',      name: 'Магический Фронтир',    style: 'Графический роман',       icon: '🤠', accent: '#f59e0b', rarity: 'legendary' },
+        // --- ЭПИЧЕСКИЕ (7 новых атмосферных сетов) ---
+        { id: 'set_epic_glade',      name: 'Лунная Поляна',         style: 'Атмосферный инди-арт',   icon: '🌙', accent: '#5eead4', rarity: 'epic' },
+        { id: 'set_epic_lighthouse', name: 'Штормовой Маяк',        style: 'Морской концепт-арт',    icon: '🏮', accent: '#fbbf24', rarity: 'epic' },
+        { id: 'set_epic_grotto',     name: 'Хрустальный Грот',      style: 'Кристальная живопись',   icon: '💎', accent: '#a78bfa', rarity: 'epic' },
+        { id: 'set_epic_study',      name: 'Кабинет Мага',          style: 'Уютное фэнтези',         icon: '📜', accent: '#f59e0b', rarity: 'epic' },
+        { id: 'set_epic_oasis',      name: 'Ночной Оазис',          style: 'Ночная гуашь',           icon: '🏜️', accent: '#60a5fa', rarity: 'epic' },
+        { id: 'set_epic_arch',       name: 'Древняя Каменная Арка', style: 'Пейзажное фэнтези',      icon: '🌿', accent: '#86efac', rarity: 'epic' },
+        { id: 'set_epic_wintercamp', name: 'Зимний Привал',         style: 'Снежная сказка',         icon: '🔥', accent: '#93c5fd', rarity: 'epic' }
     ];
     const COLLECTION_MAP = {};
     COLLECTIONS.forEach(c => { COLLECTION_MAP[c.id] = c; });
 
     // ================================================================
-    // 3. РЕЗЕРВНЫЕ SVG-ОВЕРЛЕИ ДЛЯ БАЗОВЫХ (ОБЫЧНЫХ–ЭПИЧЕСКИХ) ПРЕДМЕТОВ
+    // 3. SVG-ОВЕРЛЕИ ДЛЯ БАЗОВЫХ (НЕОБЫЧНЫХ / РЕДКИХ) ПРЕДМЕТОВ
     // ================================================================
     const BANNER_SVG_ARTS = {
         bn_frost: `<svg viewBox="0 0 600 160" preserveAspectRatio="none" class="pp-bn-svg"><defs><linearGradient id="gfr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#bae6fd" stop-opacity="0.32"/><stop offset="100%" stop-color="#0284c7" stop-opacity="0"/></linearGradient></defs><polygon points="0,160 95,55 180,160" fill="url(#gfr)"/><polygon points="120,160 245,28 360,160" fill="url(#gfr)" opacity="0.8"/><polygon points="410,160 520,38 600,160" fill="url(#gfr)"/></svg>`,
@@ -96,122 +124,147 @@
     };
 
     // ================================================================
-    // 4. ПОЛНЫЙ КАТАЛОГ КОСМЕТИКИ (40 БАННЕРОВ + 40 РАМОК + 12 ЧАТОВ + 14 ТИТУЛОВ)
+    // 4. ПОЛНЫЙ КАТАЛОГ КОСМЕТИКИ (47 БАННЕРОВ + 47 РАМОК + 14 ЧАТОВ + 16 ТИТУЛОВ)
+    //    Старые редкие → Необычные; старые эпики → Редкие; новые арты → Эпик!
     // ================================================================
     const COSMETICS = [
-        // --- БАННЕРЫ CSS/SVG (16 шт. — Обычная / Редкая / Эпическая) ---
+        // --- БАННЕРЫ CSS/SVG (3 Обычных + 7 Необычных + 6 Редких) ---
         { id: 'bn_default',   type: 'banner', rarity: 'common',    name: 'Каменный очаг',       free: true,  cls: 'pp-bn-default',   icon: '🏰' },
         { id: 'bn_tavern',    type: 'banner', rarity: 'common',    name: 'Тёплая таверна',      unlockLv: 3, cls: 'pp-bn-tavern',    icon: '🍺' },
         { id: 'bn_forest',    type: 'banner', rarity: 'common',    name: 'Сумеречный лес',      cls: 'pp-bn-forest',    icon: '🌲' },
-        { id: 'bn_frost',     type: 'banner', rarity: 'rare',      name: 'Ледяной склон',       cls: 'pp-bn-frost',     icon: '❄️' },
-        { id: 'bn_crimson',   type: 'banner', rarity: 'rare',      name: 'Багровая стена',      cls: 'pp-bn-crimson',   icon: '🩸' },
-        { id: 'bn_velvet',    type: 'banner', rarity: 'rare',      name: 'Королевский бархат',  cls: 'pp-bn-velvet',    icon: '👑' },
-        { id: 'bn_sakura',    type: 'banner', rarity: 'rare',      name: 'Розовый ветер',       cls: 'pp-bn-sakura',    icon: '🌸' },
-        { id: 'bn_emerald',   type: 'banner', rarity: 'rare',      name: 'Изумрудные врата',    cls: 'pp-bn-emerald',   icon: '💎' },
-        { id: 'bn_shadow',    type: 'banner', rarity: 'rare',      name: 'Теневой орден',       cls: 'pp-bn-shadow',    icon: '🌙' },
-        { id: 'bn_aurora',    type: 'banner', rarity: 'rare',      name: 'Полярный свет',       cls: 'pp-bn-aurora',    icon: '✨' },
-        { id: 'bn_astral',    type: 'banner', rarity: 'epic',      name: 'Звёздный Астрал',     unlockLv: 6, cls: 'pp-bn-astral',    icon: '🌌' },
-        { id: 'bn_dragon',    type: 'banner', rarity: 'epic',      name: 'Золото чешуи',        cls: 'pp-bn-dragon',    icon: '🐉' },
-        { id: 'bn_celestial', type: 'banner', rarity: 'epic',      name: 'Небесный луч',        cls: 'pp-bn-celestial', icon: '☀️' },
-        { id: 'bn_abyss',     type: 'banner', rarity: 'epic',      name: 'Разлом Бездны',       cls: 'pp-bn-abyss',     icon: '🔮' },
-        { id: 'bn_averno',    type: 'banner', rarity: 'epic',      name: 'Огненная арка',       cls: 'pp-bn-averno',    icon: '🔥' },
-        { id: 'bn_starlib',   type: 'banner', rarity: 'epic',      name: 'Звёздный Архив',      cls: 'pp-bn-starlib',   icon: '📚' },
+        { id: 'bn_frost',     type: 'banner', rarity: 'uncommon',  name: 'Ледяной склон',       cls: 'pp-bn-frost',     icon: '❄️' },
+        { id: 'bn_crimson',   type: 'banner', rarity: 'uncommon',  name: 'Багровая стена',      cls: 'pp-bn-crimson',   icon: '🩸' },
+        { id: 'bn_velvet',    type: 'banner', rarity: 'uncommon',  name: 'Королевский бархат',  cls: 'pp-bn-velvet',    icon: '👑' },
+        { id: 'bn_sakura',    type: 'banner', rarity: 'uncommon',  name: 'Розовый ветер',       cls: 'pp-bn-sakura',    icon: '🌸' },
+        { id: 'bn_emerald',   type: 'banner', rarity: 'uncommon',  name: 'Изумрудные врата',    cls: 'pp-bn-emerald',   icon: '💎' },
+        { id: 'bn_shadow',    type: 'banner', rarity: 'uncommon',  name: 'Теневой орден',       cls: 'pp-bn-shadow',    icon: '🌙' },
+        { id: 'bn_aurora',    type: 'banner', rarity: 'uncommon',  name: 'Полярный свет',       cls: 'pp-bn-aurora',    icon: '✨' },
+        { id: 'bn_astral',    type: 'banner', rarity: 'rare',      name: 'Звёздный Астрал',     unlockLv: 6, cls: 'pp-bn-astral',    icon: '🌌' },
+        { id: 'bn_dragon',    type: 'banner', rarity: 'rare',      name: 'Золото чешуи',        cls: 'pp-bn-dragon',    icon: '🐉' },
+        { id: 'bn_celestial', type: 'banner', rarity: 'rare',      name: 'Небесный луч',        cls: 'pp-bn-celestial', icon: '☀️' },
+        { id: 'bn_abyss',     type: 'banner', rarity: 'rare',      name: 'Разлом Бездны',       cls: 'pp-bn-abyss',     icon: '🔮' },
+        { id: 'bn_averno',    type: 'banner', rarity: 'rare',      name: 'Огненная арка',       cls: 'pp-bn-averno',    icon: '🔥' },
+        { id: 'bn_starlib',   type: 'banner', rarity: 'rare',      name: 'Звёздный Архив',      cls: 'pp-bn-starlib',   icon: '📚' },
 
-        // --- НАРИСОВАННЫЕ БАННЕРЫ .WEBP (12 Легендарных + 12 Мифических = 24 арта → 40 всего) ---
-        { id: 'bn_art_tavern',         type: 'banner', rarity: 'legendary', name: 'Лесная Таверна',         img: 'assets/banners/bn_art_tavern.webp',         fx: 'fireflies', set: 'set_woodland',  icon: '🌿' },
-        { id: 'bn_art_autumn',         type: 'banner', rarity: 'legendary', name: 'Осенняя Сказка',         img: 'assets/banners/bn_art_autumn.webp',         fx: 'leaves',    set: 'set_autumn',    icon: '🍁' },
-        { id: 'bn_art_pixel',          type: 'banner', rarity: 'legendary', name: 'Пиксельный Замок',       img: 'assets/banners/bn_art_pixel.webp',          fx: 'stars',     set: 'set_pixel',     icon: '👾' },
-        { id: 'bn_art_steampunk',      type: 'banner', rarity: 'legendary', name: 'Небесный Стимпанк',      img: 'assets/banners/bn_art_steampunk.webp',      fx: 'embers',    set: 'set_steampunk', icon: '⚙️' },
-        { id: 'bn_art_alchemy',        type: 'banner', rarity: 'legendary', name: 'Лаборатория Алхимика',   img: 'assets/banners/bn_art_alchemy.webp',        fx: 'spores',    set: 'set_alchemy',   icon: '🧪' },
-        { id: 'bn_art_egypt',          type: 'banner', rarity: 'legendary', name: 'Пески Древнего Египта',  img: 'assets/banners/bn_art_egypt.webp',          fx: 'golddust',  set: 'set_egypt',     icon: '🏜️' },
-        { id: 'bn_art_pirate',         type: 'banner', rarity: 'legendary', name: 'Корсары и Кракен',       img: 'assets/banners/bn_art_pirate.webp',         fx: 'rain',      set: 'set_pirate',    icon: '🏴‍☠️' },
-        { id: 'bn_art_knight',         type: 'banner', rarity: 'legendary', name: 'Цитадель Рыцарей',       img: 'assets/banners/bn_art_knight.webp',         fx: 'embers',    set: 'set_knight',    icon: '⚔️' },
-        { id: 'bn_art_wildwest',       type: 'banner', rarity: 'legendary', name: 'Магический Фронтир',     img: 'assets/banners/bn_art_wildwest.webp',       fx: 'golddust',  set: 'set_wildwest',  icon: '🤠' },
-        { id: 'bn_art_gothic',         type: 'banner', rarity: 'legendary', name: 'Готический Собор',       img: 'assets/banners/bn_art_gothic.webp',         fx: 'void',      set: 'set_gothic',    icon: '🕯️' },
-        { id: 'bn_art_aurora',         type: 'banner', rarity: 'legendary', name: 'Северное Сияние',        img: 'assets/banners/bn_art_aurora.webp',         fx: 'snow',      set: 'set_frost',     icon: '❄️' },
-        { id: 'bn_art_atlantis',       type: 'banner', rarity: 'legendary', name: 'Подводная Атлантида',    img: 'assets/banners/bn_art_atlantis.webp',       fx: 'bubbles',   set: 'set_atlantis',  icon: '🌊' },
+        // --- НОВЫЕ ЭПИЧЕСКИЕ БАННЕРЫ .WEBP (7 шт. — плавный переход к Легендаркам!) ---
+        { id: 'bn_epic_glade',      type: 'banner', rarity: 'epic', name: 'Лунная поляна',         img: 'assets/banners/bn_epic_glade.webp',      fx: 'fireflies', set: 'set_epic_glade',      icon: '🌙' },
+        { id: 'bn_epic_lighthouse', type: 'banner', rarity: 'epic', name: 'Штормовой маяк',        img: 'assets/banners/bn_epic_lighthouse.webp', fx: 'rain',      set: 'set_epic_lighthouse', icon: '🏮' },
+        { id: 'bn_epic_grotto',     type: 'banner', rarity: 'epic', name: 'Хрустальный грот',      img: 'assets/banners/bn_epic_grotto.webp',     fx: 'spores',    set: 'set_epic_grotto',     icon: '💎' },
+        { id: 'bn_epic_study',      type: 'banner', rarity: 'epic', name: 'Кабинет мага',          img: 'assets/banners/bn_epic_study.webp',      fx: 'golddust',  set: 'set_epic_study',      icon: '📜' },
+        { id: 'bn_epic_oasis',      type: 'banner', rarity: 'epic', name: 'Ночной оазис',          img: 'assets/banners/bn_epic_oasis.webp',      fx: 'stars',     set: 'set_epic_oasis',      icon: '🏜️' },
+        { id: 'bn_epic_arch',       type: 'banner', rarity: 'epic', name: 'Древняя каменная арка', img: 'assets/banners/bn_epic_arch.webp',       fx: 'golddust',  set: 'set_epic_arch',       icon: '🌿' },
+        { id: 'bn_epic_wintercamp', type: 'banner', rarity: 'epic', name: 'Зимний привал',         img: 'assets/banners/bn_epic_wintercamp.webp', fx: 'snow',      set: 'set_epic_wintercamp', icon: '🔥' },
 
-        { id: 'bn_art_dragon_hoard',   type: 'banner', rarity: 'mythic',    name: 'Сокровищница Дракона',   img: 'assets/banners/bn_art_dragon_hoard.webp',   fx: 'embers',    set: 'set_dragon',    icon: '🐉' },
-        { id: 'bn_art_astral_library', type: 'banner', rarity: 'mythic',    name: 'Астральная Библиотека',  img: 'assets/banners/bn_art_astral_library.webp', fx: 'stars',     set: 'set_astral',    icon: '🌌' },
-        { id: 'bn_art_sakura',         type: 'banner', rarity: 'mythic',    name: 'Лунная Сакура',          img: 'assets/banners/bn_art_sakura.webp',         fx: 'petals',    set: 'set_sakura',    icon: '🌸' },
-        { id: 'bn_art_neon',           type: 'banner', rarity: 'mythic',    name: 'Неоновый Маготех',       img: 'assets/banners/bn_art_neon.webp',           fx: 'neon',      set: 'set_neon',      icon: '⚡' },
-        { id: 'bn_art_averno',         type: 'banner', rarity: 'mythic',    name: 'Врата Аверно',           img: 'assets/banners/bn_art_averno.webp',         fx: 'embers',    set: 'set_averno',    icon: '🔥' },
-        { id: 'bn_art_vampire',        type: 'banner', rarity: 'mythic',    name: 'Замок Кровавой Луны',    img: 'assets/banners/bn_art_vampire.webp',        fx: 'blood',     set: 'set_vampire',   icon: '🦇' },
-        { id: 'bn_art_celestial',      type: 'banner', rarity: 'mythic',    name: 'Небесное Святилище',     img: 'assets/banners/bn_art_celestial.webp',      fx: 'feathers',  set: 'set_celestial', icon: '🪽' },
-        { id: 'bn_art_eldritch',       type: 'banner', rarity: 'mythic',    name: 'Разлом Древних',         img: 'assets/banners/bn_art_eldritch.webp',       fx: 'void',      set: 'set_eldritch',  icon: '🐙' },
-        { id: 'bn_art_nouveau',        type: 'banner', rarity: 'mythic',    name: 'Витраж Ар-Нуво',         img: 'assets/banners/bn_art_nouveau.webp',        fx: 'golddust',  set: 'set_nouveau',   icon: '💎' },
-        { id: 'bn_art_kitsune',        type: 'banner', rarity: 'mythic',    name: 'Дух Кицунэ',             img: 'assets/banners/bn_art_kitsune.webp',        fx: 'foxfire',   set: 'set_kitsune',   icon: '🦊' },
-        { id: 'bn_art_underdark',      type: 'banner', rarity: 'mythic',    name: 'Грибное Подземье',       img: 'assets/banners/bn_art_underdark.webp',      fx: 'spores',    set: 'set_underdark', icon: '🍄' },
-        { id: 'bn_art_synthwave',      type: 'banner', rarity: 'mythic',    name: 'Синтвейв Дракон 80-х',   img: 'assets/banners/bn_art_synthwave.webp',      fx: 'neon',      set: 'set_synthwave', icon: '🌆' },
+        // --- ЛЕГЕНДАРНЫЕ БАННЕРЫ .WEBP (12 шт.) ---
+        { id: 'bn_art_tavern',    type: 'banner', rarity: 'legendary', name: 'Лесная Таверна',        img: 'assets/banners/bn_art_tavern.webp',    fx: 'fireflies', set: 'set_woodland',  icon: '🌿' },
+        { id: 'bn_art_autumn',    type: 'banner', rarity: 'legendary', name: 'Осенняя Сказка',        img: 'assets/banners/bn_art_autumn.webp',    fx: 'leaves',    set: 'set_autumn',    icon: '🍁' },
+        { id: 'bn_art_pixel',     type: 'banner', rarity: 'legendary', name: 'Пиксельный Замок',      img: 'assets/banners/bn_art_pixel.webp',     fx: 'stars',     set: 'set_pixel',     icon: '👾' },
+        { id: 'bn_art_steampunk', type: 'banner', rarity: 'legendary', name: 'Небесный Стимпанк',     img: 'assets/banners/bn_art_steampunk.webp', fx: 'embers',    set: 'set_steampunk', icon: '⚙️' },
+        { id: 'bn_art_alchemy',   type: 'banner', rarity: 'legendary', name: 'Лаборатория Алхимика',  img: 'assets/banners/bn_art_alchemy.webp',   fx: 'spores',    set: 'set_alchemy',   icon: '🧪' },
+        { id: 'bn_art_egypt',     type: 'banner', rarity: 'legendary', name: 'Пески Древнего Египта', img: 'assets/banners/bn_art_egypt.webp',     fx: 'golddust',  set: 'set_egypt',     icon: '🏜️' },
+        { id: 'bn_art_pirate',    type: 'banner', rarity: 'legendary', name: 'Корсары и Кракен',      img: 'assets/banners/bn_art_pirate.webp',    fx: 'rain',      set: 'set_pirate',    icon: '🏴‍☠️' },
+        { id: 'bn_art_knight',    type: 'banner', rarity: 'legendary', name: 'Цитадель Рыцарей',      img: 'assets/banners/bn_art_knight.webp',    fx: 'embers',    set: 'set_knight',    icon: '⚔️' },
+        { id: 'bn_art_wildwest',  type: 'banner', rarity: 'legendary', name: 'Магический Фронтир',    img: 'assets/banners/bn_art_wildwest.webp',  fx: 'golddust',  set: 'set_wildwest',  icon: '🤠' },
+        { id: 'bn_art_gothic',    type: 'banner', rarity: 'legendary', name: 'Готический Собор',      img: 'assets/banners/bn_art_gothic.webp',    fx: 'void',      set: 'set_gothic',    icon: '🕯️' },
+        { id: 'bn_art_aurora',    type: 'banner', rarity: 'legendary', name: 'Северное Сияние',       img: 'assets/banners/bn_art_aurora.webp',    fx: 'snow',      set: 'set_frost',     icon: '❄️' },
+        { id: 'bn_art_atlantis',  type: 'banner', rarity: 'legendary', name: 'Подводная Атлантида',   img: 'assets/banners/bn_art_atlantis.webp',  fx: 'bubbles',   set: 'set_atlantis',  icon: '🌊' },
 
-        // --- РАМКИ CSS/SVG (13 шт. — Обычная / Редкая / Эпическая) ---
+        // --- МИФИЧЕСКИЕ БАННЕРЫ .WEBP (12 шт. — полный Canvas 60fps FX + лучи света!) ---
+        { id: 'bn_art_dragon_hoard',   type: 'banner', rarity: 'mythic', name: 'Сокровищница Дракона',  img: 'assets/banners/bn_art_dragon_hoard.webp',   fx: 'embers',   set: 'set_dragon',    icon: '🐉' },
+        { id: 'bn_art_astral_library', type: 'banner', rarity: 'mythic', name: 'Астральная Библиотека', img: 'assets/banners/bn_art_astral_library.webp', fx: 'stars',    set: 'set_astral',    icon: '🌌' },
+        { id: 'bn_art_sakura',         type: 'banner', rarity: 'mythic', name: 'Лунная Сакура',         img: 'assets/banners/bn_art_sakura.webp',         fx: 'petals',   set: 'set_sakura',    icon: '🌸' },
+        { id: 'bn_art_neon',           type: 'banner', rarity: 'mythic', name: 'Неоновый Маготех',      img: 'assets/banners/bn_art_neon.webp',           fx: 'neon',     set: 'set_neon',      icon: '⚡' },
+        { id: 'bn_art_averno',         type: 'banner', rarity: 'mythic', name: 'Врата Аверно',          img: 'assets/banners/bn_art_averno.webp',         fx: 'embers',   set: 'set_averno',    icon: '🔥' },
+        { id: 'bn_art_vampire',        type: 'banner', rarity: 'mythic', name: 'Замок Кровавой Луны',   img: 'assets/banners/bn_art_vampire.webp',        fx: 'blood',    set: 'set_vampire',   icon: '🦇' },
+        { id: 'bn_art_celestial',      type: 'banner', rarity: 'mythic', name: 'Небесное Святилище',    img: 'assets/banners/bn_art_celestial.webp',      fx: 'feathers', set: 'set_celestial', icon: '🪽' },
+        { id: 'bn_art_eldritch',       type: 'banner', rarity: 'mythic', name: 'Разлом Древних',        img: 'assets/banners/bn_art_eldritch.webp',       fx: 'void',     set: 'set_eldritch',  icon: '🐙' },
+        { id: 'bn_art_nouveau',        type: 'banner', rarity: 'mythic', name: 'Витраж Ар-Нуво',        img: 'assets/banners/bn_art_nouveau.webp',        fx: 'golddust', set: 'set_nouveau',   icon: '💎' },
+        { id: 'bn_art_kitsune',        type: 'banner', rarity: 'mythic', name: 'Дух Кицунэ',            img: 'assets/banners/bn_art_kitsune.webp',        fx: 'foxfire',  set: 'set_kitsune',   icon: '🦊' },
+        { id: 'bn_art_underdark',      type: 'banner', rarity: 'mythic', name: 'Грибное Подземье',      img: 'assets/banners/bn_art_underdark.webp',      fx: 'spores',   set: 'set_underdark', icon: '🍄' },
+        { id: 'bn_art_synthwave',      type: 'banner', rarity: 'mythic', name: 'Синтвейв Дракон 80-х',  img: 'assets/banners/bn_art_synthwave.webp',      fx: 'neon',     set: 'set_synthwave', icon: '🌆' },
+
+        // --- РАМКИ CSS/SVG (3 Обычных + 5 Необычных + 5 Редких) ---
         { id: 'fr_default',    type: 'frame', rarity: 'common',    name: 'Базовая',            free: true,  cls: 'pp-fr-default',    icon: '⭕' },
         { id: 'fr_bronze',     type: 'frame', rarity: 'common',    name: 'Бронзовый щит',      unlockLv: 2, cls: 'pp-fr-bronze',     icon: '🛡️' },
         { id: 'fr_silver',     type: 'frame', rarity: 'common',    name: 'Серебро стража',     cls: 'pp-fr-silver',     icon: '⚔️' },
-        { id: 'fr_emerald',    type: 'frame', rarity: 'rare',      name: 'Изумрудный обод',    cls: 'pp-fr-emerald',    icon: '🌿' },
-        { id: 'fr_frost',      type: 'frame', rarity: 'rare',      name: 'Морозный кристалл',  cls: 'pp-fr-frost',      icon: '❄️' },
-        { id: 'fr_ruby',       type: 'frame', rarity: 'rare',      name: 'Рубиновый жар',      cls: 'pp-fr-ruby',       icon: '♦️' },
-        { id: 'fr_goldrune',   type: 'frame', rarity: 'rare',      name: 'Золотой рунник',     unlockLv: 5, cls: 'pp-fr-goldrune',   icon: '✨' },
-        { id: 'fr_void',       type: 'frame', rarity: 'rare',      name: 'Теневой вихрь',      cls: 'pp-fr-void',       icon: '🌀' },
-        { id: 'fr_astral',     type: 'frame', rarity: 'epic',      name: 'Астральный круг',    cls: 'pp-fr-astral',     icon: '🌌' },
-        { id: 'fr_prism',      type: 'frame', rarity: 'epic',      name: 'Радужная призма',    cls: 'pp-fr-prism',      icon: '🌈' },
-        { id: 'fr_dragonfire', type: 'frame', rarity: 'epic',      name: 'Огненный венец',     cls: 'pp-fr-dragonfire', icon: '🔥' },
-        { id: 'fr_archmage',   type: 'frame', rarity: 'epic',      name: 'Корона Архимага',    unlockLv: 10, cls: 'pp-fr-archmage',  icon: '👑' },
-        { id: 'fr_celestial',  type: 'frame', rarity: 'epic',      name: 'Нимб Света',         cls: 'pp-fr-celestial',  icon: '☀️' },
+        { id: 'fr_emerald',    type: 'frame', rarity: 'uncommon',  name: 'Изумрудный обод',    cls: 'pp-fr-emerald',    icon: '🌿' },
+        { id: 'fr_frost',      type: 'frame', rarity: 'uncommon',  name: 'Морозный кристалл',  cls: 'pp-fr-frost',      icon: '❄️' },
+        { id: 'fr_ruby',       type: 'frame', rarity: 'uncommon',  name: 'Рубиновый жар',      cls: 'pp-fr-ruby',       icon: '♦️' },
+        { id: 'fr_goldrune',   type: 'frame', rarity: 'uncommon',  name: 'Золотой рунник',     unlockLv: 5, cls: 'pp-fr-goldrune',   icon: '✨' },
+        { id: 'fr_void',       type: 'frame', rarity: 'uncommon',  name: 'Теневой вихрь',      cls: 'pp-fr-void',       icon: '🌀' },
+        { id: 'fr_astral',     type: 'frame', rarity: 'rare',      name: 'Астральный круг',    cls: 'pp-fr-astral',     icon: '🌌' },
+        { id: 'fr_prism',      type: 'frame', rarity: 'rare',      name: 'Радужная призма',    cls: 'pp-fr-prism',      icon: '🌈' },
+        { id: 'fr_dragonfire', type: 'frame', rarity: 'rare',      name: 'Огненный венец',     cls: 'pp-fr-dragonfire', icon: '🔥' },
+        { id: 'fr_archmage',   type: 'frame', rarity: 'rare',      name: 'Корона Архимага',    unlockLv: 10, cls: 'pp-fr-archmage',  icon: '👑' },
+        { id: 'fr_celestial',  type: 'frame', rarity: 'rare',      name: 'Нимб Света',         cls: 'pp-fr-celestial',  icon: '☀️' },
 
-        // --- НАРИСОВАННЫЕ РАМКИ .WEBP (13 Легендарных + 14 Мифических = 27 артов → 40 всего) ---
-        { id: 'fr_art_druid',       type: 'frame', rarity: 'legendary', name: 'Лесной Друид',          img: 'assets/frames/fr_art_druid.webp',       set: 'set_woodland',      icon: '🌿' },
-        { id: 'fr_art_autumn',      type: 'frame', rarity: 'legendary', name: 'Осенний Венок',         img: 'assets/frames/fr_art_autumn.webp',      set: 'set_autumn',        icon: '🍁' },
-        { id: 'fr_art_pixel',       type: 'frame', rarity: 'legendary', name: 'Пиксельная Корона',     img: 'assets/frames/fr_art_pixel.webp',       set: 'set_pixel',         icon: '👾' },
-        { id: 'fr_art_steampunk',   type: 'frame', rarity: 'legendary', name: 'Латунный Механизм',     img: 'assets/frames/fr_art_steampunk.webp',   set: 'set_steampunk',     icon: '⚙️' },
-        { id: 'fr_art_alchemy',     type: 'frame', rarity: 'legendary', name: 'Колбы Алхимика',        img: 'assets/frames/fr_art_alchemy.webp',     set: 'set_alchemy',       icon: '🧪' },
-        { id: 'fr_art_egypt',       type: 'frame', rarity: 'legendary', name: 'Крылатый Скарабей',     img: 'assets/frames/fr_art_egypt.webp',       set: 'set_egypt',         icon: '🏜️' },
-        { id: 'fr_art_pirate',      type: 'frame', rarity: 'legendary', name: 'Штурвал Кракена',       img: 'assets/frames/fr_art_pirate.webp',      set: 'set_pirate',        icon: '🏴‍☠️' },
-        { id: 'fr_art_knight',      type: 'frame', rarity: 'legendary', name: 'Доспех Рыцаря',         img: 'assets/frames/fr_art_knight.webp',      set: 'set_knight',        icon: '⚔️' },
-        { id: 'fr_art_wildwest',    type: 'frame', rarity: 'legendary', name: 'Звезда Фронтира',       img: 'assets/frames/fr_art_wildwest.webp',    set: 'set_wildwest',      icon: '🤠' },
-        { id: 'fr_art_gothic',      type: 'frame', rarity: 'legendary', name: 'Готические Шипы',       img: 'assets/frames/fr_art_gothic.webp',      set: 'set_gothic',        icon: '🕯️' },
-        { id: 'fr_art_frost',       type: 'frame', rarity: 'legendary', name: 'Северные Руны Льда',    img: 'assets/frames/fr_art_frost.webp',       set: 'set_frost',         icon: '❄️' },
-        { id: 'fr_art_atlantis',    type: 'frame', rarity: 'legendary', name: 'Жемчуг Атлантиды',      img: 'assets/frames/fr_art_atlantis.webp',    set: 'set_atlantis',      icon: '🌊' },
-        { id: 'fr_art_tarot',       type: 'frame', rarity: 'legendary', name: 'Аркана Таро',           img: 'assets/frames/fr_art_tarot.webp',       set: 'set_arcane_relics', icon: '🃏' },
+        // --- НОВЫЕ ЭПИЧЕСКИЕ РАМКИ .WEBP (7 шт. — аккуратные кованые/эмалевые!) ---
+        { id: 'fr_epic_glade',      type: 'frame', rarity: 'epic', name: 'Лунный камень',     img: 'assets/frames/fr_epic_glade.webp',      glow: '#5eead4', set: 'set_epic_glade',      icon: '🌙' },
+        { id: 'fr_epic_lighthouse', type: 'frame', rarity: 'epic', name: 'Бронза Маяка',      img: 'assets/frames/fr_epic_lighthouse.webp', glow: '#f59e0b', set: 'set_epic_lighthouse', icon: '🏮' },
+        { id: 'fr_epic_grotto',     type: 'frame', rarity: 'epic', name: 'Кварц Грота',       img: 'assets/frames/fr_epic_grotto.webp',     glow: '#a78bfa', set: 'set_epic_grotto',     icon: '💎' },
+        { id: 'fr_epic_study',      type: 'frame', rarity: 'epic', name: 'Латунь Архивариуса',img: 'assets/frames/fr_epic_study.webp',      glow: '#fbbf24', set: 'set_epic_study',      icon: '📜' },
+        { id: 'fr_epic_oasis',      type: 'frame', rarity: 'epic', name: 'Полумесяц Оазиса',  img: 'assets/frames/fr_epic_oasis.webp',      glow: '#60a5fa', set: 'set_epic_oasis',      icon: '🏜️' },
+        { id: 'fr_epic_arch',       type: 'frame', rarity: 'epic', name: 'Каменный Плющ',     img: 'assets/frames/fr_epic_arch.webp',       glow: '#86efac', set: 'set_epic_arch',       icon: '🌿' },
+        { id: 'fr_epic_wintercamp', type: 'frame', rarity: 'epic', name: 'Морозный Очаг',     img: 'assets/frames/fr_epic_wintercamp.webp', glow: '#93c5fd', set: 'set_epic_wintercamp', icon: '🔥' },
 
-        { id: 'fr_art_dragon_ruby', type: 'frame', rarity: 'mythic',    name: 'Драконье Золото',       img: 'assets/frames/fr_art_dragon_ruby.webp', set: 'set_dragon',        icon: '🐉' },
-        { id: 'fr_art_astral',      type: 'frame', rarity: 'mythic',    name: 'Астральная Астролябия', img: 'assets/frames/fr_art_astral.webp',      set: 'set_astral',        icon: '🌌' },
-        { id: 'fr_art_sakura',      type: 'frame', rarity: 'mythic',    name: 'Сакура Кинцуги',        img: 'assets/frames/fr_art_sakura.webp',      set: 'set_sakura',        icon: '🌸' },
-        { id: 'fr_art_neon',        type: 'frame', rarity: 'mythic',    name: 'Голограмма Неона',      img: 'assets/frames/fr_art_neon.webp',        set: 'set_neon',          icon: '⚡' },
-        { id: 'fr_art_averno',      type: 'frame', rarity: 'mythic',    name: 'Обсидиан Аверно',       img: 'assets/frames/fr_art_averno.webp',      set: 'set_averno',        icon: '🔥' },
-        { id: 'fr_art_vampire',     type: 'frame', rarity: 'mythic',    name: 'Крылья Вампира',        img: 'assets/frames/fr_art_vampire.webp',     set: 'set_vampire',       icon: '🦇' },
-        { id: 'fr_art_celestial',   type: 'frame', rarity: 'mythic',    name: 'Крылья Серафима',       img: 'assets/frames/fr_art_celestial.webp',   set: 'set_celestial',     icon: '🪽' },
-        { id: 'fr_art_eldritch',    type: 'frame', rarity: 'mythic',    name: 'Око Бездны',            img: 'assets/frames/fr_art_eldritch.webp',    set: 'set_eldritch',      icon: '🐙' },
-        { id: 'fr_art_nouveau',     type: 'frame', rarity: 'mythic',    name: 'Витражные Опалы',       img: 'assets/frames/fr_art_nouveau.webp',     set: 'set_nouveau',       icon: '💎' },
-        { id: 'fr_art_kitsune',     type: 'frame', rarity: 'mythic',    name: 'Маска Кицунэ',          img: 'assets/frames/fr_art_kitsune.webp',     set: 'set_kitsune',       icon: '🦊' },
-        { id: 'fr_art_underdark',   type: 'frame', rarity: 'mythic',    name: 'Споры Подземья',        img: 'assets/frames/fr_art_underdark.webp',   set: 'set_underdark',     icon: '🍄' },
-        { id: 'fr_art_synthwave',   type: 'frame', rarity: 'mythic',    name: 'Хромированный Синтвейв',img: 'assets/frames/fr_art_synthwave.webp',   set: 'set_synthwave',     icon: '🌆' },
-        { id: 'fr_art_chrono',      type: 'frame', rarity: 'mythic',    name: 'Пески Времени',         img: 'assets/frames/fr_art_chrono.webp',      set: 'set_arcane_relics', icon: '⏳' },
-        { id: 'fr_art_phoenix',     type: 'frame', rarity: 'mythic',    name: 'Крылья Феникса',        img: 'assets/frames/fr_art_phoenix.webp',     set: 'set_arcane_relics', icon: '🔥' },
+        // --- ЛЕГЕНДАРНЫЕ РАМКИ .WEBP (13 шт. — каждая со своим индивидуальным цветом свечения!) ---
+        { id: 'fr_art_druid',     type: 'frame', rarity: 'legendary', name: 'Лесной Друид',       img: 'assets/frames/fr_art_druid.webp',     glow: '#4ade80', set: 'set_woodland',      icon: '🌿' },
+        { id: 'fr_art_autumn',    type: 'frame', rarity: 'legendary', name: 'Осенний Венок',      img: 'assets/frames/fr_art_autumn.webp',    glow: '#fb923c', set: 'set_autumn',        icon: '🍁' },
+        { id: 'fr_art_pixel',     type: 'frame', rarity: 'legendary', name: 'Пиксельная Корона',  img: 'assets/frames/fr_art_pixel.webp',     glow: '#facc15', set: 'set_pixel',         icon: '👾' },
+        { id: 'fr_art_steampunk', type: 'frame', rarity: 'legendary', name: 'Латунный Механизм',  img: 'assets/frames/fr_art_steampunk.webp', glow: '#f59e0b', set: 'set_steampunk',     icon: '⚙️' },
+        { id: 'fr_art_alchemy',   type: 'frame', rarity: 'legendary', name: 'Колбы Алхимика',     img: 'assets/frames/fr_art_alchemy.webp',   glow: '#34d399', set: 'set_alchemy',       icon: '🧪' },
+        { id: 'fr_art_egypt',     type: 'frame', rarity: 'legendary', name: 'Крылатый Скарабей',  img: 'assets/frames/fr_art_egypt.webp',     glow: '#38bdf8', set: 'set_egypt',         icon: '🏜️' },
+        { id: 'fr_art_pirate',    type: 'frame', rarity: 'legendary', name: 'Штурвал Кракена',    img: 'assets/frames/fr_art_pirate.webp',    glow: '#2dd4bf', set: 'set_pirate',        icon: '🏴‍☠️' },
+        { id: 'fr_art_knight',    type: 'frame', rarity: 'legendary', name: 'Доспех Рыцаря',      img: 'assets/frames/fr_art_knight.webp',    glow: '#ef4444', set: 'set_knight',        icon: '⚔️' },
+        { id: 'fr_art_wildwest',  type: 'frame', rarity: 'legendary', name: 'Звезда Фронтира',    img: 'assets/frames/fr_art_wildwest.webp',  glow: '#f59e0b', set: 'set_wildwest',      icon: '🤠' },
+        { id: 'fr_art_gothic',    type: 'frame', rarity: 'legendary', name: 'Готические Шипы',    img: 'assets/frames/fr_art_gothic.webp',    glow: '#a855f7', set: 'set_gothic',        icon: '🕯️' },
+        { id: 'fr_art_frost',     type: 'frame', rarity: 'legendary', name: 'Северные Руны Льда', img: 'assets/frames/fr_art_frost.webp',     glow: '#7dd3fc', set: 'set_frost',         icon: '❄️' },
+        { id: 'fr_art_atlantis',  type: 'frame', rarity: 'legendary', name: 'Жемчуг Атлантиды',   img: 'assets/frames/fr_art_atlantis.webp',  glow: '#22d3ee', set: 'set_atlantis',      icon: '🌊' },
+        { id: 'fr_art_tarot',     type: 'frame', rarity: 'legendary', name: 'Аркана Таро',        img: 'assets/frames/fr_art_tarot.webp',     glow: '#fde047', set: 'set_arcane_relics', icon: '🃏' },
 
-        // --- ДИЗАЙНЕРСКИЕ СТИЛИ ЧАТА (12 шт., включая Легендарные и Мифические) ---
+        // --- МИФИЧЕСКИЕ РАМКИ .WEBP (14 шт. — УНИКАЛЬНАЯ АНИМАЦИЯ + СВОЙ РОДНОЙ ЦВЕТ + НАСТРОЙКА ЦВЕТА!) ---
+        { id: 'fr_art_dragon_ruby', type: 'frame', rarity: 'mythic', name: 'Драконье Золото',       img: 'assets/frames/fr_art_dragon_ruby.webp', glow: '#f97316', auraFx: 'flame',    set: 'set_dragon',        icon: '🐉' },
+        { id: 'fr_art_astral',      type: 'frame', rarity: 'mythic', name: 'Астральная Астролябия', img: 'assets/frames/fr_art_astral.webp',      glow: '#818cf8', auraFx: 'orbit',    set: 'set_astral',        icon: '🌌' },
+        { id: 'fr_art_sakura',      type: 'frame', rarity: 'mythic', name: 'Сакура Кинцуги',        img: 'assets/frames/fr_art_sakura.webp',      glow: '#f472b6', auraFx: 'petals',   set: 'set_sakura',        icon: '🌸' },
+        { id: 'fr_art_neon',        type: 'frame', rarity: 'mythic', name: 'Голограмма Неона',      img: 'assets/frames/fr_art_neon.webp',        glow: '#22d3ee', auraFx: 'electric', set: 'set_neon',          icon: '⚡' },
+        { id: 'fr_art_averno',      type: 'frame', rarity: 'mythic', name: 'Обсидиан Аверно',       img: 'assets/frames/fr_art_averno.webp',      glow: '#ea580c', auraFx: 'flame',    set: 'set_averno',        icon: '🔥' },
+        { id: 'fr_art_vampire',     type: 'frame', rarity: 'mythic', name: 'Крылья Вампира',        img: 'assets/frames/fr_art_vampire.webp',     glow: '#dc2626', auraFx: 'mist',     set: 'set_vampire',       icon: '🦇' },
+        { id: 'fr_art_celestial',   type: 'frame', rarity: 'mythic', name: 'Крылья Серафима',       img: 'assets/frames/fr_art_celestial.webp',   glow: '#fef08a', auraFx: 'halo',     set: 'set_celestial',     icon: '🪽' },
+        { id: 'fr_art_eldritch',    type: 'frame', rarity: 'mythic', name: 'Око Бездны',            img: 'assets/frames/fr_art_eldritch.webp',    glow: '#c084fc', auraFx: 'vortex',   set: 'set_eldritch',      icon: '🐙' },
+        { id: 'fr_art_nouveau',     type: 'frame', rarity: 'mythic', name: 'Витражные Опалы',       img: 'assets/frames/fr_art_nouveau.webp',     glow: '#34d399', auraFx: 'prism',    set: 'set_nouveau',       icon: '💎' },
+        { id: 'fr_art_kitsune',     type: 'frame', rarity: 'mythic', name: 'Маска Кицунэ',          img: 'assets/frames/fr_art_kitsune.webp',     glow: '#38bdf8', auraFx: 'foxfire',  set: 'set_kitsune',       icon: '🦊' },
+        { id: 'fr_art_underdark',   type: 'frame', rarity: 'mythic', name: 'Споры Подземья',        img: 'assets/frames/fr_art_underdark.webp',   glow: '#e879f9', auraFx: 'vortex',   set: 'set_underdark',     icon: '🍄' },
+        { id: 'fr_art_synthwave',   type: 'frame', rarity: 'mythic', name: 'Хромированный Синтвейв',img: 'assets/frames/fr_art_synthwave.webp',   glow: '#f43f5e', auraFx: 'electric', set: 'set_synthwave',     icon: '🌆' },
+        { id: 'fr_art_chrono',      type: 'frame', rarity: 'mythic', name: 'Пески Времени',         img: 'assets/frames/fr_art_chrono.webp',      glow: '#38bdf8', auraFx: 'orbit',    set: 'set_arcane_relics', icon: '⏳' },
+        { id: 'fr_art_phoenix',     type: 'frame', rarity: 'mythic', name: 'Крылья Феникса',        img: 'assets/frames/fr_art_phoenix.webp',     glow: '#fbbf24', auraFx: 'flame',    set: 'set_arcane_relics', icon: '🔥' },
+
+        // --- ДИЗАЙНЕРСКИЕ СТИЛИ ЧАТА (14 шт. по всем 6 редкостям) ---
         { id: 'ch_default',        type: 'chat', rarity: 'common',    name: 'Обычный стиль',      free: true,  cls: 'pp-ch-default', badge: '' },
         { id: 'ch_amber',          type: 'chat', rarity: 'common',    name: 'Тёплый свиток',      unlockLv: 3, cls: 'pp-ch-amber',   badge: '🕯️' },
         { id: 'ch_forest',         type: 'chat', rarity: 'common',    name: 'Лесной шёпот',       cls: 'pp-ch-forest',  badge: '🌿' },
-        { id: 'ch_frost',          type: 'chat', rarity: 'rare',      name: 'Морозное стекло',    cls: 'pp-ch-frost',   badge: '❄️' },
-        { id: 'ch_crimson',        type: 'chat', rarity: 'rare',      name: 'Клятва паладина',    cls: 'pp-ch-crimson', badge: '⚔️' },
-        { id: 'ch_arcane',         type: 'chat', rarity: 'epic',      name: 'Эфирный манускрипт', cls: 'pp-ch-arcane',  badge: '🔮' },
-        { id: 'ch_shadow',         type: 'chat', rarity: 'epic',      name: 'Чернила полуночи',   cls: 'pp-ch-shadow',  badge: '🌙' },
+        { id: 'ch_frost',          type: 'chat', rarity: 'uncommon',  name: 'Морозное стекло',    cls: 'pp-ch-frost',   badge: '❄️' },
+        { id: 'ch_crimson',        type: 'chat', rarity: 'uncommon',  name: 'Клятва паладина',    cls: 'pp-ch-crimson', badge: '⚔️' },
+        { id: 'ch_arcane',         type: 'chat', rarity: 'rare',      name: 'Эфирный манускрипт', cls: 'pp-ch-arcane',  badge: '🔮' },
+        { id: 'ch_shadow',         type: 'chat', rarity: 'rare',      name: 'Чернила полуночи',   cls: 'pp-ch-shadow',  badge: '🌙' },
+        { id: 'ch_epic_runic',     type: 'chat', rarity: 'epic',      name: 'Рунический кристалл',cls: 'pp-ch-epic-runic',  badge: '💎' },
+        { id: 'ch_epic_velvet',    type: 'chat', rarity: 'epic',      name: 'Бархатный свиток',   cls: 'pp-ch-epic-velvet', badge: '📜' },
         { id: 'ch_dragon',         type: 'chat', rarity: 'legendary', name: 'Драконье пламя',     unlockLv: 8, cls: 'pp-ch-dragon',  badge: '🐉' },
         { id: 'ch_royal',          type: 'chat', rarity: 'legendary', name: 'Королевский указ',   cls: 'pp-ch-royal',   badge: '👑' },
         { id: 'ch_oracle',         type: 'chat', rarity: 'legendary', name: 'Звёздный оракул',    cls: 'pp-ch-oracle',  badge: '🌠' },
         { id: 'ch_mythic_astral',  type: 'chat', rarity: 'mythic',    name: 'Астральный Призма',  cls: 'pp-ch-mythic-astral',  badge: '✦' },
         { id: 'ch_mythic_inferno', type: 'chat', rarity: 'mythic',    name: 'Печать Аверно',      cls: 'pp-ch-mythic-inferno', badge: '🔥' },
 
-        // --- ДИЗАЙНЕРСКИЕ ПЛАШКИ-ТИТУЛЫ (14 шт., включая Мифические) ---
+        // --- ДИЗАЙНЕРСКИЕ ПЛАШКИ-ТИТУЛЫ (16 шт. по всем 6 редкостям) ---
         { id: 'tt_wanderer',      type: 'title', rarity: 'common',    name: 'Путник',                free: true,  icon: '🥾', cls: 'pp-tt-common' },
         { id: 'tt_regular',       type: 'title', rarity: 'common',    name: 'Завсегдатай таверны',   icon: '🍺', cls: 'pp-tt-common' },
         { id: 'tt_seeker',        type: 'title', rarity: 'common',    name: 'Искатель приключений',  unlockLv: 4, icon: '🧭', cls: 'pp-tt-common' },
-        { id: 'tt_slayer',        type: 'title', rarity: 'rare',      name: 'Охотник на чудовищ',    icon: '⚔️', cls: 'pp-tt-rare-red' },
-        { id: 'tt_loremaster',    type: 'title', rarity: 'rare',      name: 'Хранитель лора',        icon: '📜', cls: 'pp-tt-rare-blue' },
-        { id: 'tt_storyteller',   type: 'title', rarity: 'rare',      name: 'Сказитель хроник',      icon: '🪕', cls: 'pp-tt-rare-teal' },
-        { id: 'tt_dicemaster',    type: 'title', rarity: 'epic',      name: 'Повелитель кубиков',    icon: '🎲', cls: 'pp-tt-epic-gold' },
-        { id: 'tt_archmage',      type: 'title', rarity: 'epic',      name: 'Верховный чародей',     icon: '🔮', cls: 'pp-tt-epic-arcane' },
+        { id: 'tt_slayer',        type: 'title', rarity: 'uncommon',  name: 'Охотник на чудовищ',    icon: '⚔️', cls: 'pp-tt-rare-red' },
+        { id: 'tt_loremaster',    type: 'title', rarity: 'uncommon',  name: 'Хранитель лора',        icon: '📜', cls: 'pp-tt-rare-blue' },
+        { id: 'tt_storyteller',   type: 'title', rarity: 'uncommon',  name: 'Сказитель хроник',      icon: '🪕', cls: 'pp-tt-rare-teal' },
+        { id: 'tt_dicemaster',    type: 'title', rarity: 'rare',      name: 'Повелитель кубиков',    icon: '🎲', cls: 'pp-tt-epic-gold' },
+        { id: 'tt_archmage',      type: 'title', rarity: 'rare',      name: 'Верховный чародей',     icon: '🔮', cls: 'pp-tt-epic-arcane' },
+        { id: 'tt_epic_warden',   type: 'title', rarity: 'epic',      name: 'Страж Маяка',           icon: '🏮', cls: 'pp-tt-epic-gold' },
+        { id: 'tt_epic_alchemist',type: 'title', rarity: 'epic',      name: 'Мастер Эликсиров',      icon: '🧪', cls: 'pp-tt-epic-arcane' },
         { id: 'tt_dragonborn',    type: 'title', rarity: 'legendary', name: 'Драконоборец',          icon: '🐉', cls: 'pp-tt-leg-fire' },
         { id: 'tt_architect',     type: 'title', rarity: 'legendary', name: 'Архитектор Миров',      icon: '🌌', cls: 'pp-tt-leg-astral' },
         { id: 'tt_legend',        type: 'title', rarity: 'legendary', name: 'Легенда Притишья',      unlockLv: 10, icon: '👑', cls: 'pp-tt-leg-royal' },
@@ -223,27 +276,27 @@
     const COSMETIC_MAP = {};
     COSMETICS.forEach(c => { COSMETIC_MAP[c.id] = c; });
 
-    // 4 Кейса за Эфирную пыль с реальными нарисованными сундуками .webp
+    // 4 Кейса за Эфирную пыль с реальными сундуками .webp (6-уровневые шансы)
     const DUST_CASES = [
         {
             id: 'case_wanderer', img: 'assets/gacha/chest_wanderer.webp', icon: '📦', name: 'Кейс Странника', cost: 55, accent: '#94a3b8',
-            desc: 'Стартовый деревянный сундук — шанс выбить редкую, эпическую или легендарную косметику.',
-            weights: { common: 46, rare: 32, epic: 15, legendary: 6, mythic: 1 }, filterType: null
+            desc: 'Стартовый деревянный сундук — шанс выбить Необычную, Редкую, Эпическую или Легендарную косметику.',
+            weights: { common: 34, uncommon: 30, rare: 20, epic: 11, legendary: 4, mythic: 1 }, filterType: null
         },
         {
-            id: 'case_visual', img: 'assets/gacha/chest_visual.webp', icon: '🖼️', name: 'Кейс Облика (Баннеры и Рамки)', cost: 130, accent: '#38bdf8',
-            desc: 'Только баннеры профиля и рамки аватаров! Повышенный шанс нарисованных Легендарок и Мификов.',
-            weights: { common: 18, rare: 34, epic: 26, legendary: 17, mythic: 5 }, filterType: ['banner', 'frame']
+            id: 'case_visual', img: 'assets/gacha/chest_visual.webp', icon: '🖼️', name: 'Кейс Облика (Баннеры и Рамки)', cost: 135, accent: '#38bdf8',
+            desc: 'Только баннеры профиля и рамки аватаров! Повышенный шанс рисованных Эпиков, Легендарок и Мификов.',
+            weights: { common: 10, uncommon: 18, rare: 22, epic: 26, legendary: 18, mythic: 6 }, filterType: ['banner', 'frame']
         },
         {
-            id: 'case_archmage', img: 'assets/gacha/chest_archmage.webp', icon: '💎', name: 'Ларец Архимага', cost: 220, accent: '#c084fc',
-            desc: 'Гарант Редкая+! Высокий шанс Эпической, Легендарной и Мифической косметики.',
-            weights: { common: 0, rare: 34, epic: 34, legendary: 23, mythic: 9 }, filterType: null
+            id: 'case_archmage', img: 'assets/gacha/chest_archmage.webp', icon: '💎', name: 'Ларец Архимага', cost: 230, accent: '#c084fc',
+            desc: 'Гарант Редкая+! Высокий шанс рисованных Эпиков (36%), Легендарок (26%) и Мификов (10%).',
+            weights: { common: 0, uncommon: 0, rare: 28, epic: 36, legendary: 26, mythic: 10 }, filterType: null
         },
         {
-            id: 'case_dragon', img: 'assets/gacha/chest_dragon.webp', icon: '🐉', name: 'Сокровищница Дракона', cost: 480, accent: '#ff4d8d',
-            desc: 'Элитный сундук: только Эпик, Легендарные арты (52%) и Мифические шедевры (28%)!',
-            weights: { common: 0, rare: 0, epic: 20, legendary: 52, mythic: 28 }, filterType: null
+            id: 'case_dragon', img: 'assets/gacha/chest_dragon.webp', icon: '🐉', name: 'Сокровищница Дракона', cost: 490, accent: '#ff4d8d',
+            desc: 'Элитный сундук: только рисованные арты — Эпик (18%), Легендарки (54%) и ✦ Мифики (28%)!',
+            weights: { common: 0, uncommon: 0, rare: 0, epic: 18, legendary: 54, mythic: 28 }, filterType: null
         }
     ];
 
@@ -360,13 +413,18 @@
         const monStartMs = Date.UTC(Y, M - 1, D - daysSinceMon, 0, 0, 0);
         const monD = new Date(monStartMs);
         const weekKey = `W_${monD.getUTCFullYear()}-${pad(monD.getUTCMonth() + 1)}-${pad(monD.getUTCDate())}`;
+        const curMonthStart = Date.UTC(Y, M - 1, 1, 0, 0, 0);
+        const nextMonthStart = Date.UTC(Y, M, 1, 0, 0, 0);
         return {
             ms, dayKey, weekKey, monthKey,
             clockStr: `${pad(H)}:${pad(Min)}:${pad(Sec)} МСК`,
             dateStr: `${pad(D)}.${pad(M)}.${Y}`,
             remDay: Math.max(0, Date.UTC(Y, M - 1, D + 1, 0, 0, 0) - ms),
             remWeek: Math.max(0, monStartMs + 7 * 86400 * 1000 - ms),
-            remMonth: Math.max(0, Date.UTC(Y, M, 1, 0, 0, 0) - ms)
+            remMonth: Math.max(0, nextMonthStart - ms),
+            durDay: 86400 * 1000,
+            durWeek: 7 * 86400 * 1000,
+            durMonth: Math.max(86400 * 1000, nextMonthStart - curMonthStart)
         };
     }
 
@@ -386,8 +444,8 @@
     window._ppCache = {};
     window._ppUi = {
         subTab: 'overview',      // 'overview' | 'customize' | 'gacha' | 'cases' | 'tests' | 'progress'
-        custCat: 'banner',       // 'banner' | 'frame' | 'chat' | 'title' | 'sets'
-        rarityFilter: 'all',     // 'all' | 'common' | 'rare' | 'epic' | 'legendary' | 'mythic'
+        custCat: 'banner',       // 'banner' | 'frame' | 'sets' | 'chat' | 'title'
+        rarityFilter: 'all',     // 'all' | 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary' | 'mythic'
         animSpeed: savedSpeed,
         editingFavs: false,
         caseSpinning: false,
@@ -412,7 +470,7 @@
             xp: 0,
             dust: 0,
             unlocked: ['bn_default', 'fr_default', 'ch_default', 'tt_wanderer'],
-            equipped: { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', title: 'tt_wanderer', customBannerImg: '' },
+            equipped: { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', title: 'tt_wanderer', customBannerImg: '', mythicGlow: 'auto' },
             gacha: { lastDaily: '', lastWeekly: '', lastMonthly: '', totalRolls: 0, pityEpic: 0, pityLeg: 0, pityMythic: 0 },
             dailyCaps: { day: '', chatCnt: 0, postCnt: 0, reactCnt: 0, visitDone: false },
             tests: { dndClass: null, alignment: null, dndRace: null, showBadges: true },
@@ -529,6 +587,16 @@
         return true;
     };
 
+    window.PP_SET_MYTHIC_GLOW = function(val) {
+        const key = CUR_LOGIN();
+        if (!key) return;
+        const clean = (val === 'auto' || val === 'prism' || /^#[0-9a-f]{6}$/i.test(String(val || ''))) ? String(val) : 'auto';
+        const data = GET_PP(key);
+        data.equipped.mythicGlow = clean;
+        SAVE_MY_PP(data);
+        RENDER_LOBBY_HTML();
+    };
+
     function CHECK_DAILY_VISIT_BONUS() {
         const key = CUR_LOGIN();
         if (!key || !window._ppServerTimeSynced) return;
@@ -590,7 +658,8 @@
     }
 
     // ================================================================
-    // 6. CSS: АРТЫ (.WEBP), ЖИВЫЕ ЧАСТИЦЫ, МИФИЧЕСКИЕ АУРЫ, ГАЧА И КЕЙСЫ
+    // 6. CSS: 6 РЕДКОСТЕЙ, CANVAS-БАННЕРЫ, 8 УНИКАЛЬНЫХ МИФИЧЕСКИХ АУР
+    //    С КАСТОМНЫМ ЦВЕТОМ СВЕЧЕНИЯ, ВИТРИНЫ ПРИЗЫВОВ И СТИЛИ ЧАТА
     // ================================================================
     function ENSURE_PP_CSS() {
         if (document.getElementById('profile-plus-css')) return;
@@ -610,14 +679,13 @@
                 0%   { transform: rotate(0deg); }
                 100% { transform: rotate(360deg); }
             }
-            @keyframes ppGlowPulse {
-                0%, 100% { filter: drop-shadow(0 0 5px rgba(245,158,11,0.65)); }
-                50%      { filter: drop-shadow(0 0 14px rgba(251,191,36,0.98)); }
+            @keyframes ppSpinRev {
+                0%   { transform: rotate(360deg); }
+                100% { transform: rotate(0deg); }
             }
-            @keyframes ppMythicAura {
-                0%   { filter: drop-shadow(0 0 6px rgba(255,77,141,0.85)) drop-shadow(0 0 12px rgba(253,224,71,0.55)); }
-                50%  { filter: drop-shadow(0 0 12px rgba(192,132,252,0.95)) drop-shadow(0 0 18px rgba(255,77,141,0.85)); }
-                100% { filter: drop-shadow(0 0 6px rgba(255,77,141,0.85)) drop-shadow(0 0 12px rgba(253,224,71,0.55)); }
+            @keyframes ppGlowPulse {
+                0%, 100% { filter: drop-shadow(0 0 5px var(--pp-fg, rgba(251,191,36,0.65))); }
+                50%      { filter: drop-shadow(0 0 13px var(--pp-fg, rgba(251,191,36,0.98))); }
             }
             @keyframes ppVoidPulse {
                 0%, 100% { box-shadow: 0 0 0 2px #9333ea, 0 0 12px rgba(147,51,234,0.65); }
@@ -638,53 +706,69 @@
                 0%   { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(1); }
                 100% { opacity: 0; transform: translate(var(--cx), var(--cy)) rotate(340deg) scale(0.35); }
             }
-            @keyframes ppMeteorFall {
-                0%   { transform: translate(-48vw, -46vh) scale(0.45); opacity: 0; }
-                15%  { opacity: 1; }
-                88%  { transform: translate(0, 0) scale(1.18); opacity: 1; }
-                100% { transform: translate(2vw, 2vh) scale(2.5); opacity: 0; }
+
+            /* === УНИКАЛЬНЫЕ АНИМАЦИИ МИФИЧЕСКИХ РАМОК (ЦВЕТ ЗАДАЁТСЯ --pp-mg!) === */
+            @keyframes ppMfxFlame {
+                0%, 100% { filter: drop-shadow(0 0 5px var(--pp-mg)) drop-shadow(0 -2px 12px var(--pp-mg)); transform: scale(1); }
+                35%      { filter: drop-shadow(0 0 11px var(--pp-mg)) drop-shadow(0 -5px 20px var(--pp-mg)); transform: scale(1.022); }
+                70%      { filter: drop-shadow(0 0 7px var(--pp-mg)) drop-shadow(0 -3px 15px var(--pp-mg)); transform: scale(0.995); }
             }
-            @keyframes ppFlashBurst {
-                0%   { opacity: 0; transform: scale(0.2); }
-                35%  { opacity: 0.95; transform: scale(1.6); }
-                100% { opacity: 0; transform: scale(3.4); }
+            @keyframes ppMfxOrbit {
+                0%, 100% { filter: drop-shadow(0 0 6px var(--pp-mg)) drop-shadow(0 0 14px var(--pp-mg)); }
+                50%      { filter: drop-shadow(0 0 12px var(--pp-mg)) drop-shadow(0 0 22px var(--pp-mg)); }
             }
-            @keyframes ppFloatUp {
-                0%   { transform: translate(0, 12px) scale(0.7); opacity: 0; }
-                20%  { opacity: 0.95; }
-                80%  { opacity: 0.85; }
-                100% { transform: translate(var(--dx, 14px), -95px) scale(0.35); opacity: 0; }
+            @keyframes ppMfxPetals {
+                0%, 100% { filter: drop-shadow(0 0 6px var(--pp-mg)); transform: rotate(-1.4deg) scale(1); }
+                50%      { filter: drop-shadow(0 0 15px var(--pp-mg)); transform: rotate(1.4deg) scale(1.018); }
             }
-            @keyframes ppFallDown {
-                0%   { transform: translate(0, -14px) rotate(0deg); opacity: 0; }
-                15%  { opacity: 0.92; }
-                85%  { opacity: 0.8; }
-                100% { transform: translate(var(--dx, -22px), 120px) rotate(240deg); opacity: 0; }
+            @keyframes ppMfxElectric {
+                0%, 18%, 22%, 58%, 62%, 100% { filter: drop-shadow(0 0 6px var(--pp-mg)) drop-shadow(0 0 12px var(--pp-mg)); }
+                20%, 60%                     { filter: drop-shadow(0 0 14px #fff) drop-shadow(0 0 24px var(--pp-mg)); }
             }
-            @keyframes ppTwinkle {
-                0%, 100% { transform: scale(0.5); opacity: 0.2; }
-                50%      { transform: scale(1.35); opacity: 1; }
+            @keyframes ppMfxMist {
+                0%, 100% { filter: drop-shadow(0 0 8px var(--pp-mg)) drop-shadow(0 4px 16px var(--pp-mg)); opacity: 0.96; }
+                50%      { filter: drop-shadow(0 0 16px var(--pp-mg)) drop-shadow(0 0 26px var(--pp-mg)); opacity: 1; }
             }
-            @keyframes ppScanline {
-                0%   { transform: translateY(-100%); }
-                100% { transform: translateY(400%); }
+            @keyframes ppMfxHalo {
+                0%, 100% { filter: drop-shadow(0 0 7px #fff) drop-shadow(0 0 14px var(--pp-mg)); }
+                50%      { filter: drop-shadow(0 0 13px #fff) drop-shadow(0 0 24px var(--pp-mg)); }
+            }
+            @keyframes ppMfxVortex {
+                0%, 100% { filter: drop-shadow(0 0 6px var(--pp-mg)) drop-shadow(0 0 16px var(--pp-mg)); transform: scale(1); }
+                50%      { filter: drop-shadow(0 0 14px var(--pp-mg)) drop-shadow(0 0 24px var(--pp-mg)); transform: scale(1.028); }
+            }
+            @keyframes ppMfxFoxfire {
+                0%, 100% { filter: drop-shadow(0 0 6px var(--pp-mg)) drop-shadow(0 -2px 14px var(--pp-mg)); transform: translateY(0px); }
+                50%      { filter: drop-shadow(0 0 14px var(--pp-mg)) drop-shadow(0 -6px 22px var(--pp-mg)); transform: translateY(-2px); }
+            }
+            @keyframes ppMfxPrism {
+                0%   { filter: drop-shadow(0 0 10px #ff4d8d) hue-rotate(0deg); }
+                50%  { filter: drop-shadow(0 0 16px #38bdf8) hue-rotate(180deg); }
+                100% { filter: drop-shadow(0 0 10px #ff4d8d) hue-rotate(360deg); }
+            }
+            @keyframes ppMythicBreath {
+                0%, 100% { box-shadow: inset 0 0 26px rgba(255,77,141,0.14); }
+                50%      { box-shadow: inset 0 0 42px rgba(251,191,36,0.22); }
             }
 
-            /* === БАННЕРЫ ПРОФИЛЯ (CSS + НАРИСОВАННЫЕ .WEBP + ЖИВЫЕ ЧАСТИЦЫ) === */
+            /* === БАННЕРЫ ПРОФИЛЯ (CSS + CANVAS 60FPS FX) === */
             .pp-bn-base { position: relative; overflow: hidden; }
-            .pp-bn-base > *:not(.pp-bn-svg):not(.pp-fx-layer) { position: relative; z-index: 3; }
+            .pp-bn-base > *:not(.pp-bn-svg):not(.pp-fx-canvas) { position: relative; z-index: 3; }
             .pp-bn-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
-            .pp-fx-layer { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
-            .pp-fx-p { position: absolute; pointer-events: none; will-change: transform, opacity; }
+            .pp-fx-canvas {
+                position: absolute; inset: 0; width: 100%; height: 100%;
+                pointer-events: none; z-index: 2; display: block;
+            }
             .pp-bn-art {
                 background-size: cover !important;
                 background-position: center right !important;
                 background-repeat: no-repeat !important;
             }
+            .pp-bn-mythic-live { animation: ppMythicBreath 5s ease-in-out infinite; }
             .pp-bn-base::after {
                 content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
                 background: linear-gradient(120deg, transparent 36%, rgba(255,255,255,0.06) 50%, transparent 64%);
-                animation: ppShimmerSweep 9s ease-in-out infinite;
+                animation: ppShimmerSweep 8.5s ease-in-out infinite;
             }
             .pp-bn-default   { background: linear-gradient(135deg, #27221c 0%, #151311 100%) !important; }
             .pp-bn-tavern    { background: radial-gradient(circle at 82% 22%, rgba(245,158,11,0.42), transparent 52%), linear-gradient(135deg, #3c2210 0%, #17100b 100%) !important; }
@@ -703,24 +787,78 @@
             .pp-bn-averno    { background: radial-gradient(circle at 85% 30%, rgba(249,115,22,0.58), transparent 48%), linear-gradient(130deg, #3c1008, #1e0907, #441608) !important; }
             .pp-bn-starlib   { background: radial-gradient(circle at 82% 38%, rgba(250,204,21,0.4), transparent 45%), linear-gradient(135deg, #1b1736 0%, #241914 55%, #120f1e 100%) !important; }
 
-            /* === РАМКИ АВАТАРА (CSS + SVG + НАРИСОВАННЫЕ .WEBP) === */
+            /* === РАМКИ АВАТАРА + ИНДИВИДУАЛЬНЫЕ МИФИЧЕСКИЕ ОРБИТАЛЬНЫЕ АУРЫ === */
             .pp-av-stage {
                 position: relative; display: inline-flex; align-items: center; justify-content: center;
                 flex-shrink: 0; vertical-align: middle; overflow: visible !important;
             }
-            .pp-fr-svg {
-                position: absolute; inset: -16%; width: 132%; height: 132%;
-                pointer-events: none; z-index: 4;
-            }
+            .pp-fr-svg { position: absolute; inset: -16%; width: 132%; height: 132%; pointer-events: none; z-index: 4; }
             .pp-fr-img {
                 position: absolute; inset: -22%; width: 144%; height: 144%;
                 object-fit: contain; pointer-events: none; z-index: 5;
                 user-select: none; -webkit-user-drag: none;
             }
-            .pp-fr-img.is-legendary { filter: drop-shadow(0 0 6px rgba(251,191,36,0.58)); }
-            .pp-fr-img.is-mythic    { animation: ppMythicAura 3.4s ease-in-out infinite; }
-            .pp-fr-spin { animation: ppSpinSlow 14s linear infinite; }
+            .pp-fr-img.is-epic      { filter: drop-shadow(0 0 4px var(--pp-fg, rgba(192,132,252,0.55))); }
+            .pp-fr-img.is-legendary { animation: ppGlowPulse 3.2s ease-in-out infinite; }
+            .pp-fr-img.pp-mfx-flame    { animation: ppMfxFlame 2.1s ease-in-out infinite; }
+            .pp-fr-img.pp-mfx-orbit    { animation: ppMfxOrbit 3.0s ease-in-out infinite; }
+            .pp-fr-img.pp-mfx-petals   { animation: ppMfxPetals 3.8s ease-in-out infinite; }
+            .pp-fr-img.pp-mfx-electric { animation: ppMfxElectric 2.2s linear infinite; }
+            .pp-fr-img.pp-mfx-mist     { animation: ppMfxMist 3.4s ease-in-out infinite; }
+            .pp-fr-img.pp-mfx-halo     { animation: ppMfxHalo 2.8s ease-in-out infinite; }
+            .pp-fr-img.pp-mfx-vortex   { animation: ppMfxVortex 2.9s ease-in-out infinite; }
+            .pp-fr-img.pp-mfx-foxfire  { animation: ppMfxFoxfire 2.6s ease-in-out infinite; }
+            .pp-fr-img.pp-mfx-prism    { animation: ppMfxPrism 4.5s linear infinite; }
 
+            /* Вращающийся энергетический ореол за Мифической рамкой */
+            .pp-fr-aura-ring {
+                position: absolute; inset: -20%; border-radius: 50%;
+                pointer-events: none; z-index: 4;
+            }
+            .pp-fr-aura-ring.aura-orbit {
+                border: 1.5px dashed var(--pp-mg); opacity: 0.72;
+                box-shadow: 0 0 14px var(--pp-mg);
+                animation: ppSpinSlow 9s linear infinite;
+            }
+            .pp-fr-aura-ring.aura-orbit::before, .pp-fr-aura-ring.aura-orbit::after {
+                content: ''; position: absolute; width: 6px; height: 6px; border-radius: 50%;
+                background: #fff; box-shadow: 0 0 8px 2px var(--pp-mg);
+            }
+            .pp-fr-aura-ring.aura-orbit::before { top: -3px; left: 50%; transform: translateX(-50%); }
+            .pp-fr-aura-ring.aura-orbit::after  { bottom: -3px; left: 50%; transform: translateX(-50%); }
+
+            .pp-fr-aura-ring.aura-flame {
+                background: conic-gradient(from 0deg, transparent 0deg, var(--pp-mg) 45deg, transparent 110deg, var(--pp-mg) 210deg, transparent 290deg);
+                opacity: 0.42; filter: blur(6px);
+                animation: ppSpinSlow 3.8s linear infinite;
+            }
+            .pp-fr-aura-ring.aura-electric {
+                border: 2px dotted var(--pp-mg); opacity: 0.8;
+                box-shadow: inset 0 0 10px var(--pp-mg), 0 0 14px var(--pp-mg);
+                animation: ppSpinRev 5.5s linear infinite;
+            }
+            .pp-fr-aura-ring.aura-halo {
+                background: repeating-conic-gradient(from 0deg, var(--pp-mg) 0deg 8deg, transparent 8deg 30deg);
+                opacity: 0.34; filter: blur(3px);
+                animation: ppSpinSlow 16s linear infinite;
+            }
+            .pp-fr-aura-ring.aura-vortex {
+                background: conic-gradient(from 0deg, var(--pp-mg), transparent 40%, var(--pp-mg) 65%, transparent);
+                opacity: 0.45; filter: blur(7px);
+                animation: ppSpinRev 5s linear infinite;
+            }
+            .pp-fr-aura-ring.aura-petals, .pp-fr-aura-ring.aura-foxfire, .pp-fr-aura-ring.aura-mist {
+                background: radial-gradient(circle, transparent 54%, var(--pp-mg) 78%, transparent 100%);
+                opacity: 0.38; filter: blur(5px);
+                animation: ppMfxVortex 3.2s ease-in-out infinite;
+            }
+            .pp-fr-aura-ring.aura-prism {
+                background: conic-gradient(from 0deg, #ff4d8d, #fde047, #34d399, #38bdf8, #c084fc, #ff4d8d);
+                opacity: 0.42; filter: blur(6px);
+                animation: ppSpinSlow 4.2s linear infinite;
+            }
+
+            .pp-fr-spin { animation: ppSpinSlow 14s linear infinite; }
             .pp-fr-default    { border: 2px solid var(--ui-accent, #d2b278) !important; }
             .pp-fr-art-host   { border: 1.5px solid rgba(255,255,255,0.16) !important; box-shadow: 0 0 10px rgba(0,0,0,0.55) !important; }
             .pp-fr-bronze     { border: 3px solid #cd7f32 !important; box-shadow: 0 0 0 2px rgba(205,127,50,0.4), 0 4px 12px rgba(0,0,0,0.65) !important; }
@@ -736,7 +874,7 @@
             .pp-fr-archmage   { border: 3px solid #fde047 !important; box-shadow: 0 0 20px rgba(250,204,21,0.92) !important; animation: ppGlowPulse 1.9s ease-in-out infinite; }
             .pp-fr-celestial  { border: 3px solid #fef08a !important; box-shadow: 0 0 20px rgba(254,240,138,0.92) !important; animation: ppGlowPulse 2.2s ease-in-out infinite; }
 
-            /* === ДИЗАЙНЕРСКИЕ ПЛАШКИ-ТИТУЛЫ (ДО МИФИЧЕСКИХ!) === */
+            /* === ДИЗАЙНЕРСКИЕ ПЛАШКИ-ТИТУЛЫ === */
             .pp-title-pill {
                 position: relative; display: inline-flex; align-items: center; gap: 5px;
                 padding: 3px 11px; border-radius: 999px; font-size: 0.77rem; font-weight: 800;
@@ -773,7 +911,7 @@
                 box-shadow: inset 0 0 12px rgba(254,240,138,0.38), 0 0 20px rgba(239,68,68,0.85);
             }
 
-            /* === СТИЛИ ЧАТА (ЦЕЛЬНЫЕ КАРТОЧКИ-СВИТКИ + МИФИКИ) === */
+            /* === СТИЛИ ЧАТА === */
             .pp-ch-styled { position: relative; overflow: hidden; border-radius: 10px !important; }
             .pp-ch-styled::after { content: attr(data-ch-mark); position: absolute; right: 10px; bottom: -4px; font-size: 2.15rem; opacity: 0.14; pointer-events: none; }
             .pp-ch-amber   { border: 1px solid rgba(217,119,6,0.65) !important; border-left: 4px solid #f59e0b !important; background: linear-gradient(90deg, rgba(180,83,9,0.22), #211c16 60%) !important; }
@@ -782,6 +920,8 @@
             .pp-ch-crimson { border: 1px solid rgba(248,113,113,0.7) !important; border-left: 4px solid #ef4444 !important; background: linear-gradient(100deg, rgba(153,27,27,0.34), #221315 65%) !important; }
             .pp-ch-arcane  { border: 1px solid rgba(192,132,252,0.78) !important; border-left: 4px solid #c084fc !important; background: linear-gradient(105deg, rgba(107,33,168,0.36), #1a1326 65%) !important; }
             .pp-ch-shadow  { border: 1px solid rgba(129,140,248,0.7) !important; border-left: 4px solid #818cf8 !important; background: linear-gradient(110deg, rgba(30,27,75,0.65), #0f0e16 70%) !important; }
+            .pp-ch-epic-runic  { border: 1px solid rgba(167,139,250,0.82) !important; border-left: 4px solid #38bdf8 !important; background: radial-gradient(circle at 90% 15%, rgba(56,189,248,0.28), transparent 46%), linear-gradient(105deg, rgba(76,29,149,0.44), #131626 68%) !important; box-shadow: inset 0 0 14px rgba(167,139,250,0.2); }
+            .pp-ch-epic-velvet { border: 1px solid rgba(251,191,36,0.75) !important; border-left: 4px solid #c084fc !important; background: radial-gradient(circle at 92% 15%, rgba(251,191,36,0.22), transparent 46%), linear-gradient(105deg, rgba(88,28,135,0.42), #1d1522 68%) !important; box-shadow: inset 0 0 14px rgba(251,191,36,0.16); }
             .pp-ch-dragon  { border: 1.5px solid rgba(251,191,36,0.88) !important; border-left: 5px solid #fbbf24 !important; background: linear-gradient(110deg, rgba(180,83,9,0.42), rgba(127,29,29,0.34) 45%, #1d120e 82%) !important; }
             .pp-ch-royal   { border: 1.5px solid rgba(253,224,71,0.9) !important; border-left: 5px solid #fde047 !important; background: linear-gradient(110deg, rgba(133,77,14,0.44), rgba(88,28,135,0.34) 50%, #191220 88%) !important; }
             .pp-ch-oracle  { border: 1.5px solid rgba(125,211,252,0.9) !important; border-left: 5px solid #38bdf8 !important; background: linear-gradient(110deg, rgba(12,74,110,0.48), rgba(76,29,149,0.38) 52%, #101524 88%) !important; }
@@ -796,7 +936,7 @@
                 box-shadow: inset 0 0 18px rgba(249,115,22,0.28), 0 4px 18px rgba(239,68,68,0.32);
             }
 
-            /* === ВКЛАДКИ, КАРТОЧКИ, ГАЧА И КЕЙСЫ === */
+            /* === ВКЛАДКИ, КАРТОЧКИ, ГАЧА И ВИТРИНЫ БЕСПЛАТНЫХ ПРИЗЫВОВ === */
             .pp-subtabs {
                 display: flex; gap: 5px; flex-wrap: wrap;
                 background: var(--ui-panel2, #161412); border: 1px solid var(--ui-border, #3e372f);
@@ -832,38 +972,55 @@
                 padding: 20px 22px; margin-bottom: 14px; min-height: 196px;
                 box-shadow: 0 14px 36px rgba(0,0,0,0.72); text-align: left;
             }
+
+            /* === ПРЕМИУМ-ВИТРИНЫ БЕСПЛАТНЫХ ПРИЗЫВОВ (МСК) === */
+            .pp-free-wish-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+            .pp-free-wish-card {
+                position: relative; overflow: hidden; border-radius: 13px;
+                min-height: 205px; padding: 14px;
+                display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+                text-align: left; background-size: cover !important; background-position: center right !important;
+                border: 1.5px solid var(--pp-wc, #38bdf8);
+                box-shadow: 0 10px 26px rgba(0,0,0,0.58);
+                transition: transform 0.18s, box-shadow 0.18s;
+            }
+            .pp-free-wish-card:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(0,0,0,0.72), 0 0 22px var(--pp-wg, rgba(56,189,248,0.28)); }
+            .pp-free-wish-card.is-ready { border-width: 2px; box-shadow: 0 10px 28px rgba(0,0,0,0.65), 0 0 22px var(--pp-wg, rgba(74,222,128,0.35)); }
+            .pp-free-wish-card.is-ready::after {
+                content: ''; position: absolute; inset: 0; pointer-events: none;
+                background: linear-gradient(120deg, transparent 35%, rgba(255,255,255,0.12) 50%, transparent 65%);
+                animation: ppShimmerSweep 4.8s ease-in-out infinite;
+            }
+
             .pp-wish-overlay {
                 position: fixed; inset: 0; z-index: 98500;
-                background: radial-gradient(circle at 50% 45%, #181336 0%, #07060d 72%, #020205 100%);
+                background: #04030a;
                 display: flex; flex-direction: column; align-items: center; justify-content: center;
                 padding: 20px; overflow: hidden;
             }
-            .pp-wish-meteor { position: relative; width: 120px; height: 120px; display: flex; align-items: center; justify-content: center; }
-            .pp-wish-meteor-tail {
-                position: absolute; width: 340px; height: 12px;
-                right: 52px; top: 54px; transform-origin: right center; transform: rotate(38deg);
-                border-radius: 999px; filter: blur(3px);
-            }
-            .pp-wish-flash { position: fixed; inset: 0; pointer-events: none; border-radius: 50%; animation: ppFlashBurst 0.85s ease-out forwards; }
+            .pp-wish-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 1; }
             .pp-wish-card-grid {
                 display: grid; grid-template-columns: repeat(auto-fit, minmax(156px, 1fr));
-                gap: 10px; width: min(960px, 95vw); max-height: 70vh; overflow-y: auto; padding: 6px;
+                gap: 10px; width: min(980px, 95vw); max-height: 70vh; overflow-y: auto; padding: 6px;
             }
             .pp-wish-drop-card {
                 border-radius: 12px; padding: 12px 10px; text-align: center;
                 display: flex; flex-direction: column; align-items: center; gap: 6px;
                 position: relative; overflow: hidden;
-                animation: ppRevealPop 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+                animation: ppRevealPop 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
+            }
+            .pp-wish-drop-card::after {
+                content: ''; position: absolute; inset: 0; pointer-events: none;
+                background: linear-gradient(125deg, transparent 35%, rgba(255,255,255,0.2) 50%, transparent 65%);
+                animation: ppShimmerSweep 3.2s ease-in-out infinite;
             }
 
             .pp-cases-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 11px; margin-bottom: 14px; }
-            .pp-gacha-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-bottom: 14px; }
             .pp-gacha-card {
                 background: var(--ui-panel2, #161412); border: 1px solid var(--ui-border-strong, #695c4c);
                 border-radius: 12px; padding: 13px; display: flex; flex-direction: column;
                 justify-content: space-between; gap: 9px; text-align: center; transition: transform 0.15s;
             }
-            .pp-gacha-card.is-ready { border-color: #4ade80; box-shadow: 0 0 18px rgba(74,222,128,0.18); }
             .pp-gacha-card:hover { transform: translateY(-2px); }
             .pp-chest-art {
                 width: 112px; height: 112px; object-fit: contain; margin: 0 auto 2px auto;
@@ -894,57 +1051,233 @@
             .pp-drop-reveal { position: relative; overflow: hidden; animation: ppRevealPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
             .pp-confetti { position: absolute; width: 8px; height: 8px; border-radius: 2px; pointer-events: none; animation: ppConfettiFall 0.95s ease-out forwards; }
 
-            @media (max-width: 820px) { .pp-gacha-grid { grid-template-columns: 1fr !important; } }
+            @media (max-width: 860px) { .pp-free-wish-grid { grid-template-columns: 1fr !important; } }
         `;
         document.head.appendChild(st);
     }
 
     // ================================================================
-    // 7. ЖИВЫЕ ЧАСТИЦЫ ПОВЕРХ БАННЕРОВ И РЕНДЕР АРТОВ (.WEBP)
+    // 7. CANVAS 60FPS-ДВИЖОК ЖИВЫХ ЭФФЕКТОВ ПОВЕРХ БАННЕРОВ
+    //    (Плавная физика, шлейфы искр, вращение лепестков, лучи света!)
     // ================================================================
-    function BUILD_FX_PARTICLES_HTML(fxType, count = 14) {
-        if (!fxType) return '';
-        if (fxType === 'neon') {
-            return `<div class="pp-fx-layer"><div style="position:absolute; left:0; right:0; height:24%; background:linear-gradient(180deg, transparent, rgba(34,211,238,0.14), rgba(244,63,94,0.1), transparent); animation:ppScanline 4.2s linear infinite;"></div></div>`;
-        }
-        const parts = [];
-        for (let i = 0; i < count; i++) {
-            const left = Math.round(12 + ((i * 73 + 19) % 85));
-            const top = Math.round((i * 47 + 11) % 88);
-            const delay = ((i * 0.43) % 4.5).toFixed(2);
-            const dur = (2.8 + ((i * 0.71) % 3.2)).toFixed(2);
-            const dx = Math.round(((i % 5) - 2) * 18);
+    function MOUNT_BANNER_CANVAS_FX(hostEl, fxType, rarity) {
+        if (!hostEl || !fxType) return;
+        hostEl.querySelectorAll(':scope > .pp-fx-canvas').forEach(c => c.remove());
 
+        const canvas = document.createElement('canvas');
+        canvas.className = 'pp-fx-canvas';
+        hostEl.insertAdjacentElement('afterbegin', canvas);
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        const isMythic = rarity === 'mythic';
+        const isEpic = rarity === 'epic';
+        const baseCount = isMythic ? 38 : (isEpic ? 18 : 26);
+
+        let W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const resize = () => {
+            const nw = Math.max(120, hostEl.clientWidth || 640);
+            const nh = Math.max(60, hostEl.clientHeight || 160);
+            if (nw !== W || nh !== H) {
+                W = nw; H = nh;
+                canvas.width = Math.round(W * dpr);
+                canvas.height = Math.round(H * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+        };
+        resize();
+
+        const rnd = (a, b) => a + Math.random() * (b - a);
+        const spawn = (init) => {
+            const p = {
+                x: rnd(W * 0.14, W),
+                y: init ? rnd(0, H) : 0,
+                vx: 0, vy: 0,
+                r: rnd(1.4, 3.6),
+                a: rnd(0.35, 0.95),
+                ph: rnd(0, Math.PI * 2),
+                rot: rnd(0, Math.PI * 2),
+                vrot: rnd(-0.04, 0.04),
+                life: rnd(0, 1),
+                col: '#fff'
+            };
             if (fxType === 'embers' || fxType === 'blood' || fxType === 'foxfire' || fxType === 'void') {
-                const col = fxType === 'embers' ? '#fb923c' : (fxType === 'blood' ? '#f87171' : (fxType === 'foxfire' ? '#38bdf8' : '#c084fc'));
-                const sz = 3 + (i % 4);
-                parts.push(`<span class="pp-fx-p" style="left:${left}%; bottom:-6px; width:${sz}px; height:${sz}px; border-radius:50%; background:${col}; box-shadow:0 0 8px ${col}; --dx:${dx}px; animation:ppFloatUp ${dur}s ease-out ${delay}s infinite;"></span>`);
+                p.y = init ? rnd(0, H) : H + rnd(4, 24);
+                p.vx = rnd(-0.35, 0.45);
+                p.vy = -rnd(0.45, isMythic ? 1.55 : 1.1);
+                p.r = rnd(1.5, isMythic ? 3.8 : 2.8);
+                const pal = fxType === 'embers' ? ['#fde047', '#fb923c', '#f97316']
+                    : (fxType === 'blood' ? ['#fca5a5', '#ef4444', '#dc2626']
+                    : (fxType === 'foxfire' ? ['#e0f2fe', '#38bdf8', '#818cf8']
+                    : ['#f0abfc', '#c084fc', '#818cf8']));
+                p.col = pal[Math.floor(Math.random() * pal.length)];
             } else if (fxType === 'petals' || fxType === 'leaves' || fxType === 'feathers') {
-                const col = fxType === 'petals' ? '#f9a8d4' : (fxType === 'leaves' ? '#fb923c' : '#f8fafc');
-                const w = fxType === 'feathers' ? 11 : 8, h = fxType === 'feathers' ? 4 : 5;
-                parts.push(`<span class="pp-fx-p" style="left:${left}%; top:-10px; width:${w}px; height:${h}px; border-radius:60% 20%; background:${col}; opacity:0.85; --dx:${dx - 16}px; animation:ppFallDown ${dur}s linear ${delay}s infinite;"></span>`);
+                p.y = init ? rnd(0, H) : -rnd(8, 28);
+                p.vx = -rnd(0.35, 1.05);
+                p.vy = rnd(0.45, 1.05);
+                p.r = fxType === 'feathers' ? rnd(5, 8.5) : rnd(3.5, 6.2);
+                const pal = fxType === 'petals' ? ['#fbcfe8', '#f9a8d4', '#f472b6']
+                    : (fxType === 'leaves' ? ['#fb923c', '#f59e0b', '#ef4444']
+                    : ['#ffffff', '#fef9c3', '#e0f2fe']);
+                p.col = pal[Math.floor(Math.random() * pal.length)];
             } else if (fxType === 'snow' || fxType === 'rain') {
-                const w = fxType === 'rain' ? 1.5 : (3 + (i % 3));
-                const h = fxType === 'rain' ? 14 : w;
-                const d2 = fxType === 'rain' ? (0.9 + (i % 3) * 0.25).toFixed(2) : dur;
-                parts.push(`<span class="pp-fx-p" style="left:${left}%; top:-12px; width:${w}px; height:${h}px; border-radius:${fxType === 'rain' ? '1px' : '50%'}; background:rgba(224,242,254,0.8); --dx:${fxType === 'rain' ? -10 : dx}px; animation:ppFallDown ${d2}s linear ${delay}s infinite;"></span>`);
+                p.y = init ? rnd(0, H) : -rnd(8, 30);
+                p.vx = fxType === 'rain' ? -rnd(1.6, 2.6) : rnd(-0.35, 0.35);
+                p.vy = fxType === 'rain' ? rnd(5.5, 9.2) : rnd(0.45, 1.25);
+                p.r = fxType === 'rain' ? rnd(8, 16) : rnd(1.2, 3.0);
+                p.col = fxType === 'rain' ? 'rgba(186,230,253,0.52)' : 'rgba(240,249,255,0.88)';
             } else if (fxType === 'bubbles') {
-                const sz = 4 + (i % 5);
-                parts.push(`<span class="pp-fx-p" style="left:${left}%; bottom:-6px; width:${sz}px; height:${sz}px; border-radius:50%; border:1px solid rgba(165,243,252,0.85); background:rgba(165,243,252,0.18); --dx:${dx}px; animation:ppFloatUp ${dur}s ease-in-out ${delay}s infinite;"></span>`);
+                p.y = init ? rnd(0, H) : H + rnd(6, 26);
+                p.vx = rnd(-0.2, 0.2);
+                p.vy = -rnd(0.35, 0.95);
+                p.r = rnd(2.2, 5.8);
+                p.col = '#a5f3fc';
+            } else if (fxType === 'neon') {
+                p.y = init ? rnd(0, H) : -rnd(8, 24);
+                p.vx = 0; p.vy = rnd(2.8, 5.5);
+                p.r = rnd(10, 22);
+                p.col = Math.random() < 0.5 ? '#22d3ee' : '#f43f5e';
             } else {
                 // stars, fireflies, spores, golddust
-                const col = fxType === 'fireflies' ? '#fde047' : (fxType === 'spores' ? '#67e8f9' : (fxType === 'golddust' ? '#fcd34d' : '#fff'));
-                const sz = 2 + (i % 3);
-                parts.push(`<span class="pp-fx-p" style="left:${left}%; top:${top}%; width:${sz}px; height:${sz}px; border-radius:50%; background:${col}; box-shadow:0 0 7px ${col}; animation:ppTwinkle ${dur}s ease-in-out ${delay}s infinite;"></span>`);
+                p.vx = rnd(-0.22, 0.22);
+                p.vy = rnd(-0.22, 0.12);
+                p.r = rnd(1.3, isMythic ? 3.2 : 2.5);
+                const pal = fxType === 'fireflies' ? ['#fef08a', '#a3e635', '#fde047']
+                    : (fxType === 'spores' ? ['#67e8f9', '#e879f9', '#a78bfa']
+                    : (fxType === 'golddust' ? ['#fef08a', '#fbbf24', '#fcd34d']
+                    : ['#ffffff', '#bae6fd', '#fde047']));
+                p.col = pal[Math.floor(Math.random() * pal.length)];
             }
-        }
-        return `<div class="pp-fx-layer">${parts.join('')}</div>`;
+            return p;
+        };
+
+        const parts = Array.from({ length: baseCount }, () => spawn(true));
+        let shoot = null;
+        let t = 0;
+
+        const tick = () => {
+            if (!canvas.isConnected) return;
+            if (document.hidden) { requestAnimationFrame(tick); return; }
+            resize();
+            t += 0.016;
+            ctx.clearRect(0, 0, W, H);
+
+            // Тонкий атмосферный свет / луч для Мификов и золотых сцен
+            if (isMythic || fxType === 'neon' || fxType === 'golddust') {
+                const beamX = ((t * 38) % (W * 1.4)) - W * 0.2;
+                const g = ctx.createLinearGradient(beamX, 0, beamX + 140, H);
+                const tint = fxType === 'neon' ? 'rgba(34,211,238,0.09)' : (fxType === 'blood' ? 'rgba(239,68,68,0.08)' : 'rgba(255,255,255,0.06)');
+                g.addColorStop(0, 'transparent'); g.addColorStop(0.5, tint); g.addColorStop(1, 'transparent');
+                ctx.fillStyle = g;
+                ctx.fillRect(0, 0, W, H);
+            }
+
+            // Случайная падающая звёздочка на звёздных баннерах
+            if (fxType === 'stars') {
+                if (!shoot && Math.random() < (isMythic ? 0.014 : 0.006)) {
+                    shoot = { x: rnd(W * 0.35, W * 0.95), y: rnd(4, H * 0.35), vx: -rnd(5.5, 8.5), vy: rnd(2.2, 3.8), life: 1 };
+                }
+                if (shoot) {
+                    shoot.x += shoot.vx; shoot.y += shoot.vy; shoot.life -= 0.032;
+                    if (shoot.life <= 0) shoot = null;
+                    else {
+                        ctx.save();
+                        const sg = ctx.createLinearGradient(shoot.x, shoot.y, shoot.x - shoot.vx * 6, shoot.y - shoot.vy * 6);
+                        sg.addColorStop(0, `rgba(255,255,255,${shoot.life})`);
+                        sg.addColorStop(1, 'rgba(125,211,252,0)');
+                        ctx.strokeStyle = sg; ctx.lineWidth = 2;
+                        ctx.beginPath(); ctx.moveTo(shoot.x, shoot.y); ctx.lineTo(shoot.x - shoot.vx * 6, shoot.y - shoot.vy * 6); ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+            }
+
+            for (let i = 0; i < parts.length; i++) {
+                const p = parts[i];
+                p.ph += 0.04;
+                p.rot += p.vrot;
+                p.x += p.vx + (fxType === 'petals' || fxType === 'leaves' || fxType === 'feathers' || fxType === 'snow' || fxType === 'bubbles' ? Math.sin(p.ph) * 0.38 : 0);
+                p.y += p.vy;
+
+                // Респавн при выходе за край
+                if (p.y < -30 || p.y > H + 30 || p.x < -30 || p.x > W + 30) {
+                    parts[i] = spawn(false);
+                    continue;
+                }
+
+                ctx.save();
+                if (fxType === 'rain' || fxType === 'neon') {
+                    ctx.strokeStyle = p.col;
+                    ctx.globalAlpha = fxType === 'neon' ? 0.38 : 0.55;
+                    ctx.lineWidth = fxType === 'neon' ? 1.6 : 1.1;
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p.x - p.vx * 1.4, p.y - p.r);
+                    ctx.stroke();
+                } else if (fxType === 'petals' || fxType === 'leaves' || fxType === 'feathers') {
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate(p.rot);
+                    ctx.scale(1, 0.55 + Math.abs(Math.sin(p.ph)) * 0.45);
+                    ctx.fillStyle = p.col;
+                    ctx.globalAlpha = p.a;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 0, p.r, p.r * 0.52, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (fxType === 'bubbles') {
+                    ctx.globalAlpha = p.a * 0.72;
+                    ctx.strokeStyle = p.col; ctx.lineWidth = 1;
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.stroke();
+                    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+                    ctx.beginPath(); ctx.arc(p.x - p.r * 0.3, p.y - p.r * 0.3, p.r * 0.28, 0, Math.PI * 2); ctx.fill();
+                } else if (fxType === 'embers' || fxType === 'foxfire' || fxType === 'blood' || fxType === 'void') {
+                    const flick = 0.55 + 0.45 * Math.sin(p.ph * 2.2);
+                    ctx.globalAlpha = p.a * flick;
+                    ctx.shadowBlur = isMythic ? 12 : 7;
+                    ctx.shadowColor = p.col;
+                    ctx.strokeStyle = p.col; ctx.lineWidth = p.r * 0.85; ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(p.x, p.y);
+                    ctx.lineTo(p.x - p.vx * 3.5, p.y - p.vy * 4.2);
+                    ctx.stroke();
+                    ctx.fillStyle = '#fff';
+                    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 0.48, 0, Math.PI * 2); ctx.fill();
+                } else {
+                    const tw = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(p.ph * 1.6));
+                    ctx.globalAlpha = p.a * tw;
+                    ctx.shadowBlur = 10; ctx.shadowColor = p.col;
+                    ctx.fillStyle = p.col;
+                    if (fxType === 'stars' && p.r > 2.1) {
+                        ctx.translate(p.x, p.y);
+                        ctx.beginPath();
+                        const s = p.r * 1.9;
+                        ctx.moveTo(0, -s); ctx.quadraticCurveTo(0, 0, s, 0);
+                        ctx.quadraticCurveTo(0, 0, 0, s); ctx.quadraticCurveTo(0, 0, -s, 0);
+                        ctx.quadraticCurveTo(0, 0, 0, -s);
+                        ctx.fill();
+                    } else {
+                        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+                ctx.restore();
+            }
+
+            requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    }
+
+    function RESOLVE_MYTHIC_GLOW(frObj, pp) {
+        const pref = (pp && pp.equipped && pp.equipped.mythicGlow) || 'auto';
+        if (pref === 'prism') return { isPrism: true, color: '#ff4d8d' };
+        if (pref && pref !== 'auto' && /^#[0-9a-f]{6}$/i.test(pref)) return { isPrism: false, color: pref };
+        return { isPrism: frObj.auraFx === 'prism', color: frObj.glow || '#ff4d8d' };
     }
 
     function APPLY_BANNER_DECOR(el, pp, enableFx = true) {
         if (!el || !pp) return;
         Array.from(el.classList).forEach(cl => { if (cl.startsWith('pp-bn-')) el.classList.remove(cl); });
-        el.querySelectorAll(':scope > .pp-bn-svg, :scope > .pp-fx-layer').forEach(s => s.remove());
+        el.querySelectorAll(':scope > .pp-bn-svg, :scope > .pp-fx-canvas').forEach(s => s.remove());
         el.classList.add('pp-bn-base');
 
         if (pp.equipped.banner === 'bn_custom' && pp.equipped.customBannerImg) {
@@ -955,16 +1288,28 @@
         const b = COSMETIC_MAP[pp.equipped.banner] || COSMETIC_MAP.bn_default;
         if (b.img) {
             el.classList.add('pp-bn-art');
-            el.style.background = `linear-gradient(90deg, rgba(12,11,14,0.84) 0%, rgba(12,11,14,0.52) 48%, rgba(12,11,14,0.16) 100%), url("${b.img}") center right / cover no-repeat`;
-            if (enableFx && b.fx) {
-                el.insertAdjacentHTML('afterbegin', BUILD_FX_PARTICLES_HTML(b.fx, b.rarity === 'mythic' ? 16 : 10));
-            }
+            if (b.rarity === 'mythic') el.classList.add('pp-bn-mythic-live');
+            el.style.background = `linear-gradient(90deg, rgba(12,11,14,0.84) 0%, rgba(12,11,14,0.5) 48%, rgba(12,11,14,0.14) 100%), url("${b.img}") center right / cover no-repeat`;
+            if (enableFx && b.fx) MOUNT_BANNER_CANVAS_FX(el, b.fx, b.rarity);
             return;
         }
         el.style.background = '';
         el.classList.add(b.cls || 'pp-bn-default');
         const svgArt = BANNER_SVG_ARTS[b.id];
         if (svgArt) el.insertAdjacentHTML('afterbegin', svgArt);
+    }
+
+    function BUILD_FRAME_ART_OVERLAY_HTML(frObj, pp) {
+        if (!frObj || !frObj.img) return '';
+        if (frObj.rarity === 'mythic') {
+            const mg = RESOLVE_MYTHIC_GLOW(frObj, pp);
+            const fxKey = mg.isPrism ? 'prism' : (frObj.auraFx || 'orbit');
+            const ringHtml = `<span class="pp-fr-aura-ring aura-${fxKey}" style="--pp-mg:${mg.color};"></span>`;
+            const imgHtml = `<img src="${frObj.img}" alt="" class="pp-fr-img is-mythic pp-mfx-${fxKey}" style="--pp-mg:${mg.color};" loading="lazy">`;
+            return ringHtml + imgHtml;
+        }
+        const fg = frObj.glow || RARITY_META[frObj.rarity].color;
+        return `<img src="${frObj.img}" alt="" class="pp-fr-img is-${frObj.rarity}" style="--pp-fg:${fg};" loading="lazy">`;
     }
 
     function APPLY_AVATAR_FRAME(avEl, pp, withOrnament = true) {
@@ -975,7 +1320,8 @@
         if (frObj.img) {
             avEl.classList.add('pp-fr-art-host');
             if (!withOrnament) {
-                avEl.style.borderColor = RARITY_META[frObj.rarity].color;
+                const mg = frObj.rarity === 'mythic' ? RESOLVE_MYTHIC_GLOW(frObj, pp).color : (frObj.glow || RARITY_META[frObj.rarity].color);
+                avEl.style.borderColor = mg;
                 return;
             }
             const parent = avEl.parentElement;
@@ -987,8 +1333,8 @@
                 parent.insertBefore(stage, avEl);
                 stage.appendChild(avEl);
             }
-            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img').forEach(s => s.remove());
-            stage.insertAdjacentHTML('beforeend', `<img src="${frObj.img}" alt="" class="pp-fr-img is-${frObj.rarity}" loading="lazy">`);
+            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img, :scope > .pp-fr-aura-ring').forEach(s => s.remove());
+            stage.insertAdjacentHTML('beforeend', BUILD_FRAME_ART_OVERLAY_HTML(frObj, pp));
             return;
         }
 
@@ -1005,7 +1351,7 @@
             stage.appendChild(avEl);
         }
         if (stage) {
-            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img').forEach(s => s.remove());
+            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img, :scope > .pp-fr-aura-ring').forEach(s => s.remove());
             if (svg) stage.insertAdjacentHTML('beforeend', svg);
         }
     }
@@ -1021,14 +1367,32 @@
     }
 
     // ================================================================
-    // 8. ГАЧА (ПРИЗЫВ ×1 / ×10 + 6★ МИФИК) И КЕЙСЫ ЗА ПЫЛЬ (РУЛЕТКА)
+    // 8. ГАЧА (КИНЕМАТОГРАФИЧНЫЙ CANVAS 60FPS ПРИЗЫВ) И КЕЙСЫ ЗА ПЫЛЬ
     // ================================================================
     const FREE_WISH_POOLS = {
-        daily:   { label: 'Ежедневный призыв',   icon: '🌠', resetTxt: '00:00 МСК',     weights: { common: 46, rare: 30, epic: 15, legendary: 7,  mythic: 2 },  field: 'lastDaily',   keyProp: 'dayKey',   remProp: 'remDay',   xp: 15 },
-        weekly:  { label: 'Еженедельный призыв', icon: '💫', resetTxt: 'Пн 00:00 МСК',  weights: { common: 0,  rare: 38, epic: 34, legendary: 21, mythic: 7 },  field: 'lastWeekly',  keyProp: 'weekKey',  remProp: 'remWeek',  xp: 35 },
-        monthly: { label: 'Лунный призыв',       icon: '👑', resetTxt: '1-е число МСК', weights: { common: 0,  rare: 0,  epic: 22, legendary: 52, mythic: 26 }, field: 'lastMonthly', keyProp: 'monthKey', remProp: 'remMonth', xp: 75 }
+        daily: {
+            label: 'Ежедневный призыв', sub: 'Звёздный Осколок',
+            img: 'assets/gacha/wish_daily.webp', accent: '#38bdf8', glow: 'rgba(56,189,248,0.42)',
+            badge: 'Ежедневно • 00:00 МСК', resetTxt: '00:00 МСК',
+            weights: { common: 34, uncommon: 28, rare: 20, epic: 11, legendary: 5, mythic: 2 },
+            field: 'lastDaily', keyProp: 'dayKey', remProp: 'remDay', durProp: 'durDay', xp: 15
+        },
+        weekly: {
+            label: 'Еженедельный призыв', sub: 'Астральный Фонарь',
+            img: 'assets/gacha/wish_weekly.webp', accent: '#c084fc', glow: 'rgba(192,132,252,0.46)',
+            badge: 'Гарант Редкая+ • Пн МСК', resetTxt: 'Пн 00:00 МСК',
+            weights: { common: 0, uncommon: 0, rare: 32, epic: 36, legendary: 23, mythic: 9 },
+            field: 'lastWeekly', keyProp: 'weekKey', remProp: 'remWeek', durProp: 'durWeek', xp: 35
+        },
+        monthly: {
+            label: 'Лунный призыв', sub: 'Корона Затмения',
+            img: 'assets/gacha/wish_monthly.webp', accent: '#fbbf24', glow: 'rgba(251,191,36,0.52)',
+            badge: 'Гарант Эпик+ • 1-е число', resetTxt: '1-е число МСК',
+            weights: { common: 0, uncommon: 0, rare: 0, epic: 20, legendary: 52, mythic: 28 },
+            field: 'lastMonthly', keyProp: 'monthKey', remProp: 'remMonth', durProp: 'durMonth', xp: 75
+        }
     };
-    const PAID_WISH_WEIGHTS = { common: 36, rare: 32, epic: 19, legendary: 10, mythic: 3 };
+    const PAID_WISH_WEIGHTS = { common: 26, uncommon: 26, rare: 20, epic: 15, legendary: 10, mythic: 3 };
     const PAID_WISH_COST_1 = 80;
     const PAID_WISH_COST_10 = 720;
 
@@ -1045,20 +1409,30 @@
                 g.gain.setValueAtTime(0.04, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
                 o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.035);
             } else if (kind === 'whoosh') {
+                const o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+                o1.type = 'sine'; o2.type = 'triangle';
+                o1.frequency.setValueAtTime(160, now); o1.frequency.exponentialRampToValueAtTime(880, now + 0.85);
+                o2.frequency.setValueAtTime(320, now); o2.frequency.exponentialRampToValueAtTime(1320, now + 0.85);
+                g.gain.setValueAtTime(0.008, now); g.gain.linearRampToValueAtTime(0.08, now + 0.55);
+                g.gain.exponentialRampToValueAtTime(0.001, now + 0.95);
+                o1.connect(g); o2.connect(g); g.connect(ctx.destination);
+                o1.start(now); o2.start(now); o1.stop(now + 0.98); o2.stop(now + 0.98);
+            } else if (kind === 'escalate') {
                 const o = ctx.createOscillator(), g = ctx.createGain();
-                o.type = 'sine'; o.frequency.setValueAtTime(175, now); o.frequency.exponentialRampToValueAtTime(980, now + 0.65);
-                g.gain.setValueAtTime(0.01, now); g.gain.linearRampToValueAtTime(0.09, now + 0.45); g.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
-                o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.75);
+                o.type = 'sine'; o.frequency.setValueAtTime(620, now); o.frequency.exponentialRampToValueAtTime(1240, now + 0.25);
+                g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.3);
             } else {
                 const notes = kind === 'mythic' ? [523, 659, 784, 988, 1318, 1568, 2093]
                     : (kind === 'legendary' ? [523, 659, 784, 1046, 1318]
-                    : (kind === 'epic' ? [440, 554, 659, 880] : [392, 523, 659]));
+                    : (kind === 'epic' ? [440, 554, 659, 880]
+                    : (kind === 'rare' ? [392, 523, 659] : [330, 440])));
                 notes.forEach((f, i) => {
                     const o = ctx.createOscillator(), g = ctx.createGain();
                     o.type = 'triangle'; o.frequency.setValueAtTime(f, now + i * 0.055);
-                    g.gain.setValueAtTime(0.08, now + i * 0.055);
-                    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.48);
-                    o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.52);
+                    g.gain.setValueAtTime(0.085, now + i * 0.055);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.5);
+                    o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.54);
                 });
             }
         } catch (e) {}
@@ -1075,7 +1449,7 @@
         } else {
             const r = Math.random() * 100;
             let acc = 0;
-            for (const k of ['mythic', 'legendary', 'epic', 'rare', 'common']) {
+            for (const k of ['mythic', 'legendary', 'epic', 'rare', 'uncommon', 'common']) {
                 acc += (weights[k] || 0);
                 if (r < acc) { rarity = k; break; }
             }
@@ -1085,7 +1459,7 @@
         let pool = COSMETICS.filter(c => typeOk(c) && c.rarity === rarity);
         if (!pool.length) pool = COSMETICS.filter(typeOk);
         const unowned = pool.filter(c => !data.unlocked.includes(c.id));
-        const pickFrom = (unowned.length && Math.random() < 0.74) ? unowned : pool;
+        const pickFrom = (unowned.length && Math.random() < 0.75) ? unowned : pool;
         const drop = pickFrom[Math.floor(Math.random() * pickFrom.length)];
         const isDup = data.unlocked.includes(drop.id);
         const rm = RARITY_META[drop.rarity];
@@ -1117,67 +1491,98 @@
         }
     }
 
-    function BUILD_DROP_THUMB_HTML(it, rm) {
+    function BUILD_DROP_THUMB_HTML(it, rm, pp) {
         if (it.type === 'banner' && it.img) {
-            return `<div style="width:100%; height:58px; border-radius:8px; border:1px solid ${rm.color}; background:url('${it.img}') center/cover no-repeat;"></div>`;
+            return `<div style="width:100%; height:62px; border-radius:8px; border:1px solid ${rm.color}; background:url('${it.img}') center/cover no-repeat; box-shadow:0 4px 12px rgba(0,0,0,0.6);"></div>`;
         }
         if (it.type === 'frame' && it.img) {
-            return `<img src="${it.img}" alt="" style="width:62px; height:62px; object-fit:contain; filter:drop-shadow(0 0 8px ${rm.glow});">`;
+            const gCol = it.rarity === 'mythic' ? RESOLVE_MYTHIC_GLOW(it, pp).color : (it.glow || rm.color);
+            return `<img src="${it.img}" alt="" style="width:68px; height:68px; object-fit:contain; filter:drop-shadow(0 0 10px ${gCol});">`;
         }
         if (it.type === 'title') return `<div style="padding:10px 0;">${BUILD_DESIGNER_TITLE_HTML(it, null)}</div>`;
-        if (it.type === 'banner') return `<div class="pp-bn-base ${it.cls}" style="width:100%; height:52px; border-radius:7px; border:1px solid ${rm.color};">${BANNER_SVG_ARTS[it.id] || ''}</div>`;
+        if (it.type === 'banner') return `<div class="pp-bn-base ${it.cls}" style="width:100%; height:54px; border-radius:7px; border:1px solid ${rm.color};">${BANNER_SVG_ARTS[it.id] || ''}</div>`;
         return `<div style="font-size:2.1rem; line-height:1;">${it.icon || it.badge || '✨'}</div>`;
     }
 
+    // === КИНЕМАТОГРАФИЧНАЯ ПОЛНОЭКРАННАЯ CANVAS 60FPS-КРУТКА ГАЧИ ===
     function SHOW_WISH_CINEMATIC(drops, sourceTitle) {
         document.getElementById('pp-wish-overlay')?.remove();
+        const pp = GET_PP(CUR_LOGIN());
         const bestRarity = drops.reduce((best, d) => (RARITY_ORDER[d.item.rarity] > RARITY_ORDER[best] ? d.item.rarity : best), 'common');
         const bestMeta = RARITY_META[bestRarity];
         const isFast = window._ppUi.animSpeed === 'fast';
-        const meteorMs = isFast ? 720 : 2100;
+        const totalDurMs = isFast ? 1080 : 3050;
 
         const ov = document.createElement('div');
         ov.id = 'pp-wish-overlay';
         ov.className = 'pp-wish-overlay';
-        const starsHtml = Array.from({ length: 42 }, () => {
-            const x = Math.round(Math.random() * 100), y = Math.round(Math.random() * 100), sz = 1 + Math.round(Math.random() * 2);
-            return `<span style="position:absolute; left:${x}%; top:${y}%; width:${sz}px; height:${sz}px; border-radius:50%; background:#fff; opacity:${(0.25 + Math.random()*0.65).toFixed(2)}; pointer-events:none;"></span>`;
-        }).join('');
-
-        const beamBg = bestRarity === 'mythic'
-            ? 'linear-gradient(90deg, transparent, #c084fc, #ff4d8d, #fde047, #fff)'
-            : `linear-gradient(90deg, transparent, ${bestMeta.beam}, #fff)`;
-
         ov.innerHTML = `
-            ${starsHtml}
-            <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; position:relative; z-index:2;">
-                <div style="font-size:0.88rem; letter-spacing:2px; text-transform:uppercase; color:var(--ui-accent,#e6c88c); opacity:0.88;">✨ ${ESC(sourceTitle)}</div>
-                <div class="pp-wish-meteor" style="animation: ppMeteorFall ${meteorMs}ms cubic-bezier(0.2, 0.7, 0.25, 1) forwards;">
-                    <div class="pp-wish-meteor-tail" style="background:${beamBg};"></div>
-                    <div style="width:48px; height:48px; border-radius:50%; background:radial-gradient(circle, #fff 20%, ${bestMeta.beam} 62%, transparent 100%); box-shadow:0 0 46px 18px ${bestMeta.glow};"></div>
-                </div>
-                <button class="btn-small" style="position:fixed; top:18px; right:20px; z-index:9;" onclick="PP_SKIP_WISH_ANIM()">⏭️ Пропустить</button>
-            </div>`;
+            <canvas id="pp-wish-canvas" class="pp-wish-canvas"></canvas>
+            <div id="pp-wish-hud" style="position:fixed; top:18px; left:0; right:0; display:flex; justify-content:space-between; align-items:center; padding:0 22px; z-index:9; pointer-events:none;">
+                <span style="font-size:0.86rem; letter-spacing:2px; text-transform:uppercase; color:var(--ui-accent,#e6c88c); text-shadow:0 2px 10px #000;">✨ ${ESC(sourceTitle)}</span>
+                <button class="btn-small" style="pointer-events:auto;" onclick="PP_SKIP_WISH_ANIM()">⏭️ Пропустить</button>
+            </div>
+            <div id="pp-wish-reveal-slot" style="position:relative; z-index:6; width:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;"></div>
+        `;
         document.body.appendChild(ov);
-        PLAY_SFX('whoosh');
+
+        const canvas = document.getElementById('pp-wish-canvas');
+        const ctx = canvas ? canvas.getContext('2d') : null;
+        let W = window.innerWidth, H = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        if (canvas && ctx) {
+            canvas.width = Math.round(W * dpr);
+            canvas.height = Math.round(H * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        // Генерация звёздного поля для варп-эффекта
+        const warpStars = Array.from({ length: 170 }, () => {
+            const ang = Math.random() * Math.PI * 2;
+            const dist = 30 + Math.random() * Math.max(W, H) * 0.72;
+            return { ang, dist, spd: 0.7 + Math.random() * 2.2, sz: 0.8 + Math.random() * 2.1, hue: Math.random() < 0.35 ? '#fde047' : '#e0f2fe' };
+        });
+        const trail = [];
+        const burstSparks = [];
+
+        // Лесенка эскалации цвета во время полёта (создаёт настоящее напряжение Гачи!)
+        const escalationCols = ['#93c5fd'];
+        if (RARITY_ORDER[bestRarity] >= 4) escalationCols.push('#c084fc');
+        if (RARITY_ORDER[bestRarity] >= 5) escalationCols.push('#fbbf24');
+        if (RARITY_ORDER[bestRarity] >= 6) escalationCols.push('#ff4d8d');
 
         let revealed = false;
-        const showResults = () => {
+        let escalatedStep = 0;
+        let impactTriggered = false;
+        const t0 = performance.now();
+        PLAY_SFX('whoosh');
+
+        const hexToRgba = (hex, a) => {
+            const h = String(hex || '#ffffff').replace('#', '');
+            const r = parseInt(h.slice(0, 2), 16) || 255;
+            const g = parseInt(h.slice(2, 4), 16) || 255;
+            const b = parseInt(h.slice(4, 6), 16) || 255;
+            return `rgba(${r},${g},${b},${a})`;
+        };
+
+        const renderRevealCards = () => {
             if (revealed) return;
             revealed = true;
             PLAY_SFX(bestRarity);
+            const hud = document.getElementById('pp-wish-hud');
+            if (hud) hud.style.display = 'none';
 
             const cardsHtml = drops.map((d, idx) => {
                 const rm = RARITY_META[d.item.rarity];
                 const tLbl = { banner: 'Баннер', frame: 'Рамка', chat: 'Стиль чата', title: 'Титул' }[d.item.type] || 'Награда';
-                const delay = isFast ? idx * 35 : idx * 95;
+                const delay = isFast ? idx * 35 : idx * 90;
                 const setInfo = d.item.set && COLLECTION_MAP[d.item.set] ? COLLECTION_MAP[d.item.set] : null;
                 return `
-                    <div class="pp-wish-drop-card" style="animation-delay:${delay}ms; background:linear-gradient(180deg, ${rm.bg}, #141118); border:2px solid ${rm.color}; box-shadow:0 0 24px ${rm.glow};">
+                    <div class="pp-wish-drop-card" style="animation-delay:${delay}ms; background:linear-gradient(180deg, ${rm.bg}, #141118); border:2px solid ${rm.color}; box-shadow:0 0 26px ${rm.glow};">
                         <div style="font-size:0.71rem; color:${rm.color}; font-weight:800; letter-spacing:0.5px;">${rm.stars} • ${rm.label}</div>
-                        ${BUILD_DROP_THUMB_HTML(d.item, rm)}
+                        ${BUILD_DROP_THUMB_HTML(d.item, rm, pp)}
                         <div style="font-weight:800; font-size:0.88rem; color:#fff; line-height:1.2;">${ESC(d.item.name)}</div>
-                        ${setInfo ? `<div style="font-size:0.68rem; color:${setInfo.accent}; opacity:0.9;">${setInfo.icon} ${ESC(setInfo.style)}</div>` : ''}
+                        ${setInfo ? `<div style="font-size:0.68rem; color:${setInfo.accent}; opacity:0.92;">${setInfo.icon} ${ESC(setInfo.style)}</div>` : ''}
                         <div style="font-size:0.74rem; color:#ccc;">${tLbl} • ${d.isDup ? `<b style="color:#c084fc;">+${d.dustGain} ✨</b>` : '<b style="color:#86efac;">НОВОЕ!</b>'}</div>
                         <button class="btn-small btn-save" style="width:100%; padding:4px 6px; font-size:0.74rem; margin-top:auto;" onclick="PP_EQUIP_COSMETIC('${d.item.id}'); document.getElementById('pp-wish-overlay')?.remove();">✨ Надеть</button>
                     </div>`;
@@ -1185,22 +1590,233 @@
 
             const totDust = drops.reduce((s, d) => s + (d.dustGain || 0), 0);
             const totXp = drops.reduce((s, d) => s + (d.xpGain || 0), 0);
-
-            ov.innerHTML = `
-                ${starsHtml}
-                <div class="pp-wish-flash" style="background:radial-gradient(circle, #fff, ${bestMeta.beam}, transparent 70%);"></div>
-                <div style="position:relative; z-index:4; display:flex; flex-direction:column; align-items:center; gap:12px; width:100%;">
-                    <div style="text-align:center;">
-                        <div style="font-size:0.84rem; color:${bestMeta.color}; font-weight:800; letter-spacing:1.4px; text-transform:uppercase;">${bestMeta.stars} • ${ESC(sourceTitle)}</div>
-                        <h2 style="margin:3px 0 0 0; border:none; padding:0; color:#fff; font-size:1.35rem;">✨ Получено наград: ${drops.length} <small style="color:#86efac; font-size:0.85rem;">(+${totXp} XP${totDust ? `, +${totDust} ✨ пыли` : ''})</small></h2>
-                    </div>
-                    <div class="pp-wish-card-grid">${cardsHtml}</div>
-                    <button class="btn-save" style="padding:9px 26px; font-size:0.95rem;" onclick="document.getElementById('pp-wish-overlay')?.remove(); RENDER_LOBBY_HTML();">✅ Забрать в коллекцию</button>
-                </div>`;
+            const slot = document.getElementById('pp-wish-reveal-slot');
+            if (slot) {
+                slot.innerHTML = `
+                    <div style="display:flex; flex-direction:column; align-items:center; gap:12px; width:100%;">
+                        <div style="text-align:center;">
+                            <div style="font-size:0.86rem; color:${bestMeta.color}; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; text-shadow:0 0 14px ${bestMeta.glow};">${bestMeta.stars} • ${ESC(sourceTitle)}</div>
+                            <h2 style="margin:4px 0 0 0; border:none; padding:0; color:#fff; font-size:1.38rem; text-shadow:0 2px 12px #000;">✨ Получено наград: ${drops.length} <small style="color:#86efac; font-size:0.85rem;">(+${totXp} XP${totDust ? `, +${totDust} ✨ пыли` : ''})</small></h2>
+                        </div>
+                        <div class="pp-wish-card-grid">${cardsHtml}</div>
+                        <button class="btn-save" style="padding:10px 28px; font-size:0.96rem;" onclick="document.getElementById('pp-wish-overlay')?.remove(); RENDER_LOBBY_HTML();">✅ Забрать в коллекцию</button>
+                    </div>`;
+            }
         };
 
-        window.PP_SKIP_WISH_ANIM = showResults;
-        setTimeout(showResults, meteorMs + 60);
+        window.PP_SKIP_WISH_ANIM = renderRevealCards;
+
+        const drawFrame = (now) => {
+            if (!ov.isConnected || !ctx) return;
+            const elapsed = now - t0;
+            const p = Math.min(1.5, elapsed / totalDurMs);
+            const cx = W / 2, cy = H / 2;
+
+            // Глубокий звёздный градиент неба
+            const bg = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(W, H) * 0.72);
+            bg.addColorStop(0, revealed ? hexToRgba(bestMeta.beam, 0.22) : '#181138');
+            bg.addColorStop(0.5, '#090714');
+            bg.addColorStop(1, '#020206');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, W, H);
+
+            // 1) Варп-звёзды
+            const warpFactor = revealed ? 0.35 : (1 + Math.min(p, 0.85) * 7.5);
+            for (const s of warpStars) {
+                s.dist += s.spd * warpFactor;
+                if (s.dist > Math.max(W, H) * 0.75) s.dist = 18 + Math.random() * 90;
+                const x1 = cx + Math.cos(s.ang) * s.dist;
+                const y1 = cy + Math.sin(s.ang) * s.dist;
+                const tailLen = revealed ? 2 : (s.spd * warpFactor * 3.8);
+                const x2 = cx + Math.cos(s.ang) * Math.max(4, s.dist - tailLen);
+                const y2 = cy + Math.sin(s.ang) * Math.max(4, s.dist - tailLen);
+                ctx.strokeStyle = s.hue;
+                ctx.globalAlpha = Math.min(0.9, 0.25 + (s.dist / (W * 0.6)) * 0.7);
+                ctx.lineWidth = s.sz;
+                ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x1, y1); ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+
+            // Определяем текущий цвет энергии с эскалацией
+            const escIdx = Math.min(escalationCols.length - 1, Math.floor(Math.min(0.99, p / 0.78) * escalationCols.length));
+            if (!revealed && escIdx > escalatedStep && p < 0.82) {
+                escalatedStep = escIdx;
+                PLAY_SFX('escalate');
+            }
+            const curCol = revealed ? bestMeta.beam : escalationCols[escIdx];
+
+            // 2) Вращающийся астральный рунический круг + кристальный d20 (фаза 0..0.82)
+            if (!revealed && p < 0.85) {
+                const charge = Math.min(1, p / 0.75);
+                const ringR = Math.min(W, H) * (0.14 + charge * 0.08);
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.globalAlpha = Math.max(0, (1 - Math.max(0, (p - 0.76) / 0.09)) * 0.85);
+                ctx.shadowBlur = 22; ctx.shadowColor = curCol;
+
+                // Внешнее руническое кольцо
+                ctx.save();
+                ctx.rotate(elapsed * 0.0009);
+                ctx.strokeStyle = curCol; ctx.lineWidth = 2.2;
+                ctx.setLineDash([16, 8, 4, 8]);
+                ctx.beginPath(); ctx.arc(0, 0, ringR, 0, Math.PI * 2); ctx.stroke();
+                ctx.restore();
+
+                // Внутренний многоугольник-созвездие
+                ctx.save();
+                ctx.rotate(-elapsed * 0.0014);
+                ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                for (let k = 0; k < 6; k++) {
+                    const a = (Math.PI * 2 * k) / 6;
+                    const px = Math.cos(a) * ringR * 0.68, py = Math.sin(a) * ringR * 0.68;
+                    if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.closePath(); ctx.stroke();
+
+                // Кристальный d20-силуэт в центре
+                const dR = ringR * (0.34 + Math.sin(elapsed * 0.008) * 0.03);
+                ctx.fillStyle = hexToRgba(curCol, 0.25);
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                for (let k = 0; k < 6; k++) {
+                    const a = (Math.PI * 2 * k) / 6 - Math.PI / 2;
+                    const px = Math.cos(a) * dR, py = Math.sin(a) * dR;
+                    if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.closePath(); ctx.fill(); ctx.stroke();
+                // Внутренний треугольник граней d20
+                ctx.beginPath();
+                for (let k = 0; k < 3; k++) {
+                    const a = (Math.PI * 2 * k) / 3 - Math.PI / 2;
+                    const px = Math.cos(a) * dR * 0.72, py = Math.sin(a) * dR * 0.72;
+                    if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                }
+                ctx.closePath(); ctx.stroke();
+                ctx.restore();
+                ctx.restore();
+            }
+
+            // 3) Дуга падающей кометы с плотным шлейфом искр (фаза 0.08..0.82)
+            if (!revealed && p >= 0.06 && p <= 0.84) {
+                const cp = Math.min(1, (p - 0.06) / 0.76);
+                const ease = 1 - Math.pow(1 - cp, 2.3);
+                // Квадратичная кривая Безье: от верхнего левого края дугой прямо в центр!
+                const sx = -W * 0.08, sy = H * 0.12;
+                const mx = W * 0.62, my = H * 0.04;
+                const ex = cx, ey = cy;
+                const inv = 1 - ease;
+                const bx = inv * inv * sx + 2 * inv * ease * mx + ease * ease * ex;
+                const by = inv * inv * sy + 2 * inv * ease * my + ease * ease * ey;
+
+                for (let k = 0; k < 5; k++) {
+                    trail.push({
+                        x: bx + (Math.random() - 0.5) * 14,
+                        y: by + (Math.random() - 0.5) * 14,
+                        vx: (Math.random() - 0.5) * 1.6,
+                        vy: (Math.random() - 0.5) * 1.6,
+                        r: 1.8 + Math.random() * 4.5,
+                        life: 1,
+                        col: Math.random() < 0.25 ? '#ffffff' : curCol
+                    });
+                }
+
+                // Рисуем шлейф
+                for (let i = trail.length - 1; i >= 0; i--) {
+                    const tp = trail[i];
+                    tp.x += tp.vx; tp.y += tp.vy; tp.life -= 0.036;
+                    if (tp.life <= 0) { trail.splice(i, 1); continue; }
+                    ctx.save();
+                    ctx.globalAlpha = tp.life * 0.85;
+                    ctx.shadowBlur = 14; ctx.shadowColor = tp.col;
+                    ctx.fillStyle = tp.col;
+                    ctx.beginPath(); ctx.arc(tp.x, tp.y, tp.r * tp.life, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                }
+
+                // Ядро кометы
+                ctx.save();
+                const coreR = 24 + ease * 26;
+                const cg = ctx.createRadialGradient(bx, by, 2, bx, by, coreR * 2.2);
+                cg.addColorStop(0, '#ffffff');
+                cg.addColorStop(0.32, curCol);
+                cg.addColorStop(1, 'transparent');
+                ctx.fillStyle = cg;
+                ctx.beginPath(); ctx.arc(bx, by, coreR * 2.2, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+
+            // 4) Детонация / ударная волна и лучи света (god-rays) на p >= 0.82
+            if (p >= 0.82 && !impactTriggered) {
+                impactTriggered = true;
+                for (let i = 0; i < 85; i++) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const spd = 2.5 + Math.random() * 14;
+                    burstSparks.push({
+                        x: cx, y: cy,
+                        vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+                        r: 2 + Math.random() * 4.5, life: 1,
+                        col: (i % 3 === 0) ? '#ffffff' : (bestRarity === 'mythic' && i % 3 === 1 ? '#fde047' : bestMeta.beam)
+                    });
+                }
+            }
+
+            if (p >= 0.82) {
+                const bp = Math.min(1, (p - 0.82) / 0.38);
+                // Вращающиеся объёмные лучи света (god-rays)
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(elapsed * 0.0005);
+                const rayAlpha = revealed ? 0.16 : (0.45 * (1 - bp * 0.5));
+                const rayCount = bestRarity === 'mythic' ? 14 : 10;
+                for (let i = 0; i < rayCount; i++) {
+                    ctx.rotate((Math.PI * 2) / rayCount);
+                    const rg = ctx.createLinearGradient(0, 0, Math.max(W, H) * 0.7, 0);
+                    rg.addColorStop(0, hexToRgba(bestMeta.beam, rayAlpha));
+                    rg.addColorStop(1, 'transparent');
+                    ctx.fillStyle = rg;
+                    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.max(W, H) * 0.7, -38); ctx.lineTo(Math.max(W, H) * 0.7, 38); ctx.closePath(); ctx.fill();
+                }
+                ctx.restore();
+
+                // Расходящиеся ударные кольца
+                if (bp < 1) {
+                    const ringRad = bp * Math.max(W, H) * 0.65;
+                    ctx.save();
+                    ctx.strokeStyle = hexToRgba(bestMeta.beam, (1 - bp) * 0.9);
+                    ctx.lineWidth = 6 * (1 - bp) + 1;
+                    ctx.beginPath(); ctx.arc(cx, cy, ringRad, 0, Math.PI * 2); ctx.stroke();
+                    ctx.strokeStyle = hexToRgba('#ffffff', (1 - bp) * 0.8);
+                    ctx.lineWidth = 3 * (1 - bp);
+                    ctx.beginPath(); ctx.arc(cx, cy, ringRad * 0.72, 0, Math.PI * 2); ctx.stroke();
+                    // Ослепительная вспышка в момент удара
+                    if (bp < 0.45) {
+                        ctx.fillStyle = `rgba(255,255,255,${(1 - bp / 0.45) * 0.85})`;
+                        ctx.fillRect(0, 0, W, H);
+                    }
+                    ctx.restore();
+                }
+
+                // Взрывные искры
+                for (let i = burstSparks.length - 1; i >= 0; i--) {
+                    const sp = burstSparks[i];
+                    sp.x += sp.vx; sp.y += sp.vy;
+                    sp.vx *= 0.96; sp.vy *= 0.96;
+                    sp.life -= 0.022;
+                    if (sp.life <= 0) { burstSparks.splice(i, 1); continue; }
+                    ctx.save();
+                    ctx.globalAlpha = sp.life;
+                    ctx.shadowBlur = 12; ctx.shadowColor = sp.col;
+                    ctx.fillStyle = sp.col;
+                    ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2); ctx.fill();
+                    ctx.restore();
+                }
+            }
+
+            if (!revealed && p >= 0.94) renderRevealCards();
+            requestAnimationFrame(drawFrame);
+        };
+        requestAnimationFrame(drawFrame);
     }
 
     window.PP_WISH_FREE = function(tierKey) {
@@ -1239,8 +1855,8 @@
         if (!isAdm) data.dust -= cost;
         const drops = [];
         for (let i = 0; i < n; i++) {
-            const w = (n === 10 && i === 9 && !drops.some(d => RARITY_ORDER[d.item.rarity] >= 3))
-                ? { common: 0, rare: 0, epic: 55, legendary: 35, mythic: 10 }
+            const w = (n === 10 && i === 9 && !drops.some(d => RARITY_ORDER[d.item.rarity] >= 4))
+                ? { common: 0, uncommon: 0, rare: 0, epic: 55, legendary: 35, mythic: 10 }
                 : PAID_WISH_WEIGHTS;
             drops.push(ROLL_ONE_ITEM(data, w, null, 12));
         }
@@ -1310,7 +1926,7 @@
         const vp = document.getElementById('pp-reel-vp');
         const strip = document.getElementById('pp-reel-strip');
         if (vp && strip) {
-            const slotW = 140; // 132px + 8px gap
+            const slotW = 140;
             const vpCenter = (vp.offsetWidth || 560) / 2;
             const jitter = Math.floor((Math.random() - 0.5) * 40);
             const targetX = -(WIN_IDX * slotW + 66 - vpCenter + jitter);
@@ -1653,7 +2269,7 @@
     };
 
     // ================================================================
-    // 10. ИНТЕРФЕЙС ВКЛАДОК: КАСТОМИЗАЦИЯ + СЕТЫ / ГАЧА / КЕЙСЫ / ТЕСТЫ / XP
+    // 10. ИНТЕРФЕЙС ВКЛАДОК: КАСТОМИЗАЦИЯ + НАСТРОЙКА СВЕЧЕНИЯ МИФИКА / ГАЧА / КЕЙСЫ
     // ================================================================
     window.PP_SET_SUBTAB = function(tab) {
         if (!['overview', 'customize', 'gacha', 'cases', 'tests', 'progress'].includes(tab)) return;
@@ -1679,6 +2295,34 @@
             <div style="display:inline-flex; gap:4px; align-items:center; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); border-radius:8px; padding:3px;">
                 <button class="btn-small ${sp === 'normal' ? 'btn-save' : ''}" style="padding:3px 9px; font-size:0.75rem;" onclick="PP_SET_ANIM_SPEED('normal')">🎬 Обычное</button>
                 <button class="btn-small ${sp === 'fast' ? 'btn-save' : ''}" style="padding:3px 9px; font-size:0.75rem;" onclick="PP_SET_ANIM_SPEED('fast')">⚡ Быстрое</button>
+            </div>`;
+    }
+
+    function BUILD_MYTHIC_GLOW_PICKER_HTML(pp) {
+        const cur = (pp.equipped && pp.equipped.mythicGlow) || 'auto';
+        const isCustomHex = /^#[0-9a-f]{6}$/i.test(cur) && !MYTHIC_GLOW_PRESETS.some(p => p.id.toLowerCase() === cur.toLowerCase());
+        const pickerVal = /^#[0-9a-f]{6}$/i.test(cur) ? cur : '#ff4d8d';
+        return `
+            <div style="background:linear-gradient(90deg, rgba(255,77,141,0.12), rgba(20,18,22,0.92)); border:1px solid rgba(255,77,141,0.52); border-radius:10px; padding:10px 13px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; text-align:left;">
+                <div>
+                    <b style="color:#ff85b3; font-size:0.86rem;">✦ Цвет свечения Мифических рамок</b>
+                    <div style="font-size:0.75rem; color:var(--ui-muted,#bbb); margin-top:2px;">
+                        У каждой Мифической рамки своя анимация (пламя, орбита, молнии, лепестки, вихрь, нимб) — выберите её родной цвет, Призму или любой свой оттенок!
+                    </div>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    ${MYTHIC_GLOW_PRESETS.map(p => {
+                        const on = cur.toLowerCase() === p.id.toLowerCase();
+                        return `<button data-custom-bg="1" title="${ESC(p.label)}" onclick="PP_SET_MYTHIC_GLOW('${p.id}')"
+                            style="width:26px; height:26px; padding:0; border-radius:50%; cursor:pointer; background:${p.swatch};
+                                   border:${on ? '2.5px solid #fff' : '1.5px solid rgba(255,255,255,0.28)'};
+                                   box-shadow:${on ? '0 0 12px #fff' : 'none'}; transform:${on ? 'scale(1.16)' : 'scale(1)'};"></button>`;
+                    }).join('')}
+                    <label title="Выбрать любой произвольный цвет свечения" style="display:inline-flex; align-items:center; gap:4px; background:var(--ui-panel,#221f1c); border:${isCustomHex ? '2px solid #fff' : '1px solid var(--ui-border-strong,#695c4c)'}; border-radius:8px; padding:3px 7px; font-size:0.74rem; cursor:pointer; color:#eee;">
+                        🎨 Свой:
+                        <input type="color" value="${pickerVal}" onchange="PP_SET_MYTHIC_GLOW(this.value)" style="width:22px; height:20px; border:none; padding:0; background:transparent; cursor:pointer;">
+                    </label>
+                </div>
             </div>`;
     }
 
@@ -1740,11 +2384,12 @@
             { id: 'legendary', lbl: '★ Легендарные' },
             { id: 'epic',      lbl: 'Эпические' },
             { id: 'rare',      lbl: 'Редкие' },
+            { id: 'uncommon',  lbl: 'Необычные' },
             { id: 'common',    lbl: 'Обычные' }
         ];
 
         const adminNote = isAdm
-            ? `<div style="background:rgba(255,77,141,0.12); border:1px solid #ff4d8d; border-radius:9px; padding:7px 12px; margin-bottom:10px; font-size:0.8rem; color:#ffe4e6; text-align:left;">👑 <b>Режим Администратора:</b> все 40 баннеров, 40 рамок (включая Легендарные и Мифические арты), все коллекции, титулы и чаты открыты сразу!</div>`
+            ? `<div style="background:rgba(255,77,141,0.12); border:1px solid #ff4d8d; border-radius:9px; padding:7px 12px; margin-bottom:10px; font-size:0.8rem; color:#ffe4e6; text-align:left;">👑 <b>Режим Администратора:</b> все ${cntOf('banner')} баннеров, ${cntOf('frame')} рамок (6 уровней редкости), ${COLLECTIONS.length} коллекций, титулы и чаты открыты сразу!</div>`
             : '';
 
         const filterBar = `
@@ -1782,6 +2427,8 @@
                 <button class="btn-small ${lim.customBanner ? 'btn-save' : ''}" onclick="PP_UPLOAD_CUSTOM_BANNER()">${lim.customBanner ? '📷 Загрузить баннер' : '🔒 С 5 ур.'}</button>
             </div>` : '';
 
+        const mythicGlowBar = (cat === 'frame') ? BUILD_MYTHIC_GLOW_PICKER_HTML(pp) : '';
+
         const cards = items.map(it => {
             const owned = isAdm || pp.unlocked.includes(it.id);
             const eq = pp.equipped[it.type] === it.id;
@@ -1791,10 +2438,9 @@
             let preview = '';
             if (it.type === 'banner') {
                 if (it.img) {
-                    preview = `<div class="pp-bn-base pp-bn-art" style="height:82px; border-radius:8px; border:1.5px solid ${rm.color}; background:linear-gradient(90deg, rgba(12,11,14,0.52), rgba(12,11,14,0.08)), url('${it.img}') center right/cover no-repeat; display:flex; align-items:flex-end; justify-content:space-between; padding:6px 8px;">
-                        ${it.rarity === 'mythic' && it.fx ? BUILD_FX_PARTICLES_HTML(it.fx, 6) : ''}
+                    preview = `<div class="pp-bn-base pp-bn-art ${it.rarity === 'mythic' ? 'pp-bn-mythic-live' : ''}" style="height:82px; border-radius:8px; border:1.5px solid ${rm.color}; background:linear-gradient(90deg, rgba(12,11,14,0.52), rgba(12,11,14,0.08)), url('${it.img}') center right/cover no-repeat; display:flex; align-items:flex-end; justify-content:space-between; padding:6px 8px;">
                         <span style="font-size:0.72rem; background:rgba(0,0,0,0.68); padding:2px 7px; border-radius:6px; color:${rm.color}; font-weight:800; position:relative; z-index:3;">${rm.stars}</span>
-                        ${it.fx ? `<span style="font-size:0.66rem; background:rgba(0,0,0,0.65); padding:2px 6px; border-radius:6px; color:#e5e7eb; position:relative; z-index:3;">✨ Live FX</span>` : ''}
+                        ${it.fx ? `<span style="font-size:0.66rem; background:rgba(0,0,0,0.68); padding:2px 6px; border-radius:6px; color:#e5e7eb; position:relative; z-index:3;">✨ 60fps FX</span>` : ''}
                     </div>`;
                 } else {
                     preview = `<div class="pp-bn-base ${it.cls}" style="height:74px; border-radius:8px; border:1px solid ${rm.color}; display:flex; align-items:flex-end; padding:6px 8px;">
@@ -1804,10 +2450,10 @@
                 }
             } else if (it.type === 'frame') {
                 if (it.img) {
-                    preview = `<div style="display:flex; justify-content:center; padding:14px 0;">
+                    preview = `<div style="display:flex; justify-content:center; padding:16px 0;">
                         <span class="pp-av-stage">
                             <div class="pp-fr-art-host" style="width:62px; height:62px; border-radius:50%; background:radial-gradient(circle, #2a2420, #12100f); display:flex; align-items:center; justify-content:center; font-size:1.45rem;">${it.icon || '👤'}</div>
-                            <img src="${it.img}" alt="" class="pp-fr-img is-${it.rarity}" loading="lazy">
+                            ${BUILD_FRAME_ART_OVERLAY_HTML(it, pp)}
                         </span>
                     </div>`;
                 } else {
@@ -1841,6 +2487,11 @@
                     <small style="color:var(--ui-muted,#888); font-size:0.7rem !important; text-align:center;">${unlockHint}Гача и Кейсы</small>`;
             }
 
+            const auraNameMap = { flame: '🔥 Пламя', orbit: '🌌 Орбита', petals: '🌸 Лепестки', electric: '⚡ Разряд', mist: '🦇 Дымка', halo: '☀️ Лучи', vortex: '🌀 Вихрь', foxfire: '🦊 Лисий огонь', prism: '🌈 Призма' };
+            const subLine = setInfo
+                ? `${setInfo.icon} ${ESC(setInfo.style)}${it.auraFx ? ' • ' + (auraNameMap[it.auraFx] || '') : ''}`
+                : '';
+
             return `
                 <div class="pp-cos-card ${eq ? 'is-equipped' : ''} ${it.rarity === 'mythic' ? 'is-mythic-card' : ''} ${!owned ? 'is-locked' : ''}">
                     ${preview}
@@ -1848,7 +2499,7 @@
                         <b style="font-size:0.84rem; line-height:1.2;">${ESC(it.name)}</b>
                         <span style="font-size:0.67rem; color:${rm.color}; background:${rm.bg}; padding:1px 6px; border-radius:8px; font-weight:800; white-space:nowrap;">${rm.label}</span>
                     </div>
-                    ${setInfo ? `<div style="font-size:0.7rem; color:${setInfo.accent}; margin-top:-4px;">${setInfo.icon} ${ESC(setInfo.style)}</div>` : ''}
+                    ${subLine ? `<div style="font-size:0.7rem; color:${setInfo ? setInfo.accent : '#aaa'}; margin-top:-4px;">${subLine}</div>` : ''}
                     <div style="margin-top:auto; display:flex; flex-direction:column; gap:3px;">${actionBtn}</div>
                 </div>`;
         }).join('');
@@ -1865,6 +2516,7 @@
             </div>
             ${filterBar}
             ${customBannerRow}
+            ${mythicGlowBar}
             <div class="pp-card-grid">${cards || '<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--ui-muted,#888);">В этой редкости пока нет предметов выбранной категории.</div>'}</div>`;
     }
 
@@ -1873,25 +2525,42 @@
         const isAdm = IS_BYPASS_ADMIN();
         const featuredMyths = COSMETICS.filter(c => c.rarity === 'mythic' && c.img).slice(0, 5);
 
+        // Обновлённые витрины «Бесплатные призывы по таймеру (МСК)» с нарисованными артами!
         const freeCards = ['daily', 'weekly', 'monthly'].map(tk => {
             const cfg = FREE_WISH_POOLS[tk];
             const ready = isAdm || (pp.gacha[cfg.field] !== msk[cfg.keyProp]);
             const remMs = msk[cfg.remProp];
-            const chTxt = tk === 'daily' ? 'Обыч. 46% • Редк. 30% • Эпик 15% • Лег. 7% • ✦ Миф 2%'
-                : (tk === 'weekly' ? 'Редк. 38% • Эпик 34% • Лег. 21% • ✦ Мифик 7%' : 'Эпик 22% • Лег. 52% • ✦ Мифик 26%!');
+            const durMs = msk[cfg.durProp] || 86400000;
+            const progPct = ready ? 100 : Math.max(4, Math.min(98, Math.round((1 - remMs / durMs) * 100)));
+            const chTxt = tk === 'daily' ? 'Эпик 11% • Лег. 5% • ✦ Мифик 2%'
+                : (tk === 'weekly' ? 'Редк. 32% • Эпик 36% • Лег. 23% • ✦ Миф 9%' : 'Эпик 20% • Лег. 52% • ✦ Мифик 28%!');
+
             return `
-                <div class="pp-gacha-card ${ready ? 'is-ready' : ''}">
-                    <div>
-                        <div style="font-size:2rem; margin-bottom:3px;">${cfg.icon}</div>
-                        <div style="font-weight:700; font-size:0.96rem; color:var(--ui-accent,#e6c88c);">${cfg.label}</div>
-                        <div style="font-size:0.74rem; color:var(--ui-muted,#888); margin-top:2px;">Сброс: ${cfg.resetTxt}</div>
-                        <div style="font-size:0.73rem; color:var(--ui-muted,#aaa); margin-top:6px; background:var(--ui-panel,#221f1c); padding:5px 6px; border-radius:6px;">${chTxt}</div>
+                <div class="pp-free-wish-card ${ready ? 'is-ready' : ''}"
+                     style="--pp-wc:${cfg.accent}; --pp-wg:${cfg.glow}; background:linear-gradient(180deg, rgba(10,9,20,0.42) 0%, rgba(10,9,20,0.72) 55%, rgba(8,7,16,0.95) 100%), url('${cfg.img}') center right / cover no-repeat;">
+                    <div style="position:relative; z-index:2;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
+                            <span style="font-size:0.68rem; font-weight:800; padding:2px 8px; border-radius:999px; background:rgba(10,10,18,0.78); border:1px solid ${cfg.accent}; color:${cfg.accent};">${ESC(cfg.badge)}</span>
+                            ${ready ? `<span style="font-size:0.68rem; font-weight:800; padding:2px 7px; border-radius:999px; background:#166534; color:#dcfce7;">● ГОТОВО</span>` : ''}
+                        </div>
+                        <div style="font-weight:800; font-size:1.05rem; color:#fff; text-shadow:0 2px 8px #000;">${ESC(cfg.label)}</div>
+                        <div style="font-size:0.78rem; color:${cfg.accent}; font-weight:600; text-shadow:0 1px 6px #000;">${ESC(cfg.sub)}</div>
                     </div>
-                    <div>
+
+                    <div style="position:relative; z-index:2; display:flex; flex-direction:column; gap:7px;">
+                        <div style="font-size:0.72rem; color:#e5e7eb; background:rgba(8,8,16,0.72); border:1px solid rgba(255,255,255,0.12); padding:4px 7px; border-radius:7px; backdrop-filter:blur(2px);">
+                            ${chTxt}
+                        </div>
                         ${ready
-                            ? `<button class="btn-save" style="width:100%; padding:9px; font-size:0.88rem;" onclick="PP_WISH_FREE('${tk}')">🌠 ${isAdm ? 'Призвать (Админ ∞)' : 'Бесплатный призыв'}</button>`
-                            : `<div style="background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); border-radius:8px; padding:7px; font-size:0.8rem; color:var(--ui-muted,#aaa);">
-                                ✅ Призвано<br>Через: <b data-pp-rem="${tk}" style="color:var(--ui-accent,#e6c88c);">${FORMAT_REMAINING(remMs)}</b>
+                            ? `<button class="btn-save" style="width:100%; padding:9px; font-size:0.88rem; box-shadow:0 0 16px ${cfg.glow};" onclick="PP_WISH_FREE('${tk}')">🌠 ${isAdm ? 'Призвать (Админ ∞)' : 'Призвать бесплатно'}</button>`
+                            : `<div style="background:rgba(10,10,18,0.84); border:1px solid rgba(255,255,255,0.14); border-radius:8px; padding:7px 9px;">
+                                <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:#d1d5db; margin-bottom:4px;">
+                                    <span>⏳ До обновления</span>
+                                    <b data-pp-rem="${tk}" style="color:${cfg.accent};">${FORMAT_REMAINING(remMs)}</b>
+                                </div>
+                                <div style="height:4px; background:rgba(255,255,255,0.12); border-radius:4px; overflow:hidden;">
+                                    <div data-pp-prog="${tk}" style="width:${progPct}%; height:100%; background:${cfg.accent};"></div>
+                                </div>
                                </div>`}
                     </div>
                 </div>`;
@@ -1902,7 +2571,7 @@
                 <div style="font-size:0.83rem; display:flex; gap:11px; flex-wrap:wrap;">
                     <span>🕒 <b id="pp-msk-clock" style="color:var(--ui-accent,#e6c88c);">${msk.clockStr}</b></span>
                     <span>✨ Пыль: <b style="color:#c084fc;">${pp.dust || 0}</b></span>
-                    <span title="Гарант Эпик+ каждые 6 призывов">🔮 4★+: <b style="color:#c084fc;">${pp.gacha.pityEpic || 0}/6</b></span>
+                    <span title="Гарант Эпик+ (рисованный арт) каждые 6 призывов">🔮 4★+: <b style="color:#c084fc;">${pp.gacha.pityEpic || 0}/6</b></span>
                     <span title="Гарант Легендарка+ каждые 15 призывов">👑 5★+: <b style="color:#fde047;">${pp.gacha.pityLeg || 0}/15</b></span>
                     <span title="Гарант Мифический шедевр каждые 35 призывов">✦ 6★ Мифик: <b style="color:#ff4d8d;">${pp.gacha.pityMythic || 0}/35</b></span>
                 </div>
@@ -1916,7 +2585,7 @@
                             <span style="background:rgba(255,77,141,0.22); border:1px solid #ff4d8d; color:#ffe4e6; font-size:0.72rem; font-weight:800; padding:2px 10px; border-radius:999px;">✦ 6★ МИФИЧЕСКИЙ АСТРАЛЬНЫЙ ПРИЗЫВ</span>
                             <h3 style="margin:7px 0 4px 0; color:#fff; font-size:1.4rem; text-shadow:0 2px 12px rgba(0,0,0,0.9);">Созвездия Хроник Притишья</h3>
                             <div style="font-size:0.83rem; color:#e5e2f5; max-width:520px; line-height:1.42; text-shadow:0 1px 6px rgba(0,0,0,0.9);">
-                                40 баннеров и 40 рамок в 25 художественных стилях! Каждые <b>6</b> попыток — <b>Эпик+</b>, каждые <b>15</b> — <b>Легендарный арт 5★</b>, каждые <b>35</b> — <b>✦ Мифический шедевр 6★</b> с живыми эффектами.
+                                47 баннеров и 47 рамок в 32 художественных стилях! Каждые <b>6</b> попыток — <b>Эпический арт 4★</b>, каждые <b>15</b> — <b>Легендарный 5★</b>, каждые <b>35</b> — <b>✦ Мифический шедевр 6★</b> с настраиваемым цветом ауры.
                             </div>
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap; align-self:flex-end;">
@@ -1930,8 +2599,11 @@
                 </div>
             </div>
 
-            <div style="font-weight:700; color:var(--ui-accent,#e6c88c); font-size:0.9rem; margin-bottom:8px; text-align:left;">🎁 Бесплатные призывы по таймеру (МСК)</div>
-            <div class="pp-gacha-grid">${freeCards}</div>`;
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; text-align:left;">
+                <span style="font-weight:800; color:var(--ui-accent,#e6c88c); font-size:0.92rem;">✨ Астральные дары по расписанию (МСК)</span>
+                <small style="color:var(--ui-muted,#888);">Сброс точно по серверному времени</small>
+            </div>
+            <div class="pp-free-wish-grid">${freeCards}</div>`;
     }
 
     function BUILD_CASES_TAB_HTML(pp) {
@@ -1951,7 +2623,7 @@
                 <div class="pp-drop-reveal" style="background:linear-gradient(135deg, ${rm.bg}, #161412); border:2px solid ${rm.color}; box-shadow:0 0 26px ${rm.glow}; border-radius:12px; padding:14px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
                     ${confettiHtml}
                     <div style="display:flex; align-items:center; gap:12px;">
-                        <div style="width:74px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">${BUILD_DROP_THUMB_HTML(drop.item, rm)}</div>
+                        <div style="width:74px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">${BUILD_DROP_THUMB_HTML(drop.item, rm, pp)}</div>
                         <div>
                             <div style="font-size:0.75rem; color:${rm.color}; font-weight:800; text-transform:uppercase;">${ESC(drop.caseName || 'Кейс')} • ${rm.stars} ${rm.label} (${typeLbl})</div>
                             <div style="font-size:1.15rem; font-weight:800; color:#fff; margin:2px 0;">✨ ${ESC(drop.item.name)}</div>
@@ -2340,8 +3012,15 @@
         const clk = document.getElementById('pp-msk-clock');
         if (clk) clk.textContent = msk.clockStr;
         ['daily', 'weekly', 'monthly'].forEach(tk => {
+            const cfg = FREE_WISH_POOLS[tk];
+            const rem = msk[cfg.remProp];
             const el = document.querySelector(`[data-pp-rem="${tk}"]`);
-            if (el) el.textContent = FORMAT_REMAINING(msk[FREE_WISH_POOLS[tk].remProp]);
+            if (el) el.textContent = FORMAT_REMAINING(rem);
+            const bar = document.querySelector(`[data-pp-prog="${tk}"]`);
+            if (bar) {
+                const dur = msk[cfg.durProp] || 86400000;
+                bar.style.width = `${Math.max(4, Math.min(98, Math.round((1 - rem / dur) * 100)))}%`;
+            }
         });
     }
 
