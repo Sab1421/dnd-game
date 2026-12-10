@@ -1,0 +1,752 @@
+{
+  "version": "v8_dice",
+  "count": 55,
+  "splitPedestalCount": 30,
+  "items": [
+    {
+      "id": "dc_com_stone",
+      "rarity": "common",
+      "name": "Треснувший Камень",
+      "img": "assets/dice/dc_com_stone.webp",
+      "glow": "#9ca3af",
+      "hasPedestal": true,
+      "pivot": [
+        50.6,
+        43.3
+      ],
+      "dieImg": "assets/dice/split/dc_com_stone_die.webp",
+      "baseImg": "assets/dice/split/dc_com_stone_base.webp"
+    },
+    {
+      "id": "dc_unc_jade",
+      "rarity": "uncommon",
+      "name": "Лесной Нефрит",
+      "img": "assets/dice/dc_unc_jade.webp",
+      "glow": "#4ade80",
+      "hasPedestal": true,
+      "pivot": [
+        49.8,
+        43.4
+      ],
+      "dieImg": "assets/dice/split/dc_unc_jade_die.webp",
+      "baseImg": "assets/dice/split/dc_unc_jade_base.webp"
+    },
+    {
+      "id": "dc_rar_sapphire",
+      "rarity": "rare",
+      "name": "Сапфировая Филигрань",
+      "img": "assets/dice/dc_rar_sapphire.webp",
+      "glow": "#38bdf8",
+      "hasPedestal": true,
+      "pivot": [
+        49.1,
+        43.6
+      ],
+      "dieImg": "assets/dice/split/dc_rar_sapphire_die.webp",
+      "baseImg": "assets/dice/split/dc_rar_sapphire_base.webp"
+    },
+    {
+      "id": "dc_epi_amethyst",
+      "rarity": "epic",
+      "name": "Тайный Аметист",
+      "img": "assets/dice/dc_epi_amethyst.webp",
+      "glow": "#c084fc",
+      "hasPedestal": true,
+      "pivot": [
+        50.6,
+        43.9
+      ],
+      "dieImg": "assets/dice/split/dc_epi_amethyst_die.webp",
+      "baseImg": "assets/dice/split/dc_epi_amethyst_base.webp"
+    },
+    {
+      "id": "dc_leg_dragon_magma",
+      "rarity": "legendary",
+      "name": "Драконья Магма",
+      "img": "assets/dice/dc_leg_dragon_magma.webp",
+      "glow": "#f97316",
+      "hasPedestal": true,
+      "pivot": [
+        52.3,
+        45.7
+      ],
+      "dieImg": "assets/dice/split/dc_leg_dragon_magma_die.webp",
+      "baseImg": "assets/dice/split/dc_leg_dragon_magma_base.webp"
+    },
+    {
+      "id": "dc_myt_astral_orbit",
+      "rarity": "mythic",
+      "name": "Астральная Орбита",
+      "img": "assets/dice/dc_myt_astral_orbit.webp",
+      "glow": "#fbbf24",
+      "hasPedestal": true,
+      "pivot": [
+        51.8,
+        47.0
+      ],
+      "dieImg": "assets/dice/split/dc_myt_astral_orbit_die.webp",
+      "baseImg": "assets/dice/split/dc_myt_astral_orbit_base.webp"
+    },
+    {
+      "id": "dc_com_wood",
+      "rarity": "common",
+      "name": "Старый Дуб",
+      "img": "assets/dice/dc_com_wood.webp",
+      "glow": "#b45309",
+      "hasPedestal": true,
+      "pivot": [
+        49.8,
+        43.6
+      ],
+      "dieImg": "assets/dice/split/dc_com_wood_die.webp",
+      "baseImg": "assets/dice/split/dc_com_wood_base.webp"
+    },
+    {
+      "id": "dc_com_iron",
+      "rarity": "common",
+      "name": "Ржавое Железо",
+      "img": "assets/dice/dc_com_iron.webp",
+      "glow": "#94a3b8",
+      "hasPedestal": true,
+      "pivot": [
+        49.8,
+        43.5
+      ],
+      "dieImg": "assets/dice/split/dc_com_iron_die.webp",
+      "baseImg": "assets/dice/split/dc_com_iron_base.webp"
+    },
+    {
+      "id": "dc_com_bone",
+      "rarity": "common",
+      "name": "Резная Кость",
+      "img": "assets/dice/dc_com_bone.webp",
+      "glow": "#e7d5b8",
+      "hasPedestal": true,
+      "pivot": [
+        50.2,
+        43.5
+      ],
+      "dieImg": "assets/dice/split/dc_com_bone_die.webp",
+      "baseImg": "assets/dice/split/dc_com_bone_base.webp"
+    },
+    {
+      "id": "dc_unc_copper",
+      "rarity": "uncommon",
+      "name": "Патинированная Медь",
+      "img": "assets/dice/dc_unc_copper.webp",
+      "glow": "#2dd4bf",
+      "hasPedestal": true,
+      "pivot": [
+        50.1,
+        43.5
+      ],
+      "dieImg": "assets/dice/split/dc_unc_copper_die.webp",
+      "baseImg": "assets/dice/split/dc_unc_copper_base.webp"
+    },
+    {
+      "id": "dc_unc_obsidian",
+      "rarity": "uncommon",
+      "name": "Тёмный Обсидиан",
+      "img": "assets/dice/dc_unc_obsidian.webp",
+      "glow": "#64748b",
+      "hasPedestal": true,
+      "pivot": [
+        49.7,
+        43.4
+      ],
+      "dieImg": "assets/dice/split/dc_unc_obsidian_die.webp",
+      "baseImg": "assets/dice/split/dc_unc_obsidian_base.webp"
+    },
+    {
+      "id": "dc_unc_leather",
+      "rarity": "uncommon",
+      "name": "Кожа и Рог",
+      "img": "assets/dice/dc_unc_leather.webp",
+      "glow": "#d97706",
+      "hasPedestal": true,
+      "pivot": [
+        49.8,
+        43.3
+      ],
+      "dieImg": "assets/dice/split/dc_unc_leather_die.webp",
+      "baseImg": "assets/dice/split/dc_unc_leather_base.webp"
+    },
+    {
+      "id": "dc_rar_ice",
+      "rarity": "rare",
+      "name": "Ледниковый Кристалл",
+      "img": "assets/dice/dc_rar_ice.webp",
+      "glow": "#7dd3fc",
+      "hasPedestal": true,
+      "pivot": [
+        50.3,
+        43.6
+      ],
+      "dieImg": "assets/dice/split/dc_rar_ice_die.webp",
+      "baseImg": "assets/dice/split/dc_rar_ice_base.webp"
+    },
+    {
+      "id": "dc_rar_clockwork",
+      "rarity": "rare",
+      "name": "Паровой Механизм",
+      "img": "assets/dice/dc_rar_clockwork.webp",
+      "glow": "#f59e0b",
+      "hasPedestal": true,
+      "pivot": [
+        49.8,
+        43.6
+      ],
+      "dieImg": "assets/dice/split/dc_rar_clockwork_die.webp",
+      "baseImg": "assets/dice/split/dc_rar_clockwork_base.webp"
+    },
+    {
+      "id": "dc_rar_seaglass",
+      "rarity": "rare",
+      "name": "Морское Стекло",
+      "img": "assets/dice/dc_rar_seaglass.webp",
+      "glow": "#2dd4bf",
+      "hasPedestal": true,
+      "pivot": [
+        48.4,
+        43.4
+      ],
+      "dieImg": "assets/dice/split/dc_rar_seaglass_die.webp",
+      "baseImg": "assets/dice/split/dc_rar_seaglass_base.webp"
+    },
+    {
+      "id": "dc_epi_storm",
+      "rarity": "epic",
+      "name": "Грозовая Молния",
+      "img": "assets/dice/dc_epi_storm.webp",
+      "glow": "#38bdf8",
+      "hasPedestal": true,
+      "pivot": [
+        49.5,
+        43.2
+      ],
+      "dieImg": "assets/dice/split/dc_epi_storm_die.webp",
+      "baseImg": "assets/dice/split/dc_epi_storm_base.webp"
+    },
+    {
+      "id": "dc_epi_void",
+      "rarity": "epic",
+      "name": "Некротическая Бездна",
+      "img": "assets/dice/dc_epi_void.webp",
+      "glow": "#a855f7",
+      "hasPedestal": true,
+      "pivot": [
+        48.6,
+        43.1
+      ],
+      "dieImg": "assets/dice/split/dc_epi_void_die.webp",
+      "baseImg": "assets/dice/split/dc_epi_void_base.webp"
+    },
+    {
+      "id": "dc_epi_bramble",
+      "rarity": "epic",
+      "name": "Живой Терновник",
+      "img": "assets/dice/dc_epi_bramble.webp",
+      "glow": "#4ade80",
+      "hasPedestal": true,
+      "pivot": [
+        47.6,
+        43.8
+      ],
+      "dieImg": "assets/dice/split/dc_epi_bramble_die.webp",
+      "baseImg": "assets/dice/split/dc_epi_bramble_base.webp"
+    },
+    {
+      "id": "dc_leg_solar",
+      "rarity": "legendary",
+      "name": "Ангельский Свет",
+      "img": "assets/dice/dc_leg_solar.webp",
+      "glow": "#fde047",
+      "hasPedestal": true,
+      "pivot": [
+        48.8,
+        43.4
+      ],
+      "dieImg": "assets/dice/split/dc_leg_solar_die.webp",
+      "baseImg": "assets/dice/split/dc_leg_solar_base.webp"
+    },
+    {
+      "id": "dc_leg_hellfire",
+      "rarity": "legendary",
+      "name": "Адское Пламя",
+      "img": "assets/dice/dc_leg_hellfire.webp",
+      "glow": "#ef4444",
+      "hasPedestal": true,
+      "pivot": [
+        48.0,
+        45.0
+      ],
+      "dieImg": "assets/dice/split/dc_leg_hellfire_die.webp",
+      "baseImg": "assets/dice/split/dc_leg_hellfire_base.webp"
+    },
+    {
+      "id": "dc_leg_dwarven",
+      "rarity": "legendary",
+      "name": "Кузница Дварфов",
+      "img": "assets/dice/dc_leg_dwarven.webp",
+      "glow": "#fb923c",
+      "hasPedestal": true,
+      "pivot": [
+        48.5,
+        43.6
+      ],
+      "dieImg": "assets/dice/split/dc_leg_dwarven_die.webp",
+      "baseImg": "assets/dice/split/dc_leg_dwarven_base.webp"
+    },
+    {
+      "id": "dc_myt_nebula",
+      "rarity": "mythic",
+      "name": "Космическая Туманность",
+      "img": "assets/dice/dc_myt_nebula.webp",
+      "glow": "#e879f9",
+      "hasPedestal": true,
+      "pivot": [
+        46.7,
+        44.6
+      ],
+      "dieImg": "assets/dice/split/dc_myt_nebula_die.webp",
+      "baseImg": "assets/dice/split/dc_myt_nebula_base.webp"
+    },
+    {
+      "id": "dc_myt_chrono",
+      "rarity": "mythic",
+      "name": "Хроно-Сфера Времени",
+      "img": "assets/dice/dc_myt_chrono.webp",
+      "glow": "#38bdf8",
+      "hasPedestal": true,
+      "pivot": [
+        40.5,
+        48.6
+      ],
+      "dieImg": "assets/dice/split/dc_myt_chrono_die.webp",
+      "baseImg": "assets/dice/split/dc_myt_chrono_base.webp"
+    },
+    {
+      "id": "dc_myt_starcore",
+      "rarity": "mythic",
+      "name": "Ядро Божественной Звезды",
+      "img": "assets/dice/dc_myt_starcore.webp",
+      "glow": "#fef08a",
+      "hasPedestal": true,
+      "pivot": [
+        47.6,
+        43.7
+      ],
+      "dieImg": "assets/dice/split/dc_myt_starcore_die.webp",
+      "baseImg": "assets/dice/split/dc_myt_starcore_base.webp"
+    },
+    {
+      "id": "dc_myt_eldritch",
+      "rarity": "mythic",
+      "name": "Кристалл Вечной Бездны",
+      "img": "assets/dice/dc_myt_eldritch.webp",
+      "glow": "#c084fc",
+      "hasPedestal": true,
+      "pivot": [
+        42.8,
+        45.8
+      ],
+      "dieImg": "assets/dice/split/dc_myt_eldritch_die.webp",
+      "baseImg": "assets/dice/split/dc_myt_eldritch_base.webp"
+    },
+    {
+      "id": "dc_com_wood_cube",
+      "rarity": "common",
+      "name": "Дубовый Куб",
+      "img": "assets/dice/dc_com_wood_cube.webp",
+      "glow": "#b45309",
+      "hasPedestal": true,
+      "pivot": [
+        50.1,
+        44.5
+      ],
+      "dieImg": "assets/dice/split/dc_com_wood_cube_die.webp",
+      "baseImg": "assets/dice/split/dc_com_wood_cube_base.webp"
+    },
+    {
+      "id": "dc_com_slate",
+      "rarity": "common",
+      "name": "Каменный Сланец",
+      "img": "assets/dice/dc_com_slate.webp",
+      "glow": "#94a3b8",
+      "hasPedestal": true,
+      "pivot": [
+        50.5,
+        44.4
+      ],
+      "dieImg": "assets/dice/split/dc_com_slate_die.webp",
+      "baseImg": "assets/dice/split/dc_com_slate_base.webp"
+    },
+    {
+      "id": "dc_com_terracotta",
+      "rarity": "common",
+      "name": "Глиняный Октаэдр",
+      "img": "assets/dice/dc_com_terracotta.webp",
+      "glow": "#c27849",
+      "hasPedestal": true,
+      "pivot": [
+        49.8,
+        46.7
+      ],
+      "dieImg": "assets/dice/split/dc_com_terracotta_die.webp",
+      "baseImg": "assets/dice/split/dc_com_terracotta_base.webp"
+    },
+    {
+      "id": "dc_com_ivory",
+      "rarity": "common",
+      "name": "Слоновая Кость",
+      "img": "assets/dice/dc_com_ivory.webp",
+      "glow": "#e7d5b8",
+      "hasPedestal": true,
+      "pivot": [
+        50.4,
+        46.6
+      ],
+      "dieImg": "assets/dice/split/dc_com_ivory_die.webp",
+      "baseImg": "assets/dice/split/dc_com_ivory_base.webp"
+    },
+    {
+      "id": "dc_com_rustrock",
+      "rarity": "common",
+      "name": "Медный Самородок",
+      "img": "assets/dice/dc_com_rustrock.webp",
+      "glow": "#b87333",
+      "hasPedestal": true,
+      "pivot": [
+        50.0,
+        45.1
+      ],
+      "dieImg": "assets/dice/split/dc_com_rustrock_die.webp",
+      "baseImg": "assets/dice/split/dc_com_rustrock_base.webp"
+    },
+    {
+      "id": "dc_unc_patina_cube",
+      "rarity": "uncommon",
+      "name": "Медный Куб Патины",
+      "img": "assets/dice/dc_unc_patina_cube.webp",
+      "glow": "#34d399",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_unc_patina_cube.webp"
+    },
+    {
+      "id": "dc_unc_slate_bronze",
+      "rarity": "uncommon",
+      "name": "Бронзовый Сланец",
+      "img": "assets/dice/dc_unc_slate_bronze.webp",
+      "glow": "#a38968",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_unc_slate_bronze.webp"
+    },
+    {
+      "id": "dc_unc_bone_rune",
+      "rarity": "uncommon",
+      "name": "Руническая Кость",
+      "img": "assets/dice/dc_unc_bone_rune.webp",
+      "glow": "#d6c3a5",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_unc_bone_rune.webp"
+    },
+    {
+      "id": "dc_unc_brass",
+      "rarity": "uncommon",
+      "name": "Старинная Латунь",
+      "img": "assets/dice/dc_unc_brass.webp",
+      "glow": "#d4af37",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_unc_brass.webp"
+    },
+    {
+      "id": "dc_unc_teal_jade",
+      "rarity": "uncommon",
+      "name": "Изумрудный Малахит",
+      "img": "assets/dice/dc_unc_teal_jade.webp",
+      "glow": "#10b981",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_unc_teal_jade.webp"
+    },
+    {
+      "id": "dc_rar_frost_rune",
+      "rarity": "rare",
+      "name": "Северные Руны Льда",
+      "img": "assets/dice/dc_rar_frost_rune.webp",
+      "glow": "#7dd3fc",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_rar_frost_rune.webp"
+    },
+    {
+      "id": "dc_rar_steampunk_cube",
+      "rarity": "rare",
+      "name": "Куб Стимпанка",
+      "img": "assets/dice/dc_rar_steampunk_cube.webp",
+      "glow": "#f59e0b",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_rar_steampunk_cube.webp"
+    },
+    {
+      "id": "dc_rar_amethyst_cryst",
+      "rarity": "rare",
+      "name": "Кристалл Аметиста",
+      "img": "assets/dice/dc_rar_amethyst_cryst.webp",
+      "glow": "#c084fc",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_rar_amethyst_cryst.webp"
+    },
+    {
+      "id": "dc_rar_aqua_filigree",
+      "rarity": "rare",
+      "name": "Аквамариновый Узор",
+      "img": "assets/dice/dc_rar_aqua_filigree.webp",
+      "glow": "#2dd4bf",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_rar_aqua_filigree.webp"
+    },
+    {
+      "id": "dc_rar_midnight_saph",
+      "rarity": "rare",
+      "name": "Полуночный Сапфир",
+      "img": "assets/dice/dc_rar_midnight_saph.webp",
+      "glow": "#60a5fa",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_rar_midnight_saph.webp"
+    },
+    {
+      "id": "dc_epi_lightning",
+      "rarity": "epic",
+      "name": "Сфера Шторма",
+      "img": "assets/dice/dc_epi_lightning.webp",
+      "glow": "#38bdf8",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_epi_lightning.webp"
+    },
+    {
+      "id": "dc_epi_necrotic",
+      "rarity": "epic",
+      "name": "Проклятый Изумруд",
+      "img": "assets/dice/dc_epi_necrotic.webp",
+      "glow": "#4ade80",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_epi_necrotic.webp"
+    },
+    {
+      "id": "dc_epi_forest_rune",
+      "rarity": "epic",
+      "name": "Лесной Рунный Камень",
+      "img": "assets/dice/dc_epi_forest_rune.webp",
+      "glow": "#84cc16",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_epi_forest_rune.webp"
+    },
+    {
+      "id": "dc_epi_blood_ruby",
+      "rarity": "epic",
+      "name": "Кровавый Рубин",
+      "img": "assets/dice/dc_epi_blood_ruby.webp",
+      "glow": "#ef4444",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_epi_blood_ruby.webp"
+    },
+    {
+      "id": "dc_epi_starlight",
+      "rarity": "epic",
+      "name": "Звёздное Сияние",
+      "img": "assets/dice/dc_epi_starlight.webp",
+      "glow": "#818cf8",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_epi_starlight.webp"
+    },
+    {
+      "id": "dc_leg_seraph",
+      "rarity": "legendary",
+      "name": "Крылья Серафима",
+      "img": "assets/dice/dc_leg_seraph.webp",
+      "glow": "#fde047",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_leg_seraph.webp"
+    },
+    {
+      "id": "dc_leg_demon_cube",
+      "rarity": "legendary",
+      "name": "Куб Повелителя Бездны",
+      "img": "assets/dice/dc_leg_demon_cube.webp",
+      "glow": "#ef4444",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_leg_demon_cube.webp"
+    },
+    {
+      "id": "dc_leg_forge_rune",
+      "rarity": "legendary",
+      "name": "Огненная Руна",
+      "img": "assets/dice/dc_leg_forge_rune.webp",
+      "glow": "#f97316",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_leg_forge_rune.webp"
+    },
+    {
+      "id": "dc_leg_phoenix",
+      "rarity": "legendary",
+      "name": "Крылья Феникса",
+      "img": "assets/dice/dc_leg_phoenix.webp",
+      "glow": "#fb923c",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_leg_phoenix.webp"
+    },
+    {
+      "id": "dc_leg_emerald_dragon",
+      "rarity": "legendary",
+      "name": "Нефритовый Дракон",
+      "img": "assets/dice/dc_leg_emerald_dragon.webp",
+      "glow": "#34d399",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_leg_emerald_dragon.webp"
+    },
+    {
+      "id": "dc_myt_astrolabe",
+      "rarity": "mythic",
+      "name": "Астролябия Хрономанта",
+      "img": "assets/dice/dc_myt_astrolabe.webp",
+      "glow": "#fbbf24",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_myt_astrolabe.webp"
+    },
+    {
+      "id": "dc_myt_celestial_halo",
+      "rarity": "mythic",
+      "name": "Солнечный Нимб",
+      "img": "assets/dice/dc_myt_celestial_halo.webp",
+      "glow": "#fef08a",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_myt_celestial_halo.webp"
+    },
+    {
+      "id": "dc_myt_star_prism",
+      "rarity": "mythic",
+      "name": "Звёздная Призма",
+      "img": "assets/dice/dc_myt_star_prism.webp",
+      "glow": "#38bdf8",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_myt_star_prism.webp"
+    },
+    {
+      "id": "dc_myt_rainbow_opal",
+      "rarity": "mythic",
+      "name": "Радужный Опал",
+      "img": "assets/dice/dc_myt_rainbow_opal.webp",
+      "glow": "#ff4d8d",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_myt_rainbow_opal.webp"
+    },
+    {
+      "id": "dc_myt_void_cube",
+      "rarity": "mythic",
+      "name": "Куб Сингулярности",
+      "img": "assets/dice/dc_myt_void_cube.webp",
+      "glow": "#a855f7",
+      "hasPedestal": false,
+      "pivot": [
+        50.0,
+        50.0
+      ],
+      "dieImg": "assets/dice/dc_myt_void_cube.webp"
+    }
+  ]
+}

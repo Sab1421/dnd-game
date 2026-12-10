@@ -1,12 +1,12 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 8.1 (Кубики и Скины, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
+// 🏆 ПРОФИЛЬ 8.2 (55 .webp Кубов с анимацией и пьедесталами, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
 // 47 БАННЕРОВ, 47 РАМОК, 20 СТИЛЕЙ ЧАТА (83 .WEBP АРТА),
 // 12 УНИКАЛЬНЫХ МИФИЧЕСКИХ СЦЕН БАННЕРОВ + 14 УНИКАЛЬНЫХ МИФИЧЕСКИХ
 // ЭФФЕКТОВ РАМОК + НАСТРОЙКА ЦВЕТА СВЕЧЕНИЯ, РОВНОЕ ОТОБРАЖЕНИЕ
 // КАСТОМИЗАЦИИ И РАМОК В ЧАТЕ ПОЛЬЗОВАТЕЛЕЙ (profile_plus.js)
 // Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
 // ================================================================
-(function INIT_PROFILE_PLUS_V8_1() {
+(function INIT_PROFILE_PLUS_V8_2() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
     const LS_SPEED_KEY = 'dnd_pp_anim_speed_v1';
@@ -270,30 +270,62 @@
         { id: 'ch_myth_phoenix', type: 'chat', rarity: 'mythic', name: 'Пламя Феникса',   img: 'assets/chats/ch_myth_phoenix.webp', fx: 'averno_inferno',badge: '🔥' },
         { id: 'ch_myth_neon',    type: 'chat', rarity: 'mythic', name: 'Неоновый Маготех',img: 'assets/chats/ch_myth_neon.webp',    fx: 'neon_grid',     badge: '⚡' },
 
-        // --- СКИНЫ КУБИКОВ / ДАЙСОВ (18 шт. по всем 6 редкостям) ---
-        { id: 'dc_default',        type: 'dice', rarity: 'common',    name: 'Кость Странника',    free: true, icon: '🎲', diceSkin: { bg1: '#3b332b', bg2: '#1b1714', edge: '#d2b278', text: '#f5efe6', glow: '#d2b278' } },
-        { id: 'dc_wood',           type: 'dice', rarity: 'common',    name: 'Дуб Таверны',        icon: '🪵', diceSkin: { bg1: '#6e4726', bg2: '#2d1a0d', edge: '#e0a96d', text: '#fff7ed', glow: '#d97706' } },
-        { id: 'dc_iron',           type: 'dice', rarity: 'common',    name: 'Кованое Железо',     icon: '⚒️', diceSkin: { bg1: '#525866', bg2: '#1e2229', edge: '#cbd5e1', text: '#f8fafc', glow: '#94a3b8' } },
-
-        { id: 'dc_emerald',        type: 'dice', rarity: 'uncommon',  name: 'Лесной Изумруд',     icon: '🌿', diceSkin: { bg1: '#15803d', bg2: '#052e16', edge: '#4ade80', text: '#dcfce7', glow: '#22c55e' } },
-        { id: 'dc_frost',          type: 'dice', rarity: 'uncommon',  name: 'Морозный Лёд',       icon: '❄️', diceSkin: { bg1: '#0369a1', bg2: '#082f49', edge: '#7dd3fc', text: '#f0f9ff', glow: '#38bdf8' } },
-        { id: 'dc_ruby',           type: 'dice', rarity: 'uncommon',  name: 'Рубин Клятвы',       icon: '♦️', diceSkin: { bg1: '#991b1b', bg2: '#3b0709', edge: '#f87171', text: '#fee2e2', glow: '#ef4444' } },
-
-        { id: 'dc_amethyst',       type: 'dice', rarity: 'rare',      name: 'Аметист Руны',       icon: '🔮', diceSkin: { bg1: '#6b21a8', bg2: '#23083c', edge: '#d8b4fe', text: '#faf5ff', glow: '#c084fc' } },
-        { id: 'dc_obsidian',       type: 'dice', rarity: 'rare',      name: 'Обсидиан Тени',      icon: '🌑', diceSkin: { bg1: '#272436', bg2: '#09080f', edge: '#818cf8', text: '#e0e7ff', glow: '#6366f1' } },
-        { id: 'dc_amber',          type: 'dice', rarity: 'rare',      name: 'Янтарь Дракона',     icon: '🟠', diceSkin: { bg1: '#b45309', bg2: '#3f1904', edge: '#fcd34d', text: '#fef3c7', glow: '#f59e0b' } },
-
-        { id: 'dc_epic_moonstone', type: 'dice', rarity: 'epic',      name: 'Лунный Камень',      icon: '🌙', set: 'set_epic_glade',      diceSkin: { bg1: '#134e4a', bg2: '#062026', edge: '#5eead4', text: '#f0fdfa', glow: '#2dd4bf' } },
-        { id: 'dc_epic_grotto',    type: 'dice', rarity: 'epic',      name: 'Кварц Грота',        icon: '💎', set: 'set_epic_grotto',     diceSkin: { bg1: '#5b21b6', bg2: '#1a0c38', edge: '#c4b5fd', text: '#f5f3ff', glow: '#a78bfa' } },
-        { id: 'dc_epic_brass',     type: 'dice', rarity: 'epic',      name: 'Латунь Маяка',       icon: '🏮', set: 'set_epic_lighthouse', diceSkin: { bg1: '#92400e', bg2: '#261407', edge: '#fbbf24', text: '#fef9c3', glow: '#f59e0b' } },
-
-        { id: 'dc_leg_dragon',     type: 'dice', rarity: 'legendary', name: 'Драконье Золото',    icon: '🐉', set: 'set_dragon',          diceSkin: { bg1: '#9a3412', bg2: '#2d0c05', edge: '#fde047', text: '#fef9c3', glow: '#fbbf24' } },
-        { id: 'dc_leg_sakura',     type: 'dice', rarity: 'legendary', name: 'Сакура Кинцуги',     icon: '🌸', set: 'set_sakura',          diceSkin: { bg1: '#9d174d', bg2: '#310a1f', edge: '#fbcfe8', text: '#fff1f2', glow: '#f472b6' } },
-        { id: 'dc_leg_astral',     type: 'dice', rarity: 'legendary', name: 'Астральный Кристалл',icon: '🌌', set: 'set_astral',          diceSkin: { bg1: '#312e81', bg2: '#0b1126', edge: '#7dd3fc', text: '#f0f9ff', glow: '#818cf8' } },
-
-        { id: 'dc_myth_averno',    type: 'dice', rarity: 'mythic',    name: 'Сердце Аверно',      icon: '🔥', set: 'set_averno',          diceSkin: { bg1: '#b91c1c', bg2: '#1f0606', edge: '#fde047', text: '#fef08a', glow: '#f97316' } },
-        { id: 'dc_myth_abyss',     type: 'dice', rarity: 'mythic',    name: 'Осколок Бездны',     icon: '✦',  set: 'set_eldritch',        diceSkin: { bg1: '#701a75', bg2: '#12051d', edge: '#ff4d8d', text: '#ffe4e6', glow: '#e879f9' } },
-        { id: 'dc_myth_neon',      type: 'dice', rarity: 'mythic',    name: 'Кибер-Неон',         icon: '⚡', set: 'set_neon',            diceSkin: { bg1: '#0e7490', bg2: '#090b1d', edge: '#22d3ee', text: '#ecfeff', glow: '#f43f5e' } },
+        // --- СКИНЫ КУБИКОВ / ДАЙСОВ (55 .WEBP АРТОВ ПО ВСЕМ 6 РЕДКОСТЯМ + 30 РАЗДЕЛЬНЫХ ПЬЕДЕСТАЛОВ) ---
+        { id: 'dc_com_stone', type: 'dice', rarity: 'common', name: 'Треснувший Камень', free: true, icon: '🪨', img: 'assets/dice/dc_com_stone.webp', dieImg: 'assets/dice/split/dc_com_stone_die.webp', baseImg: 'assets/dice/split/dc_com_stone_base.webp', hasPedestal: true, pivot: [50.6, 43.3], animMode: 'spin', glow: '#9ca3af' },
+        { id: 'dc_unc_jade', type: 'dice', rarity: 'uncommon', name: 'Лесной Нефрит', icon: '🌿', img: 'assets/dice/dc_unc_jade.webp', dieImg: 'assets/dice/split/dc_unc_jade_die.webp', baseImg: 'assets/dice/split/dc_unc_jade_base.webp', hasPedestal: true, pivot: [49.8, 43.4], animMode: 'spin', glow: '#4ade80' },
+        { id: 'dc_rar_sapphire', type: 'dice', rarity: 'rare', name: 'Сапфировая Филигрань', icon: '💎', img: 'assets/dice/dc_rar_sapphire.webp', dieImg: 'assets/dice/split/dc_rar_sapphire_die.webp', baseImg: 'assets/dice/split/dc_rar_sapphire_base.webp', hasPedestal: true, pivot: [49.1, 43.6], animMode: 'spin', glow: '#38bdf8' },
+        { id: 'dc_epi_amethyst', type: 'dice', rarity: 'epic', name: 'Тайный Аметист', icon: '🔮', img: 'assets/dice/dc_epi_amethyst.webp', dieImg: 'assets/dice/split/dc_epi_amethyst_die.webp', baseImg: 'assets/dice/split/dc_epi_amethyst_base.webp', hasPedestal: true, pivot: [50.6, 43.9], animMode: 'spin', glow: '#c084fc' },
+        { id: 'dc_leg_dragon_magma', type: 'dice', rarity: 'legendary', name: 'Драконья Магма', icon: '🐉', img: 'assets/dice/dc_leg_dragon_magma.webp', dieImg: 'assets/dice/split/dc_leg_dragon_magma_die.webp', baseImg: 'assets/dice/split/dc_leg_dragon_magma_base.webp', hasPedestal: true, pivot: [52.3, 45.7], animMode: 'spin', glow: '#f97316' },
+        { id: 'dc_myt_astral_orbit', type: 'dice', rarity: 'mythic', name: 'Астральная Орбита', icon: '🌌', img: 'assets/dice/dc_myt_astral_orbit.webp', dieImg: 'assets/dice/split/dc_myt_astral_orbit_die.webp', baseImg: 'assets/dice/split/dc_myt_astral_orbit_base.webp', hasPedestal: true, pivot: [51.8, 47.0], animMode: 'spin', glow: '#fbbf24' },
+        { id: 'dc_com_wood', type: 'dice', rarity: 'common', name: 'Старый Дуб', icon: '🪵', img: 'assets/dice/dc_com_wood.webp', dieImg: 'assets/dice/split/dc_com_wood_die.webp', baseImg: 'assets/dice/split/dc_com_wood_base.webp', hasPedestal: true, pivot: [49.8, 43.6], animMode: 'spin', glow: '#b45309' },
+        { id: 'dc_com_iron', type: 'dice', rarity: 'common', name: 'Ржавое Железо', icon: '⚒️', img: 'assets/dice/dc_com_iron.webp', dieImg: 'assets/dice/split/dc_com_iron_die.webp', baseImg: 'assets/dice/split/dc_com_iron_base.webp', hasPedestal: true, pivot: [49.8, 43.5], animMode: 'spin', glow: '#94a3b8' },
+        { id: 'dc_com_bone', type: 'dice', rarity: 'common', name: 'Резная Кость', icon: '🦴', img: 'assets/dice/dc_com_bone.webp', dieImg: 'assets/dice/split/dc_com_bone_die.webp', baseImg: 'assets/dice/split/dc_com_bone_base.webp', hasPedestal: true, pivot: [50.2, 43.5], animMode: 'spin', glow: '#e7d5b8' },
+        { id: 'dc_unc_copper', type: 'dice', rarity: 'uncommon', name: 'Патинированная Медь', icon: '🪙', img: 'assets/dice/dc_unc_copper.webp', dieImg: 'assets/dice/split/dc_unc_copper_die.webp', baseImg: 'assets/dice/split/dc_unc_copper_base.webp', hasPedestal: true, pivot: [50.1, 43.5], animMode: 'spin', glow: '#2dd4bf' },
+        { id: 'dc_unc_obsidian', type: 'dice', rarity: 'uncommon', name: 'Тёмный Обсидиан', icon: '🌑', img: 'assets/dice/dc_unc_obsidian.webp', dieImg: 'assets/dice/split/dc_unc_obsidian_die.webp', baseImg: 'assets/dice/split/dc_unc_obsidian_base.webp', hasPedestal: true, pivot: [49.7, 43.4], animMode: 'spin', glow: '#64748b' },
+        { id: 'dc_unc_leather', type: 'dice', rarity: 'uncommon', name: 'Кожа и Рог', icon: '🥾', img: 'assets/dice/dc_unc_leather.webp', dieImg: 'assets/dice/split/dc_unc_leather_die.webp', baseImg: 'assets/dice/split/dc_unc_leather_base.webp', hasPedestal: true, pivot: [49.8, 43.3], animMode: 'spin', glow: '#d97706' },
+        { id: 'dc_rar_ice', type: 'dice', rarity: 'rare', name: 'Ледниковый Кристалл', icon: '❄️', img: 'assets/dice/dc_rar_ice.webp', dieImg: 'assets/dice/split/dc_rar_ice_die.webp', baseImg: 'assets/dice/split/dc_rar_ice_base.webp', hasPedestal: true, pivot: [50.3, 43.6], animMode: 'spin', glow: '#7dd3fc' },
+        { id: 'dc_rar_clockwork', type: 'dice', rarity: 'rare', name: 'Паровой Механизм', icon: '⚙️', img: 'assets/dice/dc_rar_clockwork.webp', dieImg: 'assets/dice/split/dc_rar_clockwork_die.webp', baseImg: 'assets/dice/split/dc_rar_clockwork_base.webp', hasPedestal: true, pivot: [49.8, 43.6], animMode: 'spin', glow: '#f59e0b' },
+        { id: 'dc_rar_seaglass', type: 'dice', rarity: 'rare', name: 'Морское Стекло', icon: '🌊', img: 'assets/dice/dc_rar_seaglass.webp', dieImg: 'assets/dice/split/dc_rar_seaglass_die.webp', baseImg: 'assets/dice/split/dc_rar_seaglass_base.webp', hasPedestal: true, pivot: [48.4, 43.4], animMode: 'spin', glow: '#2dd4bf' },
+        { id: 'dc_epi_storm', type: 'dice', rarity: 'epic', name: 'Грозовая Молния', icon: '⚡', img: 'assets/dice/dc_epi_storm.webp', dieImg: 'assets/dice/split/dc_epi_storm_die.webp', baseImg: 'assets/dice/split/dc_epi_storm_base.webp', hasPedestal: true, pivot: [49.5, 43.2], animMode: 'spin', glow: '#38bdf8' },
+        { id: 'dc_epi_void', type: 'dice', rarity: 'epic', name: 'Некротическая Бездна', icon: '🌀', img: 'assets/dice/dc_epi_void.webp', dieImg: 'assets/dice/split/dc_epi_void_die.webp', baseImg: 'assets/dice/split/dc_epi_void_base.webp', hasPedestal: true, pivot: [48.6, 43.1], animMode: 'spin', glow: '#a855f7' },
+        { id: 'dc_epi_bramble', type: 'dice', rarity: 'epic', name: 'Живой Терновник', icon: '🌿', img: 'assets/dice/dc_epi_bramble.webp', dieImg: 'assets/dice/split/dc_epi_bramble_die.webp', baseImg: 'assets/dice/split/dc_epi_bramble_base.webp', hasPedestal: true, pivot: [47.6, 43.8], animMode: 'sway', glow: '#4ade80' },
+        { id: 'dc_leg_solar', type: 'dice', rarity: 'legendary', name: 'Ангельский Свет', icon: '☀️', img: 'assets/dice/dc_leg_solar.webp', dieImg: 'assets/dice/split/dc_leg_solar_die.webp', baseImg: 'assets/dice/split/dc_leg_solar_base.webp', hasPedestal: true, pivot: [48.8, 43.4], animMode: 'sway', glow: '#fde047' },
+        { id: 'dc_leg_hellfire', type: 'dice', rarity: 'legendary', name: 'Адское Пламя', icon: '🔥', img: 'assets/dice/dc_leg_hellfire.webp', dieImg: 'assets/dice/split/dc_leg_hellfire_die.webp', baseImg: 'assets/dice/split/dc_leg_hellfire_base.webp', hasPedestal: true, pivot: [48.0, 45.0], animMode: 'sway', glow: '#ef4444' },
+        { id: 'dc_leg_dwarven', type: 'dice', rarity: 'legendary', name: 'Кузница Дварфов', icon: '⚒️', img: 'assets/dice/dc_leg_dwarven.webp', dieImg: 'assets/dice/split/dc_leg_dwarven_die.webp', baseImg: 'assets/dice/split/dc_leg_dwarven_base.webp', hasPedestal: true, pivot: [48.5, 43.6], animMode: 'spin', glow: '#fb923c' },
+        { id: 'dc_myt_nebula', type: 'dice', rarity: 'mythic', name: 'Космическая Туманность', icon: '🌌', img: 'assets/dice/dc_myt_nebula.webp', dieImg: 'assets/dice/split/dc_myt_nebula_die.webp', baseImg: 'assets/dice/split/dc_myt_nebula_base.webp', hasPedestal: true, pivot: [46.7, 44.6], animMode: 'spin', glow: '#e879f9' },
+        { id: 'dc_myt_chrono', type: 'dice', rarity: 'mythic', name: 'Хроно-Сфера Времени', icon: '⏳', img: 'assets/dice/dc_myt_chrono.webp', dieImg: 'assets/dice/split/dc_myt_chrono_die.webp', baseImg: 'assets/dice/split/dc_myt_chrono_base.webp', hasPedestal: true, pivot: [40.5, 48.6], animMode: 'spin', glow: '#38bdf8' },
+        { id: 'dc_myt_starcore', type: 'dice', rarity: 'mythic', name: 'Ядро Божественной Звезды', icon: '🌟', img: 'assets/dice/dc_myt_starcore.webp', dieImg: 'assets/dice/split/dc_myt_starcore_die.webp', baseImg: 'assets/dice/split/dc_myt_starcore_base.webp', hasPedestal: true, pivot: [47.6, 43.7], animMode: 'spin', glow: '#fef08a' },
+        { id: 'dc_myt_eldritch', type: 'dice', rarity: 'mythic', name: 'Кристалл Вечной Бездны', icon: '🐙', img: 'assets/dice/dc_myt_eldritch.webp', dieImg: 'assets/dice/split/dc_myt_eldritch_die.webp', baseImg: 'assets/dice/split/dc_myt_eldritch_base.webp', hasPedestal: true, pivot: [42.8, 45.8], animMode: 'spin', glow: '#c084fc' },
+        { id: 'dc_com_wood_cube', type: 'dice', rarity: 'common', name: 'Дубовый Куб', icon: '🪵', img: 'assets/dice/dc_com_wood_cube.webp', dieImg: 'assets/dice/split/dc_com_wood_cube_die.webp', baseImg: 'assets/dice/split/dc_com_wood_cube_base.webp', hasPedestal: true, pivot: [50.1, 44.5], animMode: 'spin', glow: '#b45309' },
+        { id: 'dc_com_slate', type: 'dice', rarity: 'common', name: 'Каменный Сланец', icon: '🪨', img: 'assets/dice/dc_com_slate.webp', dieImg: 'assets/dice/split/dc_com_slate_die.webp', baseImg: 'assets/dice/split/dc_com_slate_base.webp', hasPedestal: true, pivot: [50.5, 44.4], animMode: 'spin', glow: '#94a3b8' },
+        { id: 'dc_com_terracotta', type: 'dice', rarity: 'common', name: 'Глиняный Октаэдр', icon: '🏺', img: 'assets/dice/dc_com_terracotta.webp', dieImg: 'assets/dice/split/dc_com_terracotta_die.webp', baseImg: 'assets/dice/split/dc_com_terracotta_base.webp', hasPedestal: true, pivot: [49.8, 46.7], animMode: 'spin', glow: '#c27849' },
+        { id: 'dc_com_ivory', type: 'dice', rarity: 'common', name: 'Слоновая Кость', icon: '🦴', img: 'assets/dice/dc_com_ivory.webp', dieImg: 'assets/dice/split/dc_com_ivory_die.webp', baseImg: 'assets/dice/split/dc_com_ivory_base.webp', hasPedestal: true, pivot: [50.4, 46.6], animMode: 'spin', glow: '#e7d5b8' },
+        { id: 'dc_com_rustrock', type: 'dice', rarity: 'common', name: 'Медный Самородок', icon: '🥉', img: 'assets/dice/dc_com_rustrock.webp', dieImg: 'assets/dice/split/dc_com_rustrock_die.webp', baseImg: 'assets/dice/split/dc_com_rustrock_base.webp', hasPedestal: true, pivot: [50.0, 45.1], animMode: 'spin', glow: '#b87333' },
+        { id: 'dc_unc_patina_cube', type: 'dice', rarity: 'uncommon', name: 'Медный Куб Патины', icon: '🌿', img: 'assets/dice/dc_unc_patina_cube.webp', dieImg: 'assets/dice/dc_unc_patina_cube.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#34d399' },
+        { id: 'dc_unc_slate_bronze', type: 'dice', rarity: 'uncommon', name: 'Бронзовый Сланец', icon: '🪨', img: 'assets/dice/dc_unc_slate_bronze.webp', dieImg: 'assets/dice/dc_unc_slate_bronze.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#a38968' },
+        { id: 'dc_unc_bone_rune', type: 'dice', rarity: 'uncommon', name: 'Руническая Кость', icon: '🦴', img: 'assets/dice/dc_unc_bone_rune.webp', dieImg: 'assets/dice/dc_unc_bone_rune.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#d6c3a5' },
+        { id: 'dc_unc_brass', type: 'dice', rarity: 'uncommon', name: 'Старинная Латунь', icon: '⚙️', img: 'assets/dice/dc_unc_brass.webp', dieImg: 'assets/dice/dc_unc_brass.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#d4af37' },
+        { id: 'dc_unc_teal_jade', type: 'dice', rarity: 'uncommon', name: 'Изумрудный Малахит', icon: '🌿', img: 'assets/dice/dc_unc_teal_jade.webp', dieImg: 'assets/dice/dc_unc_teal_jade.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#10b981' },
+        { id: 'dc_rar_frost_rune', type: 'dice', rarity: 'rare', name: 'Северные Руны Льда', icon: '❄️', img: 'assets/dice/dc_rar_frost_rune.webp', dieImg: 'assets/dice/dc_rar_frost_rune.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#7dd3fc' },
+        { id: 'dc_rar_steampunk_cube', type: 'dice', rarity: 'rare', name: 'Куб Стимпанка', icon: '⚙️', img: 'assets/dice/dc_rar_steampunk_cube.webp', dieImg: 'assets/dice/dc_rar_steampunk_cube.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#f59e0b' },
+        { id: 'dc_rar_amethyst_cryst', type: 'dice', rarity: 'rare', name: 'Кристалл Аметиста', icon: '🔮', img: 'assets/dice/dc_rar_amethyst_cryst.webp', dieImg: 'assets/dice/dc_rar_amethyst_cryst.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#c084fc' },
+        { id: 'dc_rar_aqua_filigree', type: 'dice', rarity: 'rare', name: 'Аквамариновый Узор', icon: '🌊', img: 'assets/dice/dc_rar_aqua_filigree.webp', dieImg: 'assets/dice/dc_rar_aqua_filigree.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#2dd4bf' },
+        { id: 'dc_rar_midnight_saph', type: 'dice', rarity: 'rare', name: 'Полуночный Сапфир', icon: '🌌', img: 'assets/dice/dc_rar_midnight_saph.webp', dieImg: 'assets/dice/dc_rar_midnight_saph.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#60a5fa' },
+        { id: 'dc_epi_lightning', type: 'dice', rarity: 'epic', name: 'Сфера Шторма', icon: '⚡', img: 'assets/dice/dc_epi_lightning.webp', dieImg: 'assets/dice/dc_epi_lightning.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#38bdf8' },
+        { id: 'dc_epi_necrotic', type: 'dice', rarity: 'epic', name: 'Проклятый Изумруд', icon: '💀', img: 'assets/dice/dc_epi_necrotic.webp', dieImg: 'assets/dice/dc_epi_necrotic.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#4ade80' },
+        { id: 'dc_epi_forest_rune', type: 'dice', rarity: 'epic', name: 'Лесной Рунный Камень', icon: '🌲', img: 'assets/dice/dc_epi_forest_rune.webp', dieImg: 'assets/dice/dc_epi_forest_rune.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#84cc16' },
+        { id: 'dc_epi_blood_ruby', type: 'dice', rarity: 'epic', name: 'Кровавый Рубин', icon: '🩸', img: 'assets/dice/dc_epi_blood_ruby.webp', dieImg: 'assets/dice/dc_epi_blood_ruby.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#ef4444' },
+        { id: 'dc_epi_starlight', type: 'dice', rarity: 'epic', name: 'Звёздное Сияние', icon: '✨', img: 'assets/dice/dc_epi_starlight.webp', dieImg: 'assets/dice/dc_epi_starlight.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#818cf8' },
+        { id: 'dc_leg_seraph', type: 'dice', rarity: 'legendary', name: 'Крылья Серафима', icon: '🕊️', img: 'assets/dice/dc_leg_seraph.webp', dieImg: 'assets/dice/dc_leg_seraph.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#fde047' },
+        { id: 'dc_leg_demon_cube', type: 'dice', rarity: 'legendary', name: 'Куб Повелителя Бездны', icon: '😈', img: 'assets/dice/dc_leg_demon_cube.webp', dieImg: 'assets/dice/dc_leg_demon_cube.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#ef4444' },
+        { id: 'dc_leg_forge_rune', type: 'dice', rarity: 'legendary', name: 'Огненная Руна', icon: '🔥', img: 'assets/dice/dc_leg_forge_rune.webp', dieImg: 'assets/dice/dc_leg_forge_rune.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#f97316' },
+        { id: 'dc_leg_phoenix', type: 'dice', rarity: 'legendary', name: 'Крылья Феникса', icon: '🔥', img: 'assets/dice/dc_leg_phoenix.webp', dieImg: 'assets/dice/dc_leg_phoenix.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#fb923c' },
+        { id: 'dc_leg_emerald_dragon', type: 'dice', rarity: 'legendary', name: 'Нефритовый Дракон', icon: '🐉', img: 'assets/dice/dc_leg_emerald_dragon.webp', dieImg: 'assets/dice/dc_leg_emerald_dragon.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#34d399' },
+        { id: 'dc_myt_astrolabe', type: 'dice', rarity: 'mythic', name: 'Астролябия Хрономанта', icon: '🧭', img: 'assets/dice/dc_myt_astrolabe.webp', dieImg: 'assets/dice/dc_myt_astrolabe.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#fbbf24' },
+        { id: 'dc_myt_celestial_halo', type: 'dice', rarity: 'mythic', name: 'Солнечный Нимб', icon: '☀️', img: 'assets/dice/dc_myt_celestial_halo.webp', dieImg: 'assets/dice/dc_myt_celestial_halo.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#fef08a' },
+        { id: 'dc_myt_star_prism', type: 'dice', rarity: 'mythic', name: 'Звёздная Призма', icon: '💎', img: 'assets/dice/dc_myt_star_prism.webp', dieImg: 'assets/dice/dc_myt_star_prism.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#38bdf8' },
+        { id: 'dc_myt_rainbow_opal', type: 'dice', rarity: 'mythic', name: 'Радужный Опал', icon: '🌈', img: 'assets/dice/dc_myt_rainbow_opal.webp', dieImg: 'assets/dice/dc_myt_rainbow_opal.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#ff4d8d' },
+        { id: 'dc_myt_void_cube', type: 'dice', rarity: 'mythic', name: 'Куб Сингулярности', icon: '🌀', img: 'assets/dice/dc_myt_void_cube.webp', dieImg: 'assets/dice/dc_myt_void_cube.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#a855f7' },
 
         // --- ТИТУЛЫ (16 шт. по всем 6 редкостям) ---
         { id: 'tt_wanderer',      type: 'title', rarity: 'common',    name: 'Путник',                free: true,  icon: '🥾', cls: 'pp-tt-common' },
@@ -687,10 +719,10 @@
         return {
             xp: 0,
             dust: 0,
-            unlocked: ['bn_default', 'fr_default', 'ch_default', 'dc_default', 'tt_wanderer'],
+            unlocked: ['bn_default', 'fr_default', 'ch_default', 'dc_com_stone', 'tt_wanderer'],
             inv: {},
             claimedLvItems: [],
-            equipped: { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', dice: 'dc_default', title: 'tt_wanderer', customBannerImg: '', mythicGlow: 'auto' },
+            equipped: { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', dice: 'dc_com_stone', title: 'tt_wanderer', customBannerImg: '', mythicGlow: 'auto' },
             gacha: { lastDaily: '', lastWeekly: '', lastMonthly: '', totalRolls: 0, pityEpic: 0, pityLeg: 0, pityMythic: 0 },
             dailyCaps: { day: '', chatCnt: 0, postCnt: 0, reactCnt: 0, visitDone: false },
             stats: { sessions: 0, chatMsgs: 0, feedPosts: 0, heroesCreated: 0, roomsCreated: 0, templatesShared: 0, lvlUps: 0, fusions: 0, mythicForged: 0, salvaged: 0, casesOpened: 0, visits: 0, diceRolls: 0, nat20: 0, nat1: 0 },
@@ -711,7 +743,7 @@
     }
 
     function SYNC_UNLOCKED_FROM_INV(data) {
-        const set = new Set(['bn_default', 'fr_default', 'ch_default', 'dc_default', 'tt_wanderer']);
+        const set = new Set(['bn_default', 'fr_default', 'ch_default', 'dc_com_stone', 'tt_wanderer']);
         // Сохраняем уже открытые титулы (из достижений или старой версии)
         (data.unlocked || []).forEach(id => {
             const obj = COSMETIC_MAP[id];
@@ -753,6 +785,32 @@
                 if (obj && !obj.free && obj.type !== 'title') res.inv[id] = 1;
             });
         }
+        // Мягкая миграция старых SVG-дайсов v8.1 -> новые 55 .webp артов v8.2
+        const LEGACY_DICE_MAP = {
+            dc_default: 'dc_com_stone', dc_wood: 'dc_com_wood', dc_iron: 'dc_com_iron',
+            dc_emerald: 'dc_unc_jade', dc_frost: 'dc_rar_ice', dc_ruby: 'dc_epi_blood_ruby',
+            dc_amethyst: 'dc_epi_amethyst', dc_obsidian: 'dc_unc_obsidian', dc_amber: 'dc_leg_forge_rune',
+            dc_epic_moonstone: 'dc_rar_seaglass', dc_epic_grotto: 'dc_rar_amethyst_cryst', dc_epic_brass: 'dc_rar_clockwork',
+            dc_leg_dragon: 'dc_leg_dragon_magma', dc_leg_sakura: 'dc_myt_rainbow_opal', dc_leg_astral: 'dc_myt_astral_orbit',
+            dc_myth_averno: 'dc_leg_hellfire', dc_myth_abyss: 'dc_myt_eldritch', dc_myth_neon: 'dc_epi_storm'
+        };
+        if (res.equipped.dice && LEGACY_DICE_MAP[res.equipped.dice]) {
+            res.equipped.dice = LEGACY_DICE_MAP[res.equipped.dice];
+        }
+        if (!COSMETIC_MAP[res.equipped.dice]) res.equipped.dice = 'dc_com_stone';
+        Object.keys(LEGACY_DICE_MAP).forEach(oldId => {
+            const newId = LEGACY_DICE_MAP[oldId];
+            if (res.inv && res.inv[oldId] > 0) {
+                if (newId !== 'dc_com_stone') res.inv[newId] = (res.inv[newId] || 0) + res.inv[oldId];
+                delete res.inv[oldId];
+            }
+            const ui = res.unlocked.indexOf(oldId);
+            if (ui !== -1) {
+                res.unlocked.splice(ui, 1);
+                if (!res.unlocked.includes(newId)) res.unlocked.push(newId);
+            }
+        });
+
         // Однократная выдача наград за уровень (чтобы нельзя было бесконечно переплавлять их в Кузнице)
         const lv = CALC_PROFILE_LEVEL(res.xp).level;
         COSMETICS.forEach(c => {
@@ -921,21 +979,44 @@
     };
 
 
+    function BUILD_DICE_SKIN_PAYLOAD(dcObj) {
+        const d = dcObj || COSMETIC_MAP.dc_com_stone;
+        const rm = RARITY_META[d.rarity] || RARITY_META.common;
+        return {
+            id: d.id, name: d.name, rarity: d.rarity,
+            img: d.img || '', dieImg: d.dieImg || d.img || '', baseImg: d.baseImg || '',
+            hasPedestal: !!d.hasPedestal, pivot: d.pivot || [50, 50], animMode: d.animMode || 'spin',
+            glow: d.glow || rm.color, edge: d.glow || rm.color,
+            bg1: '#2d2633', bg2: '#121016', text: '#ffffff'
+        };
+    }
+
+    function RENDER_DICE_THUMB(it, size = 76, isStatic = false) {
+        const payload = BUILD_DICE_SKIN_PAYLOAD(it);
+        if (typeof window.DICE_RENDER_SHOWCASE_HTML === 'function') {
+            return window.DICE_RENDER_SHOWCASE_HTML(payload, size, { static: isStatic });
+        }
+        if (it.img) {
+            return `<img src="${it.img}" alt="${ESC(it.name)}" style="width:${size}px; height:${size}px; object-fit:contain; display:inline-block;">`;
+        }
+        return `<span style="font-size:2rem;">${it.icon || '🎲'}</span>`;
+    }
+
     window.PP_GET_ACTIVE_DICE_SKIN = function(login) {
         const key = SAFE_KEY(login || CUR_LOGIN());
         const pp = GET_PP(key);
-        const dcObj = COSMETIC_MAP[pp.equipped?.dice] || COSMETIC_MAP.dc_default;
-        return Object.assign({ id: dcObj.id, name: dcObj.name, rarity: dcObj.rarity }, dcObj.diceSkin || {});
+        const dcObj = COSMETIC_MAP[pp.equipped?.dice] || COSMETIC_MAP.dc_com_stone;
+        return BUILD_DICE_SKIN_PAYLOAD(dcObj);
     };
 
     window.PP_TEST_DICE_SKIN = function(cosId) {
         const it = COSMETIC_MAP[cosId];
         if (!it || it.type !== 'dice') return;
-        const skin = Object.assign({ id: it.id, name: it.name, rarity: it.rarity }, it.diceSkin || {});
+        const skin = BUILD_DICE_SKIN_PAYLOAD(it);
         if (typeof window.DICE_ROLL_VISUAL === 'function') {
             window.DICE_ROLL_VISUAL({ sides: 20, count: 1, mod: 0, skinOverride: skin, isPreview: true, postToChat: false });
         } else {
-            showMessage('🎲 Куб: ' + ESC(it.name), 'Подключите dice_fx.js в index.html, чтобы видеть 3D-анимацию броска!');
+            showMessage('🎲 Куб: ' + ESC(it.name), 'Подключите dice_fx.js в index.html, чтобы видеть 60fps-анимацию броска!');
         }
     };
 
@@ -2358,7 +2439,7 @@
         if (it.type === 'chat' && it.img) {
             return `<div style="width:100%; height:44px; border-radius:7px; border:1px solid ${rm.color}; background:url('${it.img}') center/cover no-repeat;"></div>`;
         }
-        if (it.type === 'dice') return (typeof window.DICE_RENDER_PREVIEW_SVG === 'function' ? window.DICE_RENDER_PREVIEW_SVG(Object.assign({ rarity: it.rarity }, it.diceSkin || {}), 64, '20') : `<div style="font-size:2.1rem;">${it.icon || '🎲'}</div>`);
+        if (it.type === 'dice') return `<div style="padding:2px 0; display:flex; justify-content:center;">${RENDER_DICE_THUMB(it, 78, false)}</div>`;
         if (it.type === 'title') return `<div style="padding:10px 0;">${BUILD_DESIGNER_TITLE_HTML(it, null)}</div>`;
         if (it.type === 'banner') return `<div class="pp-bn-base ${it.cls}" style="width:100%; height:54px; border-radius:7px; border:1px solid ${rm.color};">${BANNER_SVG_ARTS[it.id] || ''}</div>`;
         return `<div style="font-size:2.1rem; line-height:1;">${it.icon || it.badge || '✨'}</div>`;
@@ -2784,7 +2865,7 @@
             const m = RARITY_META[it.rarity];
             let thumb = `<div style="font-size:1.55rem; line-height:1;">${it.icon || it.badge || '✨'}</div>`;
             if (it.type === 'frame' && it.img) thumb = `<img src="${it.img}" alt="" style="width:44px; height:44px; object-fit:contain;">`;
-            else if (it.type === 'dice' && typeof window.DICE_RENDER_PREVIEW_SVG === 'function') thumb = window.DICE_RENDER_PREVIEW_SVG(Object.assign({ rarity: it.rarity }, it.diceSkin || {}), 44, '20');
+            else if (it.type === 'dice') thumb = RENDER_DICE_THUMB(it, 48, true);
             else if ((it.type === 'banner' || it.type === 'chat') && it.img) thumb = `<div style="width:112px; height:40px; border-radius:6px; background:url('${it.img}') center/cover no-repeat; border:1px solid ${m.color};"></div>`;
             return `<div class="pp-reel-slot" style="border-color:${m.color}; background:linear-gradient(180deg, ${m.bg}, #14110f);">
                 ${thumb}
@@ -2858,7 +2939,7 @@
         const it = COSMETIC_MAP[itemId];
         if (!it) return;
         if (data.equipped[it.type] === itemId) {
-            const defId = { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', dice: 'dc_default', title: 'tt_wanderer' }[it.type];
+            const defId = { banner: 'bn_default', frame: 'fr_default', chat: 'ch_default', dice: 'dc_com_stone', title: 'tt_wanderer' }[it.type];
             if (defId) data.equipped[it.type] = defId;
         }
     }
@@ -3452,7 +3533,7 @@
         ];
 
         const adminNote = isAdm
-            ? `<div style="background:rgba(255,77,141,0.12); border:1px solid #ff4d8d; border-radius:9px; padding:7px 12px; margin-bottom:10px; font-size:0.8rem; color:#ffe4e6; text-align:left;">👑 <b>Режим Администратора:</b> все ${cntOf('banner')} баннеров, ${cntOf('frame')} рамок, ${cntOf('chat')} стилей чата (включая 10 арт-текстур) и ${COLLECTIONS.length} коллекций открыты сразу!</div>`
+            ? `<div style="background:rgba(255,77,141,0.12); border:1px solid #ff4d8d; border-radius:9px; padding:7px 12px; margin-bottom:10px; font-size:0.8rem; color:#ffe4e6; text-align:left;">👑 <b>Режим Администратора:</b> все ${cntOf('banner')} баннеров, ${cntOf('frame')} рамок, ${cntOf('chat')} стилей чата, ${cntOf('dice')} арт-кубов и ${COLLECTIONS.length} коллекций открыты сразу!</div>`
             : '';
 
         const filterBar = `
@@ -3540,12 +3621,13 @@
                     </div>`;
                 }
             } else if (it.type === 'dice') {
-                const svgD = (typeof window.DICE_RENDER_PREVIEW_SVG === 'function')
-                    ? window.DICE_RENDER_PREVIEW_SVG(Object.assign({ rarity: it.rarity }, it.diceSkin || {}), 68, '20')
-                    : `<span style="font-size:2rem;">${it.icon || '🎲'}</span>`;
-                preview = `<div style="padding:10px 8px; text-align:center; background:radial-gradient(circle, ${rm.bg}, #110f14); border-radius:8px; border:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                    <div style="flex:1; display:flex; justify-content:center;">${svgD}</div>
-                    <button class="btn-small" style="padding:4px 8px; font-size:0.72rem; white-space:nowrap;" title="Посмотреть 3D-бросок этого куба!" onclick="PP_TEST_DICE_SKIN('${it.id}')">🎲 Тест</button>
+                const showD = RENDER_DICE_THUMB(it, 92, false);
+                preview = `<div style="padding:8px 8px 6px 8px; text-align:center; background:radial-gradient(circle at 42% 52%, ${rm.bg}, #110f14 76%); border-radius:9px; border:1px solid rgba(255,255,255,0.08); display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:98px;">
+                    <div style="flex:1; display:flex; justify-content:center; align-items:center; cursor:pointer;" title="Нажмите для тестового броска!" onclick="PP_TEST_DICE_SKIN('${it.id}')">${showD}</div>
+                    <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">
+                        <button class="btn-small" style="padding:4px 8px; font-size:0.72rem; white-space:nowrap;" title="Бросить этот куб в 60fps!" onclick="PP_TEST_DICE_SKIN('${it.id}')">🎲 Тест</button>
+                        <span style="font-size:0.62rem; color:var(--ui-muted,#999); opacity:0.85;">${it.hasPedestal ? '🏛️ Пьедестал' : '✨ Парящий'}</span>
+                    </div>
                 </div>`;
             } else {
                 preview = `<div style="padding:14px 8px; text-align:center; background:radial-gradient(circle, ${rm.bg}, #12100e); border-radius:8px; border:1px solid rgba(255,255,255,0.08);">
@@ -3684,7 +3766,7 @@
             }
             const it = COSMETIC_MAP[id];
             let thumb = `<span style="font-size:1.5rem;">${it.icon || it.badge || '✨'}</span>`;
-            if (it.type === 'dice' && typeof window.DICE_RENDER_PREVIEW_SVG === 'function') thumb = window.DICE_RENDER_PREVIEW_SVG(Object.assign({ rarity: it.rarity }, it.diceSkin || {}), 44, '20');
+            if (it.type === 'dice') thumb = RENDER_DICE_THUMB(it, 48, true);
             else if (it.type === 'frame' && it.img) thumb = `<img src="${it.img}" alt="" style="width:46px; height:46px; object-fit:contain;">`;
             else if ((it.type === 'banner' || it.type === 'chat') && it.img) thumb = `<div style="width:68px; height:32px; border-radius:5px; background:url('${it.img}') center/cover no-repeat; border:1px solid ${fromRm.color};"></div>`;
             return `<div class="pp-forge-slot is-filled" style="border-color:${fromRm.color}; --pp-fglow:${fromRm.glow};" title="Нажмите, чтобы убрать из алтаря" onclick="PP_FORGE_REMOVE_SLOT(${i})">
@@ -3709,7 +3791,7 @@
             if (it.type === 'banner' && it.img) thumb = `<div style="height:50px; border-radius:6px; background:url('${it.img}') center right/cover no-repeat; border:1px solid ${fromRm.color};"></div>`;
             else if (it.type === 'chat' && it.img) thumb = `<div style="height:44px; border-radius:6px; background:url('${it.img}') center right/cover no-repeat; border:1px solid ${fromRm.color};"></div>`;
             else if (it.type === 'frame' && it.img) thumb = `<div style="height:52px; display:flex; align-items:center; justify-content:center;"><img src="${it.img}" alt="" style="width:48px; height:48px; object-fit:contain;"></div>`;
-            else if (it.type === 'dice' && typeof window.DICE_RENDER_PREVIEW_SVG === 'function') thumb = `<div style="height:52px; display:flex; align-items:center; justify-content:center;">${window.DICE_RENDER_PREVIEW_SVG(Object.assign({ rarity: it.rarity }, it.diceSkin || {}), 48, '20')}</div>`;
+            else if (it.type === 'dice') thumb = `<div style="height:56px; display:flex; align-items:center; justify-content:center;">${RENDER_DICE_THUMB(it, 54, true)}</div>`;
             else if (it.type === 'banner') thumb = `<div class="pp-bn-base ${it.cls}" style="height:46px; border-radius:6px; border:1px solid ${fromRm.color};">${BANNER_SVG_ARTS[it.id] || ''}</div>`;
 
             return `
@@ -3931,7 +4013,7 @@
                             <span style="background:rgba(255,77,141,0.22); border:1px solid #ff4d8d; color:#ffe4e6; font-size:0.72rem; font-weight:800; padding:2px 10px; border-radius:999px;">✦ 6★ МИФИЧЕСКИЙ АСТРАЛЬНЫЙ ПРИЗЫВ</span>
                             <h3 style="margin:7px 0 4px 0; color:#fff; font-size:1.4rem; text-shadow:0 2px 12px rgba(0,0,0,0.9);">Созвездия Хроник Притишья</h3>
                             <div style="font-size:0.83rem; color:#e5e2f5; max-width:520px; line-height:1.42; text-shadow:0 1px 6px rgba(0,0,0,0.9);">
-                                47 баннеров, 47 рамок и 20 стилей чата в 32 коллекциях! Каждые <b>6</b> попыток — <b>Эпик 4★</b>, каждые <b>15</b> — <b>Легендарка 5★</b>, каждые <b>35</b> — <b>✦ Мифик 6★</b> с живыми эффектами и выбором цвета свечения.
+                                47 баннеров, 47 рамок, 20 стилей чата и 55 арт-кубов в 32 коллекциях! Каждые <b>6</b> попыток — <b>Эпик 4★</b>, каждые <b>15</b> — <b>Легендарка 5★</b>, каждые <b>35</b> — <b>✦ Мифик 6★</b> с живыми эффектами и выбором цвета свечения.
                             </div>
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap; align-self:flex-end;">
@@ -3947,10 +4029,10 @@
 
             <div style="background:linear-gradient(125deg, rgba(14,116,144,0.28), rgba(15,12,26,0.92) 55%, rgba(244,63,94,0.18)); border:1.5px solid #22d3ee; border-radius:12px; padding:13px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
                 <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:240px;">
-                    ${typeof window.DICE_RENDER_PREVIEW_SVG === 'function' ? window.DICE_RENDER_PREVIEW_SVG(Object.assign({ rarity: 'mythic' }, COSMETIC_MAP.dc_myth_neon.diceSkin), 54, '20') : '<span style="font-size:2rem;">🎲</span>'}
+                    ${RENDER_DICE_THUMB(COSMETIC_MAP.dc_myt_astral_orbit, 68, false)}
                     <div>
                         <span style="background:rgba(34,211,238,0.2); border:1px solid #22d3ee; color:#cffafe; font-size:0.68rem; font-weight:800; padding:1px 8px; border-radius:999px;">🎲 СПЕЦ-КРУТКА КУБОВ</span>
-                        <div style="font-weight:800; font-size:1.02rem; color:#fff; margin-top:3px;">Сокровищница Мастера Костей (18 скинов)</div>
+                        <div style="font-weight:800; font-size:1.02rem; color:#fff; margin-top:3px;">Сокровищница Мастера Костей (55 скинов)</div>
                         <div style="font-size:0.78rem; color:#cbd5e1; margin-top:2px;">Выпадают <b>ТОЛЬКО скины кубиков</b> (d4–d100) всех 6 редкостей! В ×5 гарантирован <b>Эпик+</b>.</div>
                     </div>
                 </div>
