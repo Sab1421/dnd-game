@@ -1,12 +1,12 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 8.4 (55 .webp Кубов с анимацией и пьедесталами, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
+// 🏆 ПРОФИЛЬ 8.6 (55 .webp Кубов с анимацией и пьедесталами, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
 // 47 БАННЕРОВ, 47 РАМОК, 20 СТИЛЕЙ ЧАТА (83 .WEBP АРТА),
 // 12 УНИКАЛЬНЫХ МИФИЧЕСКИХ СЦЕН БАННЕРОВ + 14 УНИКАЛЬНЫХ МИФИЧЕСКИХ
 // ЭФФЕКТОВ РАМОК + НАСТРОЙКА ЦВЕТА СВЕЧЕНИЯ, РОВНОЕ ОТОБРАЖЕНИЕ
 // КАСТОМИЗАЦИИ И РАМОК В ЧАТЕ ПОЛЬЗОВАТЕЛЕЙ (profile_plus.js)
 // Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
 // ================================================================
-(function INIT_PROFILE_PLUS_V8_4() {
+(function INIT_PROFILE_PLUS_V8_6() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
     const LS_SPEED_KEY = 'dnd_pp_anim_speed_v1';
@@ -1421,40 +1421,44 @@
             .pp-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(222px, 1fr)); gap: 10px; text-align: left; }
             .pp-cos-card {
                 background: var(--ui-panel2, #161412); border: 1px solid var(--ui-border, #3e372f);
-                border-radius: 11px; padding: 10px; display: flex; flex-direction: column; gap: 8px;
-                position: relative; transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+                border-radius: 11px; padding: 11px; display: flex; flex-direction: column; gap: 8px;
+                position: relative; transition: border-color 0.14s ease;
             }
-            .pp-cos-card:hover { transform: translateY(-2px); }
-            .pp-cos-card.is-equipped { border: 2px solid #4ade80 !important; box-shadow: 0 0 16px rgba(74,222,128,0.22); }
-            .pp-cos-card.is-mythic-card { border-color: rgba(255,77,141,0.55); box-shadow: inset 0 0 18px rgba(255,77,141,0.08); }
-            .pp-cos-card.is-locked { opacity: 0.88; }
+            .pp-cos-card:hover { border-color: var(--ui-border-strong, #695c4c); }
+            .pp-cos-card.is-equipped { border: 1.5px solid #4d7c58 !important; }
+            .pp-cos-card.is-mythic-card { border-color: var(--ui-border-strong, #695c4c); }
+            .pp-cos-card.is-locked { opacity: 0.9; }
+
+            .pp-rarity-dot {
+                display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+                flex-shrink: 0; vertical-align: middle;
+            }
+            .pp-rarity-chip {
+                display: inline-flex; align-items: center; gap: 5px;
+                font-size: 0.69rem; font-weight: 700; padding: 2px 7px; border-radius: 7px;
+                background: var(--ui-panel, #221f1c); border: 1px solid var(--ui-border, #3e372f);
+                color: var(--ui-text, #ddd); white-space: nowrap;
+            }
 
             .pp-wish-banner {
-                position: relative; overflow: hidden; border-radius: 14px;
-                border: 2px solid var(--ui-accent, #d2b278);
-                background: linear-gradient(90deg, rgba(10,8,20,0.92) 0%, rgba(16,12,34,0.62) 55%, rgba(12,10,24,0.3) 100%),
+                position: relative; overflow: hidden; border-radius: 12px;
+                border: 1px solid var(--ui-border-strong, #695c4c);
+                background: linear-gradient(90deg, rgba(22,20,18,0.95) 0%, rgba(22,20,18,0.74) 55%, rgba(22,20,18,0.38) 100%),
                             url("assets/gacha/gacha_splash.webp") center right / cover no-repeat,
-                            linear-gradient(125deg, #14102a 0%, #1c1338 55%, #161019 100%);
-                padding: 20px 22px; margin-bottom: 14px; min-height: 196px;
-                box-shadow: 0 14px 36px rgba(0,0,0,0.72); text-align: left;
+                            var(--ui-panel2, #161412);
+                padding: 18px 20px; margin-bottom: 14px; min-height: 182px; text-align: left;
             }
             .pp-free-wish-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
             .pp-free-wish-card {
-                position: relative; overflow: hidden; border-radius: 13px;
-                min-height: 205px; padding: 14px;
+                position: relative; overflow: hidden; border-radius: 12px;
+                min-height: 196px; padding: 14px;
                 display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
                 text-align: left; background-size: cover !important; background-position: center right !important;
-                border: 1.5px solid var(--pp-wc, #38bdf8);
-                box-shadow: 0 10px 26px rgba(0,0,0,0.58);
-                transition: transform 0.18s, box-shadow 0.18s;
+                border: 1px solid var(--ui-border-strong, #695c4c);
+                transition: border-color 0.16s ease;
             }
-            .pp-free-wish-card:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(0,0,0,0.72), 0 0 22px var(--pp-wg, rgba(56,189,248,0.28)); }
-            .pp-free-wish-card.is-ready { border-width: 2px; box-shadow: 0 10px 28px rgba(0,0,0,0.65), 0 0 22px var(--pp-wg, rgba(74,222,128,0.35)); }
-            .pp-free-wish-card.is-ready::after {
-                content: ''; position: absolute; inset: 0; pointer-events: none;
-                background: linear-gradient(120deg, transparent 35%, rgba(255,255,255,0.12) 50%, transparent 65%);
-                animation: ppShimmerSweep 4.8s ease-in-out infinite;
-            }
+            .pp-free-wish-card:hover { border-color: var(--ui-accent, #d2b278); }
+            .pp-free-wish-card.is-ready { border-color: var(--ui-accent, #d2b278); }
 
             .pp-wish-overlay {
                 position: fixed; inset: 0; z-index: 98500;
@@ -1468,93 +1472,87 @@
                 gap: 10px; width: min(980px, 95vw); max-height: 70vh; overflow-y: auto; padding: 6px;
             }
             .pp-wish-drop-card {
-                border-radius: 12px; padding: 12px 10px; text-align: center;
+                border-radius: 11px; padding: 12px 10px; text-align: center;
                 display: flex; flex-direction: column; align-items: center; gap: 6px;
                 position: relative; overflow: hidden;
                 animation: ppRevealPop 0.46s cubic-bezier(0.22, 1, 0.36, 1) both;
             }
-            .pp-wish-drop-card::after {
-                content: ''; position: absolute; inset: 0; pointer-events: none;
-                background: linear-gradient(125deg, transparent 35%, rgba(255,255,255,0.2) 50%, transparent 65%);
-                animation: ppShimmerSweep 3.2s ease-in-out infinite;
-            }
 
-            .pp-cases-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 11px; margin-bottom: 14px; }
+            .pp-cases-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
             .pp-gacha-card {
                 background: var(--ui-panel2, #161412); border: 1px solid var(--ui-border-strong, #695c4c);
-                border-radius: 12px; padding: 13px; display: flex; flex-direction: column;
-                justify-content: space-between; gap: 9px; text-align: center; transition: transform 0.15s;
+                border-radius: 12px; padding: 14px; display: flex; flex-direction: column;
+                justify-content: space-between; gap: 10px; text-align: left; transition: border-color 0.15s ease;
             }
-            .pp-gacha-card:hover { transform: translateY(-2px); }
+            .pp-gacha-card:hover { border-color: var(--ui-accent, #d2b278); }
             .pp-chest-art {
-                width: 112px; height: 112px; object-fit: contain; margin: 0 auto 2px auto;
-                filter: drop-shadow(0 8px 16px rgba(0,0,0,0.65)); transition: transform 0.2s;
+                width: 104px; height: 104px; object-fit: contain; display: block; margin: 0 auto 4px auto;
+                filter: drop-shadow(0 6px 12px rgba(0,0,0,0.55)); transition: transform 0.18s ease;
             }
-            .pp-gacha-card:hover .pp-chest-art { transform: scale(1.07) translateY(-3px); }
+            .pp-gacha-card:hover .pp-chest-art { transform: translateY(-2px); }
 
             .pp-reel-viewport {
                 position: relative; overflow: hidden; height: 124px;
-                background: radial-gradient(circle at 50% 50%, #1d1915, #0c0a09);
-                border: 2px solid var(--ui-accent, #d2b278); border-radius: 12px; margin-bottom: 14px;
-                box-shadow: inset 0 0 36px rgba(0,0,0,0.9), 0 8px 26px rgba(0,0,0,0.55);
+                background: var(--ui-panel2, #161412);
+                border: 1.5px solid var(--ui-accent, #d2b278); border-radius: 11px; margin-bottom: 14px;
+                box-shadow: inset 0 0 28px rgba(0,0,0,0.85);
             }
             .pp-reel-pointer {
-                position: absolute; top: 0; bottom: 0; left: 50%; width: 3px; transform: translateX(-50%);
-                background: linear-gradient(180deg, #fde047, #f59e0b, #fde047);
-                box-shadow: 0 0 12px #fde047; z-index: 6; pointer-events: none;
+                position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; transform: translateX(-50%);
+                background: var(--ui-accent, #d2b278); z-index: 6; pointer-events: none;
             }
-            .pp-reel-pointer::before, .pp-reel-pointer::after { content: ''; position: absolute; left: 50%; transform: translateX(-50%); border-left: 7px solid transparent; border-right: 7px solid transparent; }
-            .pp-reel-pointer::before { top: 0; border-top: 9px solid #fde047; }
-            .pp-reel-pointer::after  { bottom: 0; border-bottom: 9px solid #fde047; }
+            .pp-reel-pointer::before, .pp-reel-pointer::after { content: ''; position: absolute; left: 50%; transform: translateX(-50%); border-left: 6px solid transparent; border-right: 6px solid transparent; }
+            .pp-reel-pointer::before { top: 0; border-top: 8px solid var(--ui-accent, #d2b278); }
+            .pp-reel-pointer::after  { bottom: 0; border-bottom: 8px solid var(--ui-accent, #d2b278); }
             .pp-reel-strip { display: flex; align-items: center; gap: 8px; height: 100%; will-change: transform; }
             .pp-reel-slot {
-                width: 132px; height: 98px; flex-shrink: 0; border-radius: 10px;
+                width: 132px; height: 98px; flex-shrink: 0; border-radius: 9px;
                 display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-                padding: 5px; box-sizing: border-box; text-align: center; background: #171412; border: 2px solid #444;
+                padding: 5px; box-sizing: border-box; text-align: center;
+                background: var(--ui-panel, #221f1c); border: 1px solid var(--ui-border, #3e372f);
             }
-            .pp-drop-reveal { position: relative; overflow: hidden; animation: ppRevealPop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-            .pp-confetti { position: absolute; width: 8px; height: 8px; border-radius: 2px; pointer-events: none; animation: ppConfettiFall 0.95s ease-out forwards; }
+            .pp-drop-reveal { position: relative; overflow: hidden; animation: ppRevealPop 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+            .pp-confetti { position: absolute; width: 7px; height: 7px; border-radius: 2px; pointer-events: none; animation: ppConfettiFall 0.9s ease-out forwards; }
 
-            
-            /* === КУЗНИЦА СЛИЯНИЯ (BONGO CAT STYLE) И ДОСТИЖЕНИЯ === */
+            /* === КУЗНИЦА СЛИЯНИЯ И ДОСТИЖЕНИЯ (В ЕДИНОМ СПОКОЙНОМ СТИЛЕ ТАВЕРНЫ) === */
             .pp-forge-altar {
-                background: radial-gradient(circle at 50% 0%, rgba(192,132,252,0.16), transparent 62%), #131116;
-                border: 1.5px solid var(--pp-fc, #c084fc);
-                border-radius: 14px; padding: 16px; margin-bottom: 14px;
-                box-shadow: 0 10px 28px rgba(0,0,0,0.55);
+                background: var(--ui-panel2, #161412);
+                border: 1px solid var(--ui-border-strong, #695c4c);
+                border-radius: 12px; padding: 15px 16px; margin-bottom: 14px;
             }
             .pp-forge-slots-row {
                 display: flex; align-items: center; justify-content: center;
-                gap: 9px; flex-wrap: wrap; margin: 12px 0;
+                gap: 9px; flex-wrap: wrap; margin: 14px 0;
             }
             .pp-forge-slot {
-                width: 84px; height: 84px; border-radius: 11px;
-                background: rgba(255,255,255,0.03);
-                border: 2px dashed rgba(255,255,255,0.22);
+                width: 82px; height: 82px; border-radius: 9px;
+                background: var(--ui-panel, #221f1c);
+                border: 1.5px dashed var(--ui-border-strong, #695c4c);
                 display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
                 padding: 4px; box-sizing: border-box; cursor: pointer; position: relative;
-                transition: transform 0.14s, border-color 0.14s, box-shadow 0.14s;
+                transition: border-color 0.14s ease;
             }
             .pp-forge-slot.is-filled {
-                border-style: solid; background: rgba(20,17,26,0.92);
-                box-shadow: 0 0 14px var(--pp-fglow, rgba(192,132,252,0.45));
+                border-style: solid;
+                border-color: var(--ui-accent, #d2b278);
+                background: var(--ui-panel, #221f1c);
             }
-            .pp-forge-slot:hover { transform: translateY(-2px); }
+            .pp-forge-slot:hover { border-color: var(--ui-accent, #d2b278); }
             .pp-forge-out {
-                width: 96px; height: 96px; border-radius: 14px;
-                display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-                border: 2px solid var(--pp-tc, #fbbf24);
-                background: radial-gradient(circle, var(--pp-tbg, rgba(251,191,36,0.2)), #121016);
-                box-shadow: 0 0 22px var(--pp-tglow, rgba(251,191,36,0.42));
+                width: 92px; height: 92px; border-radius: 10px;
+                display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+                border: 1.5px solid var(--ui-accent, #d2b278);
+                background: var(--ui-panel, #221f1c);
+                padding: 6px; box-sizing: border-box; text-align: center;
             }
             .pp-ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(295px, 1fr)); gap: 10px; text-align: left; }
             .pp-ach-card {
                 background: var(--ui-panel2, #161412); border: 1px solid var(--ui-border, #3e372f);
-                border-radius: 11px; padding: 12px; display: flex; flex-direction: column; gap: 8px;
-                transition: transform 0.14s, border-color 0.14s;
+                border-radius: 11px; padding: 12px 13px; display: flex; flex-direction: column; gap: 8px;
+                transition: border-color 0.14s ease;
             }
-            .pp-ach-card.is-ready { border: 2px solid #fde047; box-shadow: 0 0 18px rgba(253,224,71,0.2); }
-            .pp-ach-card.is-done  { border-color: #4d7c58; opacity: 0.88; }
+            .pp-ach-card.is-ready { border: 1.5px solid var(--ui-accent, #d2b278); }
+            .pp-ach-card.is-done  { border-color: #4d7c58; opacity: 0.9; }
             .pp-subtab-btn { min-width: 84px !important; padding: 7px 7px !important; font-size: 0.8rem !important; }
             @media (max-width: 860px) { .pp-free-wish-grid { grid-template-columns: 1fr !important; } }
         `;
@@ -3412,7 +3410,7 @@
     };
 
     window.PP_SET_SUBTAB = function(tab) {
-        if (!['overview', 'customize', 'forge', 'gacha', 'cases', 'achievements', 'tests', 'progress'].includes(tab)) return;
+        if (!['overview', 'customize', 'forge', 'gacha', 'cases', 'achievements', 'tests', 'progress', 'notifs'].includes(tab)) return;
         window._ppUi.subTab = tab;
         window._ppUi.activeTest = null;
         RENDER_LOBBY_HTML();
@@ -3439,29 +3437,34 @@
             </div>`;
     }
 
+    function RARITY_CHIP_HTML(rarKey) {
+        const rm = RARITY_META[rarKey] || RARITY_META.common;
+        return `<span class="pp-rarity-chip"><span class="pp-rarity-dot" style="background:${rm.color};"></span>${rm.label}</span>`;
+    }
+
     function BUILD_MYTHIC_GLOW_PICKER_HTML(pp) {
         const cur = (pp.equipped && pp.equipped.mythicGlow) || 'auto';
         const isCustomHex = /^#[0-9a-f]{6}$/i.test(cur) && !MYTHIC_GLOW_PRESETS.some(p => p.id.toLowerCase() === cur.toLowerCase());
-        const pickerVal = /^#[0-9a-f]{6}$/i.test(cur) ? cur : '#ff4d8d';
+        const pickerVal = /^#[0-9a-f]{6}$/i.test(cur) ? cur : '#d2b278';
         return `
-            <div style="background:linear-gradient(90deg, rgba(255,77,141,0.12), rgba(20,18,22,0.92)); border:1px solid rgba(255,77,141,0.52); border-radius:10px; padding:10px 13px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; text-align:left;">
+            <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:11px; padding:11px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; text-align:left;">
                 <div>
-                    <b style="color:#ff85b3; font-size:0.86rem;">✦ Цвет свечения Мифических рамок</b>
-                    <div style="font-size:0.75rem; color:var(--ui-muted,#bbb); margin-top:2px;">
-                        У каждой Мифической рамки своя анимация (пламя, созвездия, молнии, сакура, летучие мыши, песочные часы, лисьи огни) — выберите родной цвет, Призму или свой оттенок!
+                    <b style="color:var(--ui-accent,#e6c88c); font-size:0.88rem;">✦ Цвет свечения Мифических рамок</b>
+                    <div style="font-size:0.76rem; color:var(--ui-muted,#aaa); margin-top:2px;">
+                        Выберите родной оттенок рамки, Призму или собственный цвет свечения.
                     </div>
                 </div>
                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                     ${MYTHIC_GLOW_PRESETS.map(p => {
                         const on = cur.toLowerCase() === p.id.toLowerCase();
                         return `<button data-custom-bg="1" title="${ESC(p.label)}" onclick="PP_SET_MYTHIC_GLOW('${p.id}')"
-                            style="width:26px; height:26px; padding:0; border-radius:50%; cursor:pointer; background:${p.swatch};
-                                   border:${on ? '2.5px solid #fff' : '1.5px solid rgba(255,255,255,0.28)'};
-                                   box-shadow:${on ? '0 0 12px #fff' : 'none'}; transform:${on ? 'scale(1.16)' : 'scale(1)'};"></button>`;
+                            style="width:24px; height:24px; padding:0; border-radius:50%; cursor:pointer; background:${p.swatch};
+                                   border:${on ? '2px solid #fff' : '1px solid rgba(255,255,255,0.28)'};
+                                   transform:${on ? 'scale(1.12)' : 'scale(1)'};"></button>`;
                     }).join('')}
-                    <label title="Выбрать любой произвольный цвет свечения" style="display:inline-flex; align-items:center; gap:4px; background:var(--ui-panel,#221f1c); border:${isCustomHex ? '2px solid #fff' : '1px solid var(--ui-border-strong,#695c4c)'}; border-radius:8px; padding:3px 7px; font-size:0.74rem; cursor:pointer; color:#eee;">
+                    <label title="Выбрать произвольный цвет свечения" style="display:inline-flex; align-items:center; gap:4px; background:var(--ui-panel,#221f1c); border:${isCustomHex ? '1.5px solid var(--ui-accent,#d2b278)' : '1px solid var(--ui-border,#3e372f)'}; border-radius:7px; padding:3px 7px; font-size:0.74rem; cursor:pointer; color:var(--ui-text,#ddd);">
                         🎨 Свой:
-                        <input type="color" value="${pickerVal}" onchange="PP_SET_MYTHIC_GLOW(this.value)" style="width:22px; height:20px; border:none; padding:0; background:transparent; cursor:pointer;">
+                        <input type="color" value="${pickerVal}" onchange="PP_SET_MYTHIC_GLOW(this.value)" style="width:20px; height:18px; border:none; padding:0; background:transparent; cursor:pointer;">
                     </label>
                 </div>
             </div>`;
@@ -3471,7 +3474,7 @@
         const rf = window._ppUi.rarityFilter || 'all';
         const sets = COLLECTIONS.filter(s => rf === 'all' || s.rarity === rf);
         return `
-            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:11px; text-align:left;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(285px, 1fr)); gap:11px; text-align:left;">
                 ${sets.map(s => {
                     const items = COSMETICS.filter(c => c.set === s.id);
                     const ownedCnt = items.filter(it => isAdm || pp.unlocked.includes(it.id)).length;
@@ -3481,22 +3484,22 @@
                     const pct = items.length ? Math.round((ownedCnt / items.length) * 100) : 0;
 
                     return `
-                        <div class="pp-cos-card ${s.rarity === 'mythic' ? 'is-mythic-card' : ''}" style="border-color:${s.accent};">
-                            <div style="position:relative; height:86px; border-radius:8px; overflow:hidden; border:1px solid ${rm.color}; background:${bn && bn.img ? `linear-gradient(90deg, rgba(10,9,14,0.68), rgba(10,9,14,0.12)), url('${bn.img}') center/cover no-repeat` : 'radial-gradient(circle, rgba(251,191,36,0.2), #151218)'}; display:flex; align-items:center; justify-content:space-between; padding:8px 10px;">
+                        <div class="pp-cos-card" style="border-color:${ownedCnt === items.length ? '#4d7c58' : 'var(--ui-border-strong,#695c4c)'};">
+                            <div style="position:relative; height:84px; border-radius:8px; overflow:hidden; border:1px solid var(--ui-border,#3e372f); background:${bn && bn.img ? `linear-gradient(90deg, rgba(16,14,12,0.72), rgba(16,14,12,0.18)), url('${bn.img}') center/cover no-repeat` : 'var(--ui-panel,#221f1c)'}; display:flex; align-items:center; justify-content:space-between; padding:8px 10px;">
                                 <div style="display:flex; gap:6px; align-items:center; position:relative; z-index:2;">
-                                    ${frs.slice(0, 3).map(fr => `<img src="${fr.img}" alt="" style="width:62px; height:62px; object-fit:contain; filter:drop-shadow(0 0 8px rgba(0,0,0,0.85));" loading="lazy">`).join('')}
+                                    ${frs.slice(0, 3).map(fr => `<img src="${fr.img}" alt="" style="width:60px; height:60px; object-fit:contain; filter:drop-shadow(0 4px 8px rgba(0,0,0,0.75));" loading="lazy">`).join('')}
                                 </div>
-                                <span style="position:relative; z-index:2; align-self:flex-start; font-size:0.68rem; font-weight:800; padding:2px 7px; border-radius:8px; background:rgba(0,0,0,0.72); color:${rm.color}; border:1px solid ${rm.color};">${rm.stars}</span>
+                                <span style="position:relative; z-index:2; align-self:flex-start;">${RARITY_CHIP_HTML(s.rarity)}</span>
                             </div>
                             <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                                 <div>
-                                    <div style="font-weight:800; font-size:0.9rem; color:#fff;">${s.icon} ${ESC(s.name)}</div>
-                                    <div style="font-size:0.73rem; color:${s.accent};">${ESC(s.style)}</div>
+                                    <div style="font-weight:700; font-size:0.88rem; color:var(--ui-text,#eee);">${s.icon} ${ESC(s.name)}</div>
+                                    <div style="font-size:0.74rem; color:var(--ui-muted,#999);">${ESC(s.style)}</div>
                                 </div>
-                                <span style="font-size:0.76rem; font-weight:700; color:${ownedCnt === items.length ? '#86efac' : 'var(--ui-muted,#aaa)'};">Собрано ${ownedCnt}/${items.length}</span>
+                                <span style="font-size:0.76rem; font-weight:700; color:${ownedCnt === items.length ? '#86efac' : 'var(--ui-muted,#aaa)'};">${ownedCnt}/${items.length}</span>
                             </div>
-                            <div style="height:5px; background:rgba(0,0,0,0.5); border-radius:4px; overflow:hidden;">
-                                <div style="width:${pct}%; height:100%; background:linear-gradient(90deg, ${s.accent}, ${rm.color});"></div>
+                            <div style="height:5px; background:rgba(0,0,0,0.45); border-radius:4px; overflow:hidden;">
+                                <div style="width:${pct}%; height:100%; background:${ownedCnt === items.length ? '#4d7c58' : 'linear-gradient(90deg, #9a7d4a, #d2b278)'};"></div>
                             </div>
                             <button class="btn-small ${ownedCnt > 0 ? 'btn-save' : ''}" style="width:100%;" onclick="PP_EQUIP_SET('${s.id}')">
                                 ${ownedCnt === items.length ? '✨ Надеть весь сет' : (ownedCnt > 0 ? `✨ Надеть открытое (${ownedCnt}/${items.length})` : '🔒 Выпадает в Гаче / Кейсах')}
@@ -3522,8 +3525,8 @@
         ];
         const rarityBtns = [
             { id: 'all',       lbl: 'Все' },
-            { id: 'mythic',    lbl: '✦ Мифические' },
-            { id: 'legendary', lbl: '★ Легендарные' },
+            { id: 'mythic',    lbl: 'Мифические' },
+            { id: 'legendary', lbl: 'Легендарные' },
             { id: 'epic',      lbl: 'Эпические' },
             { id: 'rare',      lbl: 'Редкие' },
             { id: 'uncommon',  lbl: 'Необычные' },
@@ -3531,8 +3534,18 @@
         ];
 
         const adminNote = isAdm
-            ? `<div style="background:rgba(255,77,141,0.12); border:1px solid #ff4d8d; border-radius:9px; padding:7px 12px; margin-bottom:10px; font-size:0.8rem; color:#ffe4e6; text-align:left;">👑 <b>Режим Администратора:</b> все ${cntOf('banner')} баннеров, ${cntOf('frame')} рамок, ${cntOf('chat')} стилей чата, ${cntOf('dice')} арт-кубов и ${COLLECTIONS.length} коллекций открыты сразу!</div>`
+            ? `<div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-left:3px solid var(--ui-accent,#d2b278); border-radius:9px; padding:8px 12px; margin-bottom:10px; font-size:0.8rem; color:var(--ui-text,#ddd); text-align:left;">👑 <b style="color:var(--ui-accent,#e6c88c);">Режим Администратора:</b> вся косметика (${cntOf('banner')} баннеров, ${cntOf('frame')} рамок, ${cntOf('chat')} стилей чата, ${cntOf('dice')} кубов и ${COLLECTIONS.length} коллекций) открыта сразу.</div>`
             : '';
+
+        const topBar = `
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:9px 12px; margin-bottom:10px;">
+                <div style="display:flex; gap:5px; flex-wrap:wrap;">
+                    ${cats.map(c => `<button class="btn-small ${cat === c.id ? 'btn-save' : ''}" onclick="PP_SET_CUST_CAT('${c.id}')">${c.lbl}</button>`).join('')}
+                </div>
+                <span style="background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); border-radius:7px; padding:4px 10px; font-size:0.82rem; color:var(--ui-text,#ddd);">
+                    ✨ Эфирная пыль: <b style="color:var(--ui-accent,#e6c88c);">${pp.dust || 0}</b>
+                </span>
+            </div>`;
 
         const filterBar = `
             <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:11px; align-items:center;">
@@ -3540,20 +3553,13 @@
                 ${rarityBtns.map(b => {
                     const rm = RARITY_META[b.id];
                     const on = rf === b.id;
-                    const st = on && rm ? `background:${rm.color}; color:#111; border-color:${rm.color}; font-weight:800;` : (rm ? `border-color:${rm.color}; color:${rm.color};` : '');
-                    return `<button data-custom-bg="${on && rm ? '1' : '0'}" class="btn-small ${on && !rm ? 'btn-save' : ''}" style="padding:3px 9px; font-size:0.74rem; ${st}" onclick="PP_SET_RARITY_FILTER('${b.id}')">${b.lbl}</button>`;
+                    const dot = rm ? `<span class="pp-rarity-dot" style="background:${rm.color}; margin-right:5px;"></span>` : '';
+                    return `<button class="btn-small ${on ? 'btn-save' : ''}" style="padding:3px 9px; font-size:0.75rem; display:inline-flex; align-items:center;" onclick="PP_SET_RARITY_FILTER('${b.id}')">${dot}${b.lbl}</button>`;
                 }).join('')}
             </div>`;
 
         if (cat === 'sets') {
-            return `
-                ${adminNote}
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                    <div style="display:flex; gap:5px; flex-wrap:wrap;">${cats.map(c => `<button class="btn-small ${cat === c.id ? 'btn-save' : ''}" onclick="PP_SET_CUST_CAT('${c.id}')">${c.lbl}</button>`).join('')}</div>
-                    <span style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:8px; padding:5px 11px; font-size:0.84rem; color:#c084fc;">✨ Пыль: <b>${pp.dust || 0}</b></span>
-                </div>
-                ${filterBar}
-                ${BUILD_COLLECTIONS_GRID_HTML(pp, isAdm)}`;
+            return `${adminNote}${topBar}${filterBar}${BUILD_COLLECTIONS_GRID_HTML(pp, isAdm)}`;
         }
 
         const items = COSMETICS
@@ -3561,9 +3567,9 @@
             .sort((a, b) => (RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]));
 
         const customBannerRow = (cat === 'banner') ? `
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px dashed var(--ui-accent,#d2b278); border-radius:10px; padding:10px 14px; margin-bottom:12px; text-align:left;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px dashed var(--ui-border-strong,#695c4c); border-radius:10px; padding:10px 14px; margin-bottom:12px; text-align:left;">
                 <div>
-                    <b style="color:var(--ui-accent,#d2b278);">📷 Свой кастомный баннер (открывается на 5 ур. профиля)</b><br>
+                    <b style="color:var(--ui-accent,#e6c88c); font-size:0.88rem;">📷 Свой кастомный баннер (с 5-го уровня профиля)</b><br>
                     <small style="color:var(--ui-muted,#aaa);">Загрузите любую картинку с компьютера в шапку вашего профиля.</small>
                 </div>
                 <button class="btn-small ${lim.customBanner ? 'btn-save' : ''}" onclick="PP_UPLOAD_CUSTOM_BANNER()">${lim.customBanner ? '📷 Загрузить баннер' : '🔒 С 5 ур.'}</button>
@@ -3580,111 +3586,94 @@
             let preview = '';
             if (it.type === 'banner') {
                 if (it.img) {
-                    preview = `<div class="pp-bn-base pp-bn-art ${it.rarity === 'mythic' ? 'pp-bn-mythic-live' : ''}" style="height:82px; border-radius:8px; border:1.5px solid ${rm.color}; background:linear-gradient(90deg, rgba(12,11,14,0.52), rgba(12,11,14,0.08)), url('${it.img}') center right/cover no-repeat; display:flex; align-items:flex-end; justify-content:space-between; padding:6px 8px;">
-                        <span style="font-size:0.72rem; background:rgba(0,0,0,0.68); padding:2px 7px; border-radius:6px; color:${rm.color}; font-weight:800; position:relative; z-index:3;">${rm.stars}</span>
-                        ${it.fx ? `<span style="font-size:0.66rem; background:rgba(0,0,0,0.68); padding:2px 6px; border-radius:6px; color:#e5e7eb; position:relative; z-index:3;">✨ 60fps FX</span>` : ''}
+                    preview = `<div class="pp-bn-base pp-bn-art" style="height:82px; border-radius:8px; border:1px solid var(--ui-border,#3e372f); background:linear-gradient(90deg, rgba(16,14,12,0.55), rgba(16,14,12,0.1)), url('${it.img}') center right/cover no-repeat; display:flex; align-items:flex-end; justify-content:space-between; padding:6px 8px;">
+                        <span style="font-size:0.68rem; background:rgba(16,14,12,0.78); padding:2px 7px; border-radius:6px; color:var(--ui-text,#e5e0d7); position:relative; z-index:3;">${it.fx ? '✨ 60fps FX' : (it.icon || '🖼️')}</span>
                     </div>`;
                 } else {
-                    preview = `<div class="pp-bn-base ${it.cls}" style="height:74px; border-radius:8px; border:1px solid ${rm.color}; display:flex; align-items:flex-end; padding:6px 8px;">
+                    preview = `<div class="pp-bn-base ${it.cls}" style="height:74px; border-radius:8px; border:1px solid var(--ui-border,#3e372f); display:flex; align-items:flex-end; padding:6px 8px;">
                         ${BANNER_SVG_ARTS[it.id] || ''}
-                        <span style="font-size:0.72rem; background:rgba(0,0,0,0.58); padding:2px 7px; border-radius:6px; color:#fff; position:relative; z-index:2;">${it.icon || '🖼️'} ${rm.stars}</span>
+                        <span style="font-size:0.7rem; background:rgba(0,0,0,0.62); padding:2px 7px; border-radius:6px; color:#eee; position:relative; z-index:2;">${it.icon || '🖼️'}</span>
                     </div>`;
                 }
             } else if (it.type === 'frame') {
                 if (it.img) {
-                    preview = `<div style="display:flex; justify-content:center; padding:16px 0;">
+                    preview = `<div style="display:flex; justify-content:center; padding:16px 0; background:var(--ui-panel,#221f1c); border-radius:8px; border:1px solid var(--ui-border,#3e372f);">
                         <span class="pp-av-stage">
                             <div class="pp-fr-art-host" style="width:62px; height:62px; border-radius:50%; background:radial-gradient(circle, #2a2420, #12100f); display:flex; align-items:center; justify-content:center; font-size:1.45rem;">${it.icon || '👤'}</div>
                             ${BUILD_FRAME_ART_OVERLAY_HTML(it, pp)}
                         </span>
                     </div>`;
                 } else {
-                    preview = `<div style="display:flex; justify-content:center; padding:12px 0;">
+                    preview = `<div style="display:flex; justify-content:center; padding:12px 0; background:var(--ui-panel,#221f1c); border-radius:8px; border:1px solid var(--ui-border,#3e372f);">
                         <span class="pp-av-stage">
-                            <div class="${it.cls}" style="width:58px; height:58px; border-radius:50%; background:var(--ui-panel,#221f1c); display:flex; align-items:center; justify-content:center; font-size:1.45rem;">${it.icon || '👤'}</div>
+                            <div class="${it.cls}" style="width:58px; height:58px; border-radius:50%; background:var(--ui-panel2,#161412); display:flex; align-items:center; justify-content:center; font-size:1.45rem;">${it.icon || '👤'}</div>
                             ${FRAME_SVG_ORNAMENTS[it.id] || ''}
                         </span>
                     </div>`;
                 }
             } else if (it.type === 'chat') {
                 if (it.img) {
-                    preview = `<div class="pp-ch-art ${it.rarity === 'mythic' ? 'pp-ch-mythic-art' : ''}" style="height:68px; border-radius:9px; border-color:${rm.color} !important; --pp-ch-glow:${rm.glow}; background:linear-gradient(90deg, rgba(10,9,13,0.78) 0%, rgba(10,9,13,0.42) 52%, rgba(10,9,13,0.12) 100%), url('${it.img}') center right / cover no-repeat; padding:8px 10px; display:flex; flex-direction:column; justify-content:space-between;">
-                        <div style="font-weight:800; font-size:0.78rem; color:${rm.color}; text-shadow:0 1px 4px #000;">${it.badge ? it.badge + ' ' : ''}Герой Таверны</div>
+                    preview = `<div class="pp-ch-art" style="height:68px; border-radius:8px; border-color:var(--ui-border,#3e372f) !important; background:linear-gradient(90deg, rgba(16,14,12,0.82) 0%, rgba(16,14,12,0.48) 54%, rgba(16,14,12,0.16) 100%), url('${it.img}') center right / cover no-repeat; padding:8px 10px; display:flex; flex-direction:column; justify-content:space-between;">
+                        <div style="font-weight:700; font-size:0.78rem; color:var(--ui-accent,#e6c88c); text-shadow:0 1px 4px #000;">${it.badge ? it.badge + ' ' : ''}Герой Таверны</div>
                         <div style="color:#f3efe8; font-size:0.76rem; text-shadow:0 1px 4px #000;">Бросаем кубики на удачу!</div>
                     </div>`;
                 } else {
-                    preview = `<div class="${it.cls !== 'pp-ch-default' ? it.cls : ''}" style="padding:9px 10px; border-radius:9px; font-size:0.79rem; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f);">
-                        <div style="font-weight:800; color:${rm.color};">${it.badge ? it.badge + ' ' : ''}Герой Таверны</div>
+                    preview = `<div class="${it.cls !== 'pp-ch-default' ? it.cls : ''}" style="padding:9px 10px; border-radius:8px; font-size:0.79rem; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f);">
+                        <div style="font-weight:700; color:var(--ui-accent,#e6c88c);">${it.badge ? it.badge + ' ' : ''}Герой Таверны</div>
                         <div style="color:var(--ui-text,#e5e0d7); margin-top:2px;">Бросаем на инициативу!</div>
                     </div>`;
                 }
             } else if (it.type === 'dice') {
                 const showD = RENDER_DICE_THUMB(it, 118, false);
-                preview = `<div class="dfx4-card-stage" style="--dfx-accent:${rm.color};" title="Нажмите, чтобы бросить этот куб" onclick="PP_TEST_DICE_SKIN('${it.id}')">
+                preview = `<div class="dfx4-card-stage" style="--dfx-accent:var(--ui-border-strong,#695c4c);" title="Нажмите, чтобы бросить этот куб" onclick="PP_TEST_DICE_SKIN('${it.id}')">
                     ${showD}
                     <button class="btn-small dfx4-test-btn" onclick="event.stopPropagation(); PP_TEST_DICE_SKIN('${it.id}');">🎲 Тест</button>
                 </div>`;
             } else {
-                preview = `<div style="padding:14px 8px; text-align:center; background:radial-gradient(circle, ${rm.bg}, #12100e); border-radius:8px; border:1px solid rgba(255,255,255,0.08);">
+                preview = `<div style="padding:14px 8px; text-align:center; background:var(--ui-panel,#221f1c); border-radius:8px; border:1px solid var(--ui-border,#3e372f);">
                     ${BUILD_DESIGNER_TITLE_HTML(it, null, false)}
                 </div>`;
             }
 
             const copyCnt = (it.type !== 'title' && !it.free) ? (Number(pp.inv[it.id]) || 0) : 0;
-            const copyBadge = copyCnt > 1 ? `<span style="position:absolute; top:8px; left:8px; z-index:6; background:rgba(15,12,24,0.88); border:1px solid #c084fc; color:#e9d5ff; font-size:0.68rem; font-weight:800; padding:1px 6px; border-radius:8px;">×${copyCnt}</span>` : '';
+            const copyBadge = copyCnt > 1 ? `<span style="position:absolute; top:8px; left:8px; z-index:6; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border-strong,#695c4c); color:var(--ui-accent,#e6c88c); font-size:0.68rem; font-weight:800; padding:1px 6px; border-radius:6px;">×${copyCnt}</span>` : '';
 
             let actionBtn = '';
             if (eq) {
-                actionBtn = `<button class="btn-small" disabled style="width:100%; opacity:0.7;">✅ Надето</button>`;
+                actionBtn = `<button class="btn-small" disabled style="width:100%; opacity:0.75;">✅ Надето</button>`;
             } else if (owned) {
                 actionBtn = `<button class="btn-small btn-save" style="width:100%;" onclick="PP_EQUIP_COSMETIC('${it.id}')">✨ Надеть</button>`;
             } else if (it.type === 'title') {
                 const ach = ACH_BY_TITLE[it.id];
-                actionBtn = `<button class="btn-small" style="width:100%; border-color:#fde047; color:#fef08a;" onclick="PP_SET_SUBTAB('achievements')">🏆 К достижениям →</button>
-                    <small style="color:var(--ui-muted,#999); font-size:0.7rem !important; text-align:center;">${ach ? `Достижение «${ESC(ach.name)}»` : 'Выдаётся за достижения'}</small>`;
+                actionBtn = `<button class="btn-small" style="width:100%;" onclick="PP_SET_SUBTAB('achievements')">🏆 К достижениям →</button>
+                    <small style="color:var(--ui-muted,#888); font-size:0.7rem !important; text-align:center;">${ach ? `Достижение «${ESC(ach.name)}»` : 'Выдаётся за достижения'}</small>`;
             } else {
-                const unlockHint = it.unlockLv ? `Ур. ${it.unlockLv} / ` : '';
+                const unlockHint = it.unlockLv ? `Ур. ${it.unlockLv} • ` : '';
                 actionBtn = `<button class="btn-small" style="width:100%;" onclick="PP_CRAFT_COSMETIC('${it.id}')">✨ Создать (${rm.craftCost} пыли)</button>
-                    <small style="color:var(--ui-muted,#888); font-size:0.7rem !important; text-align:center;">${unlockHint}Гача • Кейсы • ⚗️ Кузница</small>`;
+                    <small style="color:var(--ui-muted,#888); font-size:0.7rem !important; text-align:center;">${unlockHint}Гача • Кейсы • Кузница</small>`;
             }
 
-            const auraNameMap = {
-                m_inferno: '🔥 Блеск рубинов и жар', m_constell: '🌌 Звёздная пыль', m_sakura: '🌸 Лепестки и кинцуги',
-                m_lightning: '⚡ Разряд контура', m_embers: '🌋 Пульс магмы', m_bats: '🦇 Багровый туман',
-                m_halo_rays: '☀️ Небесное сияние', m_abyss_ring: '👁️ Аура Ока', m_prism_gems: '💎 Перелив опалов',
-                m_foxfire: '🦊 Пламя духов', m_spores: '🍄 Био-споры', m_synth_arc: '🌆 Блик хрома',
-                m_hourglass: '⏳ Песок времени', m_phoenix: '🔥 Перья пламени'
-            };
-            const subLine = setInfo
-                ? `${setInfo.icon} ${ESC(setInfo.style)}${it.auraFx ? ' • ' + (auraNameMap[it.auraFx] || '') : ''}`
-                : (it.fx ? `✨ Live FX: ${ESC(it.fx)}` : '');
+            const subLine = setInfo ? `${setInfo.icon} ${ESC(setInfo.style)}` : '';
 
             return `
                 <div class="pp-cos-card ${eq ? 'is-equipped' : ''} ${it.rarity === 'mythic' ? 'is-mythic-card' : ''} ${!owned ? 'is-locked' : ''}">
                     ${copyBadge}${preview}
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
-                        <b style="font-size:0.84rem; line-height:1.2;">${ESC(it.name)}</b>
-                        <span style="font-size:0.67rem; color:${rm.color}; background:${rm.bg}; padding:1px 6px; border-radius:8px; font-weight:800; white-space:nowrap;">${rm.label}</span>
+                        <b style="font-size:0.84rem; line-height:1.25; color:var(--ui-text,#eee);">${ESC(it.name)}</b>
+                        ${RARITY_CHIP_HTML(it.rarity)}
                     </div>
-                    ${subLine ? `<div style="font-size:0.7rem; color:${setInfo ? setInfo.accent : '#aaa'}; margin-top:-4px;">${subLine}</div>` : ''}
+                    ${subLine ? `<div style="font-size:0.72rem; color:var(--ui-muted,#999); margin-top:-4px;">${subLine}</div>` : ''}
                     <div style="margin-top:auto; display:flex; flex-direction:column; gap:3px;">${actionBtn}</div>
                 </div>`;
         }).join('');
 
         return `
             ${adminNote}
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                    ${cats.map(c => `<button class="btn-small ${cat === c.id ? 'btn-save' : ''}" onclick="PP_SET_CUST_CAT('${c.id}')">${c.lbl}</button>`).join('')}
-                </div>
-                <span style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:8px; padding:5px 11px; font-size:0.84rem; color:#c084fc;">
-                    ✨ Эфирная пыль: <b>${pp.dust || 0}</b>
-                </span>
-            </div>
+            ${topBar}
             ${filterBar}
             ${customBannerRow}
             ${mythicGlowBar}
-            <div class="pp-card-grid">${cards || '<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--ui-muted,#888);">В этой редкости пока нет предметов выбранной категории.</div>'}</div>`;
+            <div class="pp-card-grid">${cards || '<div style="grid-column:1/-1; text-align:center; padding:24px; color:var(--ui-muted,#888); background:var(--ui-panel2,#161412); border:1px dashed var(--ui-border,#3e372f); border-radius:10px;">В этой редкости пока нет предметов выбранной категории.</div>'}</div>`;
     }
 
     function BUILD_FORGE_TAB_HTML(pp) {
@@ -3694,7 +3683,6 @@
         const toRm = RARITY_META[rec.to];
         const slots = Array.isArray(window._ppUi.forgeSlots) ? window._ppUi.forgeSlots : [];
 
-        // Подсчёт лишних дубликатов для кнопки "Распылить все дубли"
         let dupCnt = 0, dupDust = 0;
         Object.entries(pp.inv || {}).forEach(([id, cnt]) => {
             const it = COSMETIC_MAP[id];
@@ -3705,35 +3693,29 @@
             }
         });
 
-        // Результат последнего слияния
         const res = window._ppUi.forgeLastResult;
         const resultBanner = res ? (() => {
             const rm = RARITY_META[res.item.rarity];
             const typeLbl = { banner: 'Баннер профиля', frame: 'Рамка аватара', chat: 'Стиль чата', dice: 'Скин кубиков' }[res.item.type] || 'Косметика';
-            const confettiHtml = res.fresh ? Array.from({ length: 18 }, (_, i) => {
-                const ang = (Math.PI * 2 * i) / 18, d = 45 + Math.random() * 80;
-                const cols = [rm.color, '#fde047', '#fff', '#c084fc', '#ff4d8d'];
-                return `<span class="pp-confetti" style="left:50%; top:50%; background:${cols[i % cols.length]}; --cx:${Math.round(Math.cos(ang)*d)}px; --cy:${Math.round(Math.sin(ang)*d)}px;"></span>`;
-            }).join('') : '';
             res.fresh = false;
             return `
-                <div class="pp-drop-reveal" style="background:linear-gradient(135deg, ${rm.bg}, #161412); border:2px solid ${rm.color}; box-shadow:0 0 26px ${rm.glow}; border-radius:12px; padding:14px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
-                    ${confettiHtml}
+                <div class="pp-drop-reveal" style="background:var(--ui-panel2,#161412); border:1px solid #4d7c58; border-radius:11px; padding:13px 15px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
                     <div style="display:flex; align-items:center; gap:12px;">
-                        <div style="width:74px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">${BUILD_DROP_THUMB_HTML(res.item, rm, pp)}</div>
+                        <div style="width:68px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">${BUILD_DROP_THUMB_HTML(res.item, rm, pp)}</div>
                         <div>
-                            <div style="font-size:0.74rem; color:${rm.color}; font-weight:800; text-transform:uppercase;">⚗️ Выковано в Кузнице • ${rm.stars} ${rm.label} (${typeLbl})</div>
-                            <div style="font-size:1.14rem; font-weight:800; color:#fff; margin:2px 0;">✨ ${ESC(res.item.name)}</div>
-                            <div style="font-size:0.81rem; color:#ddd;">
-                                ${res.isDup ? `Копия <b>×${res.copyNum}</b> в инвентаре • <b>+${res.xpGain} XP</b>` : `<b style="color:#86efac;">НОВОЕ в коллекции!</b> • <b>+${res.xpGain} XP</b>`}
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:0.76rem; color:var(--ui-muted,#aaa);">
+                                <span>⚗️ Выковано в Кузнице</span> ${RARITY_CHIP_HTML(res.item.rarity)} <span>(${typeLbl})</span>
+                            </div>
+                            <div style="font-size:1.05rem; font-weight:700; color:var(--ui-accent,#e6c88c); margin:3px 0;">${ESC(res.item.name)}</div>
+                            <div style="font-size:0.8rem; color:var(--ui-text,#ddd);">
+                                ${res.isDup ? `Копия <b>×${res.copyNum}</b> в инвентаре • <b style="color:#86efac;">+${res.xpGain} XP</b>` : `<b style="color:#86efac;">Новый предмет в коллекции • +${res.xpGain} XP</b>`}
                             </div>
                         </div>
                     </div>
-                    <button class="btn-save" onclick="PP_EQUIP_COSMETIC('${res.item.id}')">✨ Надеть сразу</button>
+                    <button class="btn-small btn-save" onclick="PP_EQUIP_COSMETIC('${res.item.id}')">✨ Надеть сразу</button>
                 </div>`;
         })() : '';
 
-        // Проверка: не жертвуем ли последнюю копию надетого предмета
         const slotCounts = {};
         slots.forEach(id => { slotCounts[id] = (slotCounts[id] || 0) + 1; });
         const sacrificingEquipped = Object.entries(slotCounts).some(([id, used]) => {
@@ -3741,9 +3723,8 @@
             return it && pp.equipped[it.type] === id && used >= (Number(pp.inv[id]) || 0);
         });
 
-        // Проверка гаранта категории (если все слоты одного типа)
         const typesPicked = Array.from(new Set(slots.map(id => COSMETIC_MAP[id]?.type).filter(Boolean)));
-        let catGuaranteeTxt = 'Случайный визуал (Баннер / Рамка / Чат / Кубики)';
+        let catGuaranteeTxt = 'Случайная категория (Баннер / Рамка / Чат / Кубики)';
         if (slots.length > 0 && typesPicked.length === 1) {
             const t = typesPicked[0];
             const hasTargetType = COSMETICS.some(c => !c.free && c.type === t && c.rarity === rec.to);
@@ -3753,25 +3734,23 @@
             }
         }
 
-        // Отрисовка N слотов алтаря
         const altarSlotsHtml = Array.from({ length: rec.need }, (_, i) => {
             const id = slots[i];
             if (!id || !COSMETIC_MAP[id]) {
-                return `<div class="pp-forge-slot" style="color:var(--ui-muted,#777); font-size:0.75rem;" title="Нажмите на предмет ниже, чтобы добавить сюда">+<br><small>${i + 1}/${rec.need}</small></div>`;
+                return `<div class="pp-forge-slot" style="color:var(--ui-muted,#777); font-size:0.75rem;" title="Нажмите на предмет ниже, чтобы положить в слот">+<br><small>${i + 1}/${rec.need}</small></div>`;
             }
             const it = COSMETIC_MAP[id];
-            let thumb = `<span style="font-size:1.5rem;">${it.icon || it.badge || '✨'}</span>`;
-            if (it.type === 'dice') thumb = RENDER_DICE_THUMB(it, 48, true);
-            else if (it.type === 'frame' && it.img) thumb = `<img src="${it.img}" alt="" style="width:46px; height:46px; object-fit:contain;">`;
-            else if ((it.type === 'banner' || it.type === 'chat') && it.img) thumb = `<div style="width:68px; height:32px; border-radius:5px; background:url('${it.img}') center/cover no-repeat; border:1px solid ${fromRm.color};"></div>`;
-            return `<div class="pp-forge-slot is-filled" style="border-color:${fromRm.color}; --pp-fglow:${fromRm.glow};" title="Нажмите, чтобы убрать из алтаря" onclick="PP_FORGE_REMOVE_SLOT(${i})">
-                <span style="position:absolute; top:2px; right:4px; font-size:0.65rem; color:#f87171;">✕</span>
+            let thumb = `<span style="font-size:1.45rem;">${it.icon || it.badge || '✨'}</span>`;
+            if (it.type === 'dice') thumb = RENDER_DICE_THUMB(it, 46, true);
+            else if (it.type === 'frame' && it.img) thumb = `<img src="${it.img}" alt="" style="width:44px; height:44px; object-fit:contain;">`;
+            else if ((it.type === 'banner' || it.type === 'chat') && it.img) thumb = `<div style="width:66px; height:32px; border-radius:5px; background:url('${it.img}') center/cover no-repeat; border:1px solid var(--ui-border,#3e372f);"></div>`;
+            return `<div class="pp-forge-slot is-filled" title="Нажмите, чтобы убрать из алтаря" onclick="PP_FORGE_REMOVE_SLOT(${i})">
+                <span style="position:absolute; top:2px; right:4px; font-size:0.65rem; color:var(--ui-muted,#aaa);">✕</span>
                 ${thumb}
-                <div style="font-size:0.62rem; color:#eee; max-width:74px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ESC(it.name)}</div>
+                <div style="font-size:0.63rem; color:var(--ui-text,#ddd); max-width:72px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ESC(it.name)}</div>
             </div>`;
         }).join('');
 
-        // Доступные предметы выбранной редкости в инвентаре игрока
         const invItems = COSMETICS
             .filter(c => !c.free && c.type !== 'title' && c.rarity === tier && (Number(pp.inv[c.id]) || 0) > 0)
             .sort((a, b) => (Number(pp.inv[b.id]) || 0) - (Number(pp.inv[a.id]) || 0));
@@ -3782,38 +3761,38 @@
             const left = Math.max(0, have - used);
             const isEq = pp.equipped[it.type] === it.id;
             const tLbl = { banner: 'Баннер', frame: 'Рамка', chat: 'Чат', dice: 'Кубики' }[it.type] || '';
-            let thumb = `<div style="height:48px; display:flex; align-items:center; justify-content:center; font-size:1.6rem;">${it.icon || it.badge || '✨'}</div>`;
-            if (it.type === 'banner' && it.img) thumb = `<div style="height:50px; border-radius:6px; background:url('${it.img}') center right/cover no-repeat; border:1px solid ${fromRm.color};"></div>`;
-            else if (it.type === 'chat' && it.img) thumb = `<div style="height:44px; border-radius:6px; background:url('${it.img}') center right/cover no-repeat; border:1px solid ${fromRm.color};"></div>`;
-            else if (it.type === 'frame' && it.img) thumb = `<div style="height:52px; display:flex; align-items:center; justify-content:center;"><img src="${it.img}" alt="" style="width:48px; height:48px; object-fit:contain;"></div>`;
-            else if (it.type === 'dice') thumb = `<div style="height:56px; display:flex; align-items:center; justify-content:center;">${RENDER_DICE_THUMB(it, 54, true)}</div>`;
-            else if (it.type === 'banner') thumb = `<div class="pp-bn-base ${it.cls}" style="height:46px; border-radius:6px; border:1px solid ${fromRm.color};">${BANNER_SVG_ARTS[it.id] || ''}</div>`;
+            let thumb = `<div style="height:48px; display:flex; align-items:center; justify-content:center; font-size:1.5rem; background:var(--ui-panel,#221f1c); border-radius:7px;">${it.icon || it.badge || '✨'}</div>`;
+            if (it.type === 'banner' && it.img) thumb = `<div style="height:50px; border-radius:7px; background:url('${it.img}') center right/cover no-repeat; border:1px solid var(--ui-border,#3e372f);"></div>`;
+            else if (it.type === 'chat' && it.img) thumb = `<div style="height:44px; border-radius:7px; background:url('${it.img}') center right/cover no-repeat; border:1px solid var(--ui-border,#3e372f);"></div>`;
+            else if (it.type === 'frame' && it.img) thumb = `<div style="height:52px; display:flex; align-items:center; justify-content:center; background:var(--ui-panel,#221f1c); border-radius:7px; border:1px solid var(--ui-border,#3e372f);"><img src="${it.img}" alt="" style="width:46px; height:46px; object-fit:contain;"></div>`;
+            else if (it.type === 'dice') thumb = `<div style="height:54px; display:flex; align-items:center; justify-content:center; background:var(--ui-panel,#221f1c); border-radius:7px; border:1px solid var(--ui-border,#3e372f);">${RENDER_DICE_THUMB(it, 50, true)}</div>`;
+            else if (it.type === 'banner') thumb = `<div class="pp-bn-base ${it.cls}" style="height:46px; border-radius:7px; border:1px solid var(--ui-border,#3e372f);">${BANNER_SVG_ARTS[it.id] || ''}</div>`;
 
             return `
-                <div class="pp-cos-card" style="padding:8px; gap:6px; opacity:${left > 0 ? '1' : '0.45'}; border-color:${used > 0 ? fromRm.color : 'var(--ui-border,#3e372f)'};">
+                <div class="pp-cos-card" style="padding:9px; gap:6px; opacity:${left > 0 ? '1' : '0.48'}; border-color:${used > 0 ? 'var(--ui-accent,#d2b278)' : 'var(--ui-border,#3e372f)'};">
                     ${thumb}
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:4px;">
-                        <b style="font-size:0.78rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ESC(it.name)}</b>
-                        <span style="font-size:0.68rem; font-weight:800; color:${have > 1 ? '#86efac' : '#cbd5e1'}; background:rgba(0,0,0,0.45); padding:1px 6px; border-radius:7px;">×${have}${used ? ` (−${used})` : ''}</span>
+                        <b style="font-size:0.79rem; color:var(--ui-text,#eee); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${ESC(it.name)}</b>
+                        <span style="font-size:0.7rem; font-weight:700; color:${have > 1 ? '#86efac' : 'var(--ui-muted,#aaa)'}; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); padding:1px 6px; border-radius:6px;">×${have}${used ? ` (−${used})` : ''}</span>
                     </div>
-                    <div style="font-size:0.68rem; color:var(--ui-muted,#999); margin-top:-3px;">${tLbl}${isEq ? ' • <b style="color:#4ade80;">Надето</b>' : ''}</div>
-                    <div style="display:flex; gap:4px; margin-top:auto;">
-                        <button class="btn-small btn-save" style="flex:1; padding:4px 6px; font-size:0.72rem;" ${left <= 0 || slots.length >= rec.need ? 'disabled' : ''} onclick="PP_FORGE_ADD_SLOT('${it.id}')">⚗️ В алтарь</button>
-                        <button class="btn-small" style="padding:4px 7px; font-size:0.72rem; color:#e9d5ff;" title="Распылить 1 копию в Эфирную пыль" onclick="PP_SALVAGE_ONE('${it.id}')">+${fromRm.dust} ✨</button>
+                    <div style="font-size:0.7rem; color:var(--ui-muted,#999); margin-top:-3px;">${tLbl}${isEq ? ' • <span style="color:#86efac;">Надето</span>' : ''}</div>
+                    <div style="display:flex; gap:5px; margin-top:auto;">
+                        <button class="btn-small btn-save" style="flex:1; padding:4px 6px; font-size:0.73rem;" ${left <= 0 || slots.length >= rec.need ? 'disabled' : ''} onclick="PP_FORGE_ADD_SLOT('${it.id}')">⚗️ В алтарь</button>
+                        <button class="btn-small" style="padding:4px 7px; font-size:0.73rem;" title="Распылить 1 копию в Эфирную пыль" onclick="PP_SALVAGE_ONE('${it.id}')">+${fromRm.dust} ✨</button>
                     </div>
                 </div>`;
-        }).join('') : `<div style="grid-column:1/-1; text-align:center; padding:26px 14px; color:var(--ui-muted,#999); background:var(--ui-panel2,#161412); border-radius:10px; border:1px dashed var(--ui-border,#3e372f);">
-            У вас пока нет предметов редкости «<b style="color:${fromRm.color};">${fromRm.label}</b>» в инвентаре.<br>
-            <small>Крутите 🌠 Гачу или открывайте 📦 Кейсы — все копии теперь сохраняются для слияния!</small>
+        }).join('') : `<div style="grid-column:1/-1; text-align:center; padding:24px 14px; color:var(--ui-muted,#999); background:var(--ui-panel2,#161412); border-radius:10px; border:1px dashed var(--ui-border,#3e372f);">
+            У вас пока нет предметов редкости «${fromRm.label}» в инвентаре.<br>
+            <small>Открывайте Гачу или Кейсы — все копии сохраняются здесь для переплавки.</small>
         </div>`;
 
         return `
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:9px 13px; margin-bottom:12px; text-align:left;">
-                <div style="font-size:0.84rem;">
-                    ✨ Эфирная пыль: <b style="color:#c084fc; font-size:0.96rem;">${pp.dust || 0}</b>
-                    <small style="color:var(--ui-muted,#888); margin-left:6px;">• Сливайте любые ненужные предметы в более высокую редкость!</small>
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:10px 13px; margin-bottom:12px; text-align:left;">
+                <div style="font-size:0.84rem; color:var(--ui-text,#ddd);">
+                    ✨ Эфирная пыль: <b style="color:var(--ui-accent,#e6c88c);">${pp.dust || 0}</b>
+                    <small style="color:var(--ui-muted,#888); margin-left:8px;">• Переплавляйте копии и ненужные скины в более высокую редкость</small>
                 </div>
-                <button class="btn-small" style="border-color:#c084fc; color:#e9d5ff;" ${dupCnt <= 0 ? 'disabled' : ''} onclick="PP_SALVAGE_ALL_DUPS()">
+                <button class="btn-small" ${dupCnt <= 0 ? 'disabled' : ''} onclick="PP_SALVAGE_ALL_DUPS()">
                     ✨ Распылить все дубли (${dupCnt} шт. → +${dupDust} ✨)
                 </button>
             </div>
@@ -3825,46 +3804,53 @@
                     const fm = RARITY_META[r.from], tm = RARITY_META[r.to];
                     const on = tier === r.from;
                     const cntHave = COSMETICS.filter(c => !c.free && c.type !== 'title' && c.rarity === r.from).reduce((s, c) => s + (Number(pp.inv[c.id]) || 0), 0);
-                    return `<button data-custom-bg="${on ? '1' : '0'}" class="btn-small" style="padding:5px 10px; font-size:0.76rem; ${on ? `background:${tm.color}; color:#111; border-color:${tm.color}; font-weight:800;` : `border-color:${fm.color}; color:${fm.color};`}" onclick="PP_SET_FORGE_TIER('${r.from}')">
-                        ${r.need}× ${fm.label} → ${tm.label} <small style="opacity:0.85;">(${cntHave})</small>
+                    return `<button class="btn-small ${on ? 'btn-save' : ''}" style="padding:5px 10px; font-size:0.76rem; display:inline-flex; align-items:center; gap:5px;" onclick="PP_SET_FORGE_TIER('${r.from}')">
+                        <span class="pp-rarity-dot" style="background:${fm.color};"></span>
+                        <span>${r.need}× ${fm.label} →</span>
+                        <span class="pp-rarity-dot" style="background:${tm.color};"></span>
+                        <span>${tm.label}</span>
+                        <small style="opacity:0.78;">(${cntHave})</small>
                     </button>`;
                 }).join('')}
             </div>
 
-            <div class="pp-forge-altar" style="--pp-fc:${toRm.color};">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; text-align:left;">
+            <div class="pp-forge-altar">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap; text-align:left;">
                     <div>
-                        <b style="color:${toRm.color}; font-size:0.98rem;">⚗️ Алтарь Слияния: ${rec.need}× ${fromRm.label} → 1× ${toRm.stars} ${toRm.label}</b>
-                        <div style="font-size:0.76rem; color:var(--ui-muted,#bbb); margin-top:2px;">${catGuaranteeTxt} • +${rec.xp} XP профиля • 80% шанс нового предмета!</div>
+                        <b style="color:var(--ui-accent,#e6c88c); font-size:0.96rem;">⚗️ Алтарь Слияния: ${rec.need}× ${fromRm.label} → 1× ${toRm.label}</b>
+                        <div style="font-size:0.78rem; color:var(--ui-muted,#aaa); margin-top:3px;">${catGuaranteeTxt} • <b style="color:#86efac;">+${rec.xp} XP</b> • 80% шанс нового предмета</div>
                     </div>
                     <div style="display:flex; gap:5px; flex-wrap:wrap;">
-                        <button class="btn-small" style="font-size:0.74rem;" onclick="PP_FORGE_AUTOFILL(true)">🎲 Заполнить дублями</button>
-                        <button class="btn-small" style="font-size:0.74rem;" onclick="PP_FORGE_AUTOFILL(false)">⚡ Заполнить любыми</button>
-                        <button class="btn-small" style="font-size:0.74rem;" onclick="PP_FORGE_CLEAR()">🧹 Очистить</button>
+                        <button class="btn-small" style="font-size:0.75rem;" onclick="PP_FORGE_AUTOFILL(true)">🎲 Заполнить дублями</button>
+                        <button class="btn-small" style="font-size:0.75rem;" onclick="PP_FORGE_AUTOFILL(false)">⚡ Любыми</button>
+                        <button class="btn-small" style="font-size:0.75rem;" onclick="PP_FORGE_CLEAR()">🧹 Очистить</button>
                     </div>
                 </div>
 
                 <div class="pp-forge-slots-row">
                     ${altarSlotsHtml}
-                    <div style="font-size:1.5rem; color:${toRm.color}; font-weight:800; padding:0 4px;">➜</div>
-                    <div class="pp-forge-out" style="--pp-tc:${toRm.color}; --pp-tbg:${toRm.bg}; --pp-tglow:${toRm.glow};">
-                        <div style="font-size:1.45rem;">✨</div>
-                        <div style="font-size:0.7rem; font-weight:800; color:${toRm.color};">${toRm.stars}</div>
-                        <div style="font-size:0.68rem; color:#eee;">${toRm.label}</div>
+                    <div style="font-size:1.3rem; color:var(--ui-muted,#888); padding:0 4px;">→</div>
+                    <div class="pp-forge-out">
+                        <span class="pp-rarity-dot" style="width:10px; height:10px; background:${toRm.color};"></span>
+                        <div style="font-size:0.72rem; font-weight:700; color:var(--ui-text,#eee);">${toRm.label}</div>
+                        <div style="font-size:0.66rem; color:var(--ui-muted,#999);">+${rec.xp} XP</div>
                     </div>
                 </div>
 
-                ${sacrificingEquipped ? `<div style="font-size:0.77rem; color:#fde047; background:rgba(234,179,8,0.14); border:1px solid rgba(250,204,21,0.45); border-radius:8px; padding:6px 10px; margin-bottom:9px;">⚠️ В алтаре последняя копия надетого предмета — после слияния этот слот профиля вернётся к базовому.</div>` : ''}
+                ${sacrificingEquipped ? `<div style="font-size:0.78rem; color:var(--ui-accent,#e6c88c); background:var(--ui-panel,#221f1c); border:1px solid var(--ui-accent,#d2b278); border-radius:8px; padding:7px 11px; margin-bottom:10px;">⚠️ В алтаре последняя копия надетого предмета — после слияния слот вернётся к базовому.</div>` : ''}
 
-                <button class="btn-save" style="width:100%; max-width:340px; padding:10px 18px; font-size:0.93rem;" ${slots.length !== rec.need ? 'disabled' : ''} onclick="PP_EXECUTE_FUSION()">
-                    ⚗️ СЛИТЬ В ${toRm.label.toUpperCase()} (${slots.length}/${rec.need})
-                </button>
+                <div style="text-align:center;">
+                    <button class="btn-save" style="width:100%; max-width:320px; padding:9px 16px; font-size:0.9rem;" ${slots.length !== rec.need ? 'disabled' : ''} onclick="PP_EXECUTE_FUSION()">
+                        ⚗️ Слить в «${toRm.label}» (${slots.length}/${rec.need})
+                    </button>
+                </div>
             </div>
 
-            <div style="font-weight:700; color:${fromRm.color}; font-size:0.86rem; margin-bottom:8px; text-align:left;">
-                🎒 Ваши предметы редкости «${fromRm.label}» (нажмите «⚗️ В алтарь» или распылите за +${fromRm.dust} ✨ пыли):
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; text-align:left; flex-wrap:wrap; gap:6px;">
+                <b style="color:var(--ui-accent,#e6c88c); font-size:0.88rem;">🎒 Ваши предметы категории «${fromRm.label}»</b>
+                <small style="color:var(--ui-muted,#888);">Распыление 1 шт. даёт +${fromRm.dust} ✨ пыли</small>
             </div>
-            <div class="pp-card-grid" style="grid-template-columns:repeat(auto-fill, minmax(185px, 1fr));">${invGridHtml}</div>`;
+            <div class="pp-card-grid" style="grid-template-columns:repeat(auto-fill, minmax(186px, 1fr));">${invGridHtml}</div>`;
     }
 
     function BUILD_ACHIEVEMENTS_TAB_HTML(pp) {
@@ -3901,40 +3887,40 @@
             return `
                 <div class="pp-ach-card ${ready ? 'is-ready' : ''} ${claimed ? 'is-done' : ''}">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
-                        <div style="display:flex; align-items:center; gap:8px;">
-                            <span style="font-size:1.5rem; line-height:1;">${a.icon}</span>
+                        <div style="display:flex; align-items:center; gap:9px;">
+                            <span style="font-size:1.35rem; line-height:1;">${a.icon}</span>
                             <div>
-                                <div style="font-weight:800; font-size:0.9rem; color:${claimed ? '#86efac' : (ready ? '#fde047' : '#fff')};">${ESC(a.name)}</div>
-                                <div style="font-size:0.75rem; color:var(--ui-muted,#aaa); line-height:1.3; margin-top:2px;">${ESC(a.desc)}</div>
+                                <div style="font-weight:700; font-size:0.89rem; color:${claimed ? '#86efac' : (ready ? 'var(--ui-accent,#e6c88c)' : 'var(--ui-text,#eee)')};">${ESC(a.name)}</div>
+                                <div style="font-size:0.76rem; color:var(--ui-muted,#aaa); line-height:1.35; margin-top:2px;">${ESC(a.desc)}</div>
                             </div>
                         </div>
-                        <span style="font-size:0.73rem; font-weight:800; color:${cur >= a.goal ? '#86efac' : 'var(--ui-accent,#d2b278)'}; white-space:nowrap;">${cur}/${a.goal}</span>
+                        <span style="font-size:0.74rem; font-weight:700; color:${cur >= a.goal ? '#86efac' : 'var(--ui-muted,#aaa)'}; white-space:nowrap;">${cur}/${a.goal}</span>
                     </div>
 
-                    <div style="height:5px; background:rgba(0,0,0,0.52); border-radius:4px; overflow:hidden;">
-                        <div style="width:${pct}%; height:100%; background:${claimed ? '#4ade80' : (ready ? 'linear-gradient(90deg,#f59e0b,#fde047)' : 'linear-gradient(90deg,#818cf8,#c084fc)')};"></div>
+                    <div style="height:5px; background:rgba(0,0,0,0.48); border-radius:4px; overflow:hidden;">
+                        <div style="width:${pct}%; height:100%; background:${claimed ? '#4d7c58' : 'linear-gradient(90deg, #9a7d4a, #d2b278)'};"></div>
                     </div>
 
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-top:auto;">
-                        <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center; font-size:0.74rem;">
+                        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:0.75rem;">
                             <span style="color:#86efac; font-weight:700;">+${a.xp} XP</span>
-                            <span style="color:#c084fc; font-weight:700;">+${a.dust} ✨</span>
+                            <span style="color:var(--ui-accent,#d2b278); font-weight:700;">+${a.dust} ✨</span>
                             ${tt ? BUILD_DESIGNER_TITLE_HTML(tt, null, true) : ''}
                         </div>
                         ${claimed
                             ? `<span style="font-size:0.74rem; color:#86efac; font-weight:700;">✅ Получено</span>`
                             : (ready || isAdm
                                 ? `<button class="btn-small btn-save" style="padding:4px 10px; font-size:0.75rem;" onclick="PP_CLAIM_ACHIEVEMENT('${a.id}')">🎁 ${ready ? 'Забрать' : 'Забрать (Адм)'}</button>`
-                                : `<span style="font-size:0.72rem; color:var(--ui-muted,#777);">🔒 В процессе</span>`)}
+                                : `<span style="font-size:0.72rem; color:var(--ui-muted,#777);">В процессе</span>`)}
                     </div>
                 </div>`;
         }).join('');
 
         return `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:10px 13px; margin-bottom:12px; text-align:left;">
-                <div style="font-size:0.85rem;">
-                    🏆 Выполнено достижений: <b style="color:#fde047;">${doneCnt} / ${ACHIEVEMENTS.length}</b>
-                    <small style="color:var(--ui-muted,#999); margin-left:6px;">• Все уникальные титулы и бонусы XP открываются здесь!</small>
+                <div style="font-size:0.85rem; color:var(--ui-text,#ddd);">
+                    🏆 Выполнено достижений: <b style="color:var(--ui-accent,#e6c88c);">${doneCnt} / ${ACHIEVEMENTS.length}</b>
+                    <small style="color:var(--ui-muted,#888); margin-left:6px;">• Уникальные титулы и бонусы XP открываются здесь</small>
                 </div>
                 ${readyCnt > 0 ? `<button class="btn-small btn-save" onclick="PP_CLAIM_ALL_ACHIEVEMENTS()">🎁 Забрать все готовые (${readyCnt})</button>` : ''}
             </div>
@@ -3955,34 +3941,34 @@
             const remMs = msk[cfg.remProp];
             const durMs = msk[cfg.durProp] || 86400000;
             const progPct = ready ? 100 : Math.max(4, Math.min(98, Math.round((1 - remMs / durMs) * 100)));
-            const chTxt = tk === 'daily' ? 'Эпик 11% • Лег. 5% • ✦ Мифик 2%'
-                : (tk === 'weekly' ? 'Редк. 32% • Эпик 36% • Лег. 23% • ✦ Миф 9%' : 'Эпик 20% • Лег. 52% • ✦ Мифик 28%!');
+            const chTxt = tk === 'daily' ? 'Эпик 11% • Лег. 5% • Мифик 2%'
+                : (tk === 'weekly' ? 'Редк. 32% • Эпик 36% • Лег. 23% • Мифик 9%' : 'Эпик 20% • Лег. 52% • Мифик 28%');
 
             return `
                 <div class="pp-free-wish-card ${ready ? 'is-ready' : ''}"
-                     style="--pp-wc:${cfg.accent}; --pp-wg:${cfg.glow}; background:linear-gradient(180deg, rgba(10,9,20,0.42) 0%, rgba(10,9,20,0.72) 55%, rgba(8,7,16,0.95) 100%), url('${cfg.img}') center right / cover no-repeat;">
+                     style="background:linear-gradient(180deg, rgba(18,16,14,0.52) 0%, rgba(18,16,14,0.82) 56%, rgba(16,14,12,0.96) 100%), url('${cfg.img}') center right / cover no-repeat;">
                     <div style="position:relative; z-index:2;">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-bottom:6px;">
-                            <span style="font-size:0.68rem; font-weight:800; padding:2px 8px; border-radius:999px; background:rgba(10,10,18,0.78); border:1px solid ${cfg.accent}; color:${cfg.accent};">${ESC(cfg.badge)}</span>
-                            ${ready ? `<span style="font-size:0.68rem; font-weight:800; padding:2px 7px; border-radius:999px; background:#166534; color:#dcfce7;">● ГОТОВО</span>` : ''}
+                            <span style="font-size:0.69rem; font-weight:700; padding:2px 8px; border-radius:6px; background:rgba(22,20,18,0.85); border:1px solid var(--ui-border-strong,#695c4c); color:var(--ui-accent,#e6c88c);">${ESC(cfg.badge)}</span>
+                            ${ready ? `<span style="font-size:0.68rem; font-weight:700; padding:2px 7px; border-radius:6px; background:#233d29; border:1px solid #4d7c58; color:#86efac;">Готово</span>` : ''}
                         </div>
-                        <div style="font-weight:800; font-size:1.05rem; color:#fff; text-shadow:0 2px 8px #000;">${ESC(cfg.label)}</div>
-                        <div style="font-size:0.78rem; color:${cfg.accent}; font-weight:600; text-shadow:0 1px 6px #000;">${ESC(cfg.sub)}</div>
+                        <div style="font-weight:700; font-size:1rem; color:var(--ui-text,#fff);">${ESC(cfg.label)}</div>
+                        <div style="font-size:0.78rem; color:var(--ui-muted,#bbb); margin-top:2px;">${ESC(cfg.sub)}</div>
                     </div>
 
                     <div style="position:relative; z-index:2; display:flex; flex-direction:column; gap:7px;">
-                        <div style="font-size:0.72rem; color:#e5e7eb; background:rgba(8,8,16,0.72); border:1px solid rgba(255,255,255,0.12); padding:4px 7px; border-radius:7px; backdrop-filter:blur(2px);">
+                        <div style="font-size:0.73rem; color:var(--ui-muted,#ccc); background:rgba(18,16,14,0.82); border:1px solid var(--ui-border,#3e372f); padding:5px 8px; border-radius:7px;">
                             ${chTxt}
                         </div>
                         ${ready
-                            ? `<button class="btn-save" style="width:100%; padding:9px; font-size:0.88rem; box-shadow:0 0 16px ${cfg.glow};" onclick="PP_WISH_FREE('${tk}')">🌠 ${isAdm ? 'Призвать (Админ ∞)' : 'Призвать бесплатно'}</button>`
-                            : `<div style="background:rgba(10,10,18,0.84); border:1px solid rgba(255,255,255,0.14); border-radius:8px; padding:7px 9px;">
-                                <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:#d1d5db; margin-bottom:4px;">
+                            ? `<button class="btn-save btn-small" style="width:100%; padding:8px; font-size:0.86rem;" onclick="PP_WISH_FREE('${tk}')">🌠 ${isAdm ? 'Призвать (Админ ∞)' : 'Призвать бесплатно'}</button>`
+                            : `<div style="background:rgba(18,16,14,0.86); border:1px solid var(--ui-border,#3e372f); border-radius:8px; padding:7px 9px;">
+                                <div style="display:flex; justify-content:space-between; font-size:0.76rem; color:var(--ui-muted,#aaa); margin-bottom:4px;">
                                     <span>⏳ До обновления</span>
-                                    <b data-pp-rem="${tk}" style="color:${cfg.accent};">${FORMAT_REMAINING(remMs)}</b>
+                                    <b data-pp-rem="${tk}" style="color:var(--ui-accent,#e6c88c);">${FORMAT_REMAINING(remMs)}</b>
                                 </div>
-                                <div style="height:4px; background:rgba(255,255,255,0.12); border-radius:4px; overflow:hidden;">
-                                    <div data-pp-prog="${tk}" style="width:${progPct}%; height:100%; background:${cfg.accent};"></div>
+                                <div style="height:4px; background:rgba(255,255,255,0.1); border-radius:4px; overflow:hidden;">
+                                    <div data-pp-prog="${tk}" style="width:${progPct}%; height:100%; background:var(--ui-accent,#d2b278);"></div>
                                 </div>
                                </div>`}
                     </div>
@@ -3991,12 +3977,12 @@
 
         return `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:9px 13px; margin-bottom:12px; text-align:left;">
-                <div style="font-size:0.83rem; display:flex; gap:11px; flex-wrap:wrap;">
-                    <span>🕒 <b id="pp-msk-clock" style="color:var(--ui-accent,#e6c88c);">${msk.clockStr}</b></span>
-                    <span>✨ Пыль: <b style="color:#c084fc;">${pp.dust || 0}</b></span>
-                    <span>🔮 4★+: <b style="color:#c084fc;">${pp.gacha.pityEpic || 0}/6</b></span>
-                    <span>👑 5★+: <b style="color:#fde047;">${pp.gacha.pityLeg || 0}/15</b></span>
-                    <span>✦ 6★ Мифик: <b style="color:#ff4d8d;">${pp.gacha.pityMythic || 0}/35</b></span>
+                <div style="font-size:0.82rem; display:flex; gap:12px; flex-wrap:wrap; color:var(--ui-muted,#aaa);">
+                    <span>🕒 <b id="pp-msk-clock" style="color:var(--ui-text,#eee);">${msk.clockStr}</b></span>
+                    <span>✨ Пыль: <b style="color:var(--ui-accent,#e6c88c);">${pp.dust || 0}</b></span>
+                    <span>Эпик+: <b style="color:var(--ui-text,#eee);">${pp.gacha.pityEpic || 0}/6</b></span>
+                    <span>Лег.+: <b style="color:var(--ui-text,#eee);">${pp.gacha.pityLeg || 0}/15</b></span>
+                    <span>Мифик: <b style="color:var(--ui-text,#eee);">${pp.gacha.pityMythic || 0}/35</b></span>
                 </div>
                 ${BUILD_SPEED_SWITCH_HTML()}
             </div>
@@ -4005,41 +3991,40 @@
                 <div style="position:relative; z-index:2; display:flex; flex-direction:column; gap:12px;">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
                         <div>
-                            <span style="background:rgba(255,77,141,0.22); border:1px solid #ff4d8d; color:#ffe4e6; font-size:0.72rem; font-weight:800; padding:2px 10px; border-radius:999px;">✦ 6★ МИФИЧЕСКИЙ АСТРАЛЬНЫЙ ПРИЗЫВ</span>
-                            <h3 style="margin:7px 0 4px 0; color:#fff; font-size:1.4rem; text-shadow:0 2px 12px rgba(0,0,0,0.9);">Созвездия Хроник Притишья</h3>
-                            <div style="font-size:0.83rem; color:#e5e2f5; max-width:520px; line-height:1.42; text-shadow:0 1px 6px rgba(0,0,0,0.9);">
-                                47 баннеров, 47 рамок, 20 стилей чата и 55 арт-кубов в 32 коллекциях! Каждые <b>6</b> попыток — <b>Эпик 4★</b>, каждые <b>15</b> — <b>Легендарка 5★</b>, каждые <b>35</b> — <b>✦ Мифик 6★</b> с живыми эффектами и выбором цвета свечения.
+                            <span style="background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border-strong,#695c4c); color:var(--ui-accent,#e6c88c); font-size:0.71rem; font-weight:700; padding:2px 9px; border-radius:7px;">🌠 АСТРАЛЬНЫЙ ПРИЗЫВ</span>
+                            <h3 style="margin:7px 0 4px 0; color:var(--ui-accent,#e6c88c); font-size:1.3rem;">Созвездия Хроник Притишья</h3>
+                            <div style="font-size:0.83rem; color:var(--ui-text,#ddd); max-width:520px; line-height:1.42;">
+                                47 баннеров, 47 рамок, 20 стилей чата и 55 арт-кубов в 32 коллекциях. Гарант: каждые <b>6</b> — Эпик, каждые <b>15</b> — Легендарка, каждые <b>35</b> — Мифик.
                             </div>
                         </div>
                         <div style="display:flex; gap:8px; flex-wrap:wrap; align-self:flex-end;">
-                            <button class="btn-small" style="padding:10px 14px; font-size:0.88rem; border:1px solid #c084fc; background:rgba(20,16,34,0.88);" onclick="PP_WISH_DUST(1)">🌠 ×1 Призыв<br><small style="color:#c084fc;">${isAdm ? 'Админ: 0 ✨' : PAID_WISH_COST_1 + ' ✨ пыли'}</small></button>
-                            <button class="btn-save" style="padding:10px 16px; font-size:0.88rem;" onclick="PP_WISH_DUST(10)">🌟 ×10 Призывов<br><small style="opacity:0.9;">${isAdm ? 'Админ: 0 ✨' : PAID_WISH_COST_10 + ' ✨ (−10%)'}</small></button>
+                            <button class="btn-small" style="padding:9px 14px; font-size:0.85rem;" onclick="PP_WISH_DUST(1)">🌠 ×1 Призыв<br><small style="color:var(--ui-muted,#aaa);">${isAdm ? 'Админ: 0 ✨' : PAID_WISH_COST_1 + ' ✨ пыли'}</small></button>
+                            <button class="btn-save" style="padding:9px 16px; font-size:0.85rem;" onclick="PP_WISH_DUST(10)">🌟 ×10 Призывов<br><small style="opacity:0.85;">${isAdm ? 'Админ: 0 ✨' : PAID_WISH_COST_10 + ' ✨ (−10%)'}</small></button>
                         </div>
                     </div>
-                    <div style="display:flex; gap:7px; flex-wrap:wrap;">
-                        ${featuredMyths.map(it => `<span style="background:rgba(15,10,24,0.78); border:1px solid rgba(255,77,141,0.65); border-radius:8px; padding:4px 9px; font-size:0.75rem; color:#ffe4e6;">✦ ${it.icon || '✨'} ${ESC(it.name)}</span>`).join('')}
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        ${featuredMyths.map(it => `<span style="background:rgba(22,20,18,0.85); border:1px solid var(--ui-border,#3e372f); border-radius:7px; padding:3px 8px; font-size:0.74rem; color:var(--ui-text,#ddd);">${it.icon || '✨'} ${ESC(it.name)}</span>`).join('')}
                     </div>
                 </div>
             </div>
 
-            <div style="background:linear-gradient(125deg, rgba(14,116,144,0.28), rgba(15,12,26,0.92) 55%, rgba(244,63,94,0.18)); border:1.5px solid #22d3ee; border-radius:12px; padding:13px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
+            <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:12px; padding:13px 15px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
                 <div style="display:flex; align-items:center; gap:12px; flex:1; min-width:240px;">
-                    ${RENDER_DICE_THUMB(COSMETIC_MAP.dc_myt_astral_orbit, 68, false)}
+                    ${RENDER_DICE_THUMB(COSMETIC_MAP.dc_myt_astral_orbit, 66, false)}
                     <div>
-                        <span style="background:rgba(34,211,238,0.2); border:1px solid #22d3ee; color:#cffafe; font-size:0.68rem; font-weight:800; padding:1px 8px; border-radius:999px;">🎲 СПЕЦ-КРУТКА КУБОВ</span>
-                        <div style="font-weight:800; font-size:1.02rem; color:#fff; margin-top:3px;">Сокровищница Мастера Костей (55 скинов)</div>
-                        <div style="font-size:0.78rem; color:#cbd5e1; margin-top:2px;">Выпадают <b>ТОЛЬКО скины кубиков</b> (d4–d100) всех 6 редкостей! В ×5 гарантирован <b>Эпик+</b>.</div>
+                        <div style="font-weight:700; font-size:0.98rem; color:var(--ui-accent,#e6c88c);">🎲 Сокровищница Мастера Костей (55 скинов)</div>
+                        <div style="font-size:0.79rem; color:var(--ui-muted,#aaa); margin-top:3px;">Спец-крутка: выпадают только скины кубиков всех 6 редкостей. В ×5 гарантирован Эпик+.</div>
                     </div>
                 </div>
                 <div style="display:flex; gap:7px; flex-wrap:wrap;">
-                    <button class="btn-small" style="padding:8px 12px; border-color:#22d3ee;" onclick="PP_WISH_DICE(1)">🎲 ×1 Куб<br><small style="color:#67e8f9;">${isAdm ? 'Админ: 0 ✨' : '110 ✨ пыли'}</small></button>
-                    <button class="btn-save" style="padding:8px 14px;" onclick="PP_WISH_DICE(5)">🎲 ×5 Кубов<br><small style="opacity:0.9;">${isAdm ? 'Админ: 0 ✨' : '495 ✨ (−10%)'}</small></button>
+                    <button class="btn-small" style="padding:8px 12px;" onclick="PP_WISH_DICE(1)">🎲 ×1 Куб<br><small style="color:var(--ui-muted,#aaa);">${isAdm ? 'Админ: 0 ✨' : '110 ✨ пыли'}</small></button>
+                    <button class="btn-save" style="padding:8px 14px;" onclick="PP_WISH_DICE(5)">🎲 ×5 Кубов<br><small style="opacity:0.85;">${isAdm ? 'Админ: 0 ✨' : '495 ✨ (−10%)'}</small></button>
                 </div>
             </div>
 
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; text-align:left;">
-                <span style="font-weight:800; color:var(--ui-accent,#e6c88c); font-size:0.92rem;">✨ Астральные дары по расписанию (МСК)</span>
-                <small style="color:var(--ui-muted,#888);">Сброс точно по серверному времени</small>
+                <b style="color:var(--ui-accent,#e6c88c); font-size:0.92rem;">✨ Бесплатные призывы по расписанию (МСК)</b>
+                <small style="color:var(--ui-muted,#888);">Обновление по серверному времени</small>
             </div>
             <div class="pp-free-wish-grid">${freeCards}</div>`;
     }
@@ -4051,26 +4036,22 @@
         const dropBanner = drop ? (() => {
             const rm = RARITY_META[drop.item.rarity];
             const typeLbl = { banner: 'Баннер профиля', frame: 'Рамка аватара', chat: 'Стиль чата', dice: 'Скин кубиков', title: 'Титул' }[drop.item.type] || 'Косметика';
-            const confettiHtml = drop.fresh ? Array.from({ length: 18 }, (_, i) => {
-                const ang = (Math.PI * 2 * i) / 18, d = 45 + Math.random() * 80;
-                const cols = [rm.color, '#fde047', '#fff', '#c084fc', '#ff4d8d'];
-                return `<span class="pp-confetti" style="left:50%; top:50%; background:${cols[i % cols.length]}; --cx:${Math.round(Math.cos(ang)*d)}px; --cy:${Math.round(Math.sin(ang)*d)}px;"></span>`;
-            }).join('') : '';
             drop.fresh = false;
             return `
-                <div class="pp-drop-reveal" style="background:linear-gradient(135deg, ${rm.bg}, #161412); border:2px solid ${rm.color}; box-shadow:0 0 26px ${rm.glow}; border-radius:12px; padding:14px 16px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
-                    ${confettiHtml}
+                <div class="pp-drop-reveal" style="background:var(--ui-panel2,#161412); border:1px solid #4d7c58; border-radius:11px; padding:13px 15px; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; text-align:left;">
                     <div style="display:flex; align-items:center; gap:12px;">
-                        <div style="width:74px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">${BUILD_DROP_THUMB_HTML(drop.item, rm, pp)}</div>
+                        <div style="width:70px; flex-shrink:0; display:flex; align-items:center; justify-content:center;">${BUILD_DROP_THUMB_HTML(drop.item, rm, pp)}</div>
                         <div>
-                            <div style="font-size:0.75rem; color:${rm.color}; font-weight:800; text-transform:uppercase;">${ESC(drop.caseName || 'Кейс')} • ${rm.stars} ${rm.label} (${typeLbl})</div>
-                            <div style="font-size:1.15rem; font-weight:800; color:#fff; margin:2px 0;">✨ ${ESC(drop.item.name)}</div>
-                            <div style="font-size:0.82rem; color:#ddd;">
-                                ${drop.isDup ? `Копия <b>×${drop.copyNum || 2}</b> в инвентаре (для <b>⚗️ Кузницы</b> или распыления за <b>+${drop.salvageVal || rm.dust} ✨</b>) • <b>+${drop.xpGain} XP</b>!` : `Новое сокровище в коллекции! <b>+${drop.xpGain} XP</b>.`}
+                            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; font-size:0.75rem; color:var(--ui-muted,#aaa);">
+                                <span>${ESC(drop.caseName || 'Кейс')}</span> ${RARITY_CHIP_HTML(drop.item.rarity)} <span>(${typeLbl})</span>
+                            </div>
+                            <div style="font-size:1.08rem; font-weight:700; color:var(--ui-accent,#e6c88c); margin:3px 0;">${ESC(drop.item.name)}</div>
+                            <div style="font-size:0.8rem; color:var(--ui-text,#ddd);">
+                                ${drop.isDup ? `Копия <b>×${drop.copyNum || 2}</b> (для Кузницы или распыления за +${drop.salvageVal || rm.dust} ✨) • <b style="color:#86efac;">+${drop.xpGain} XP</b>` : `<b style="color:#86efac;">Новый предмет в коллекции • +${drop.xpGain} XP</b>`}
                             </div>
                         </div>
                     </div>
-                    <button class="btn-save" onclick="PP_EQUIP_COSMETIC('${drop.item.id}')">✨ Надеть сразу</button>
+                    <button class="btn-small btn-save" onclick="PP_EQUIP_COSMETIC('${drop.item.id}')">✨ Надеть сразу</button>
                 </div>`;
         })() : '';
 
@@ -4080,15 +4061,15 @@
                 .filter(c => !c.free && c.type !== 'title' && (!inspectObj.filterType || inspectObj.filterType.includes(c.type)) && (inspectObj.weights[c.rarity] || 0) > 0)
                 .sort((a, b) => RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]);
             return `
-                <div style="background:var(--ui-panel2,#161412); border:1px solid ${inspectObj.accent}; border-radius:10px; padding:11px 13px; margin-bottom:14px; text-align:left;">
+                <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:10px; padding:12px 14px; margin-bottom:14px; text-align:left;">
                     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-                        <b style="color:${inspectObj.accent};">🔍 Содержимое: ${ESC(inspectObj.name)} (${pool.length} предметов)</b>
+                        <b style="color:var(--ui-accent,#e6c88c);">🔍 Содержимое: ${ESC(inspectObj.name)} (${pool.length} предметов)</b>
                         <button class="btn-small" style="padding:2px 7px;" onclick="window._ppUi.inspectCaseId=null; RENDER_LOBBY_HTML();">✕</button>
                     </div>
                     <div style="display:flex; gap:5px; flex-wrap:wrap; max-height:190px; overflow-y:auto;">
                         ${pool.map(it => {
                             const rm = RARITY_META[it.rarity];
-                            return `<span style="font-size:0.73rem; padding:3px 8px; border-radius:7px; background:${rm.bg}; border:1px solid ${rm.color}; color:#fff;">${it.icon || it.badge || '✨'} ${ESC(it.name)}</span>`;
+                            return `<span style="display:inline-flex; align-items:center; gap:5px; font-size:0.74rem; padding:3px 8px; border-radius:7px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); color:var(--ui-text,#ddd);"><span class="pp-rarity-dot" style="background:${rm.color};"></span>${ESC(it.name)}</span>`;
                         }).join('')}
                     </div>
                 </div>`;
@@ -4097,20 +4078,20 @@
         const casesCards = DUST_CASES.map(c => {
             const canAfford = isAdm || (pp.dust || 0) >= c.cost;
             const wParts = Object.entries(c.weights).filter(([, v]) => v > 0)
-                .map(([r, v]) => `<span style="color:${RARITY_META[r].color};">${RARITY_META[r].label.slice(0,4)}. ${v}%</span>`).join(' • ');
+                .map(([r, v]) => `<span style="display:inline-flex; align-items:center; gap:3px; margin-right:6px;"><span class="pp-rarity-dot" style="background:${RARITY_META[r].color};"></span>${RARITY_META[r].label.slice(0,4)}. ${v}%</span>`).join('');
             return `
-                <div class="pp-gacha-card" style="border-color:${c.accent};">
+                <div class="pp-gacha-card">
                     <div>
                         <img src="${c.img}" alt="${ESC(c.name)}" class="pp-chest-art" loading="lazy">
-                        <div style="font-weight:800; font-size:0.98rem; color:${c.accent};">${ESC(c.name)}</div>
-                        <div style="font-size:0.77rem; color:var(--ui-muted,#aaa); margin-top:4px; line-height:1.35;">${ESC(c.desc)}</div>
-                        <div style="font-size:0.71rem; margin-top:7px; background:var(--ui-panel,#221f1c); padding:5px 6px; border-radius:6px;">${wParts}</div>
+                        <div style="font-weight:700; font-size:0.98rem; color:var(--ui-accent,#d2b278); text-align:center;">${ESC(c.name)}</div>
+                        <div style="font-size:0.8rem; color:var(--ui-muted,#aaa); margin-top:5px; line-height:1.38;">${ESC(c.desc)}</div>
+                        <div style="font-size:0.72rem; color:var(--ui-text,#ccc); margin-top:8px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); padding:6px 8px; border-radius:7px; line-height:1.5;">${wParts}</div>
                     </div>
                     <div style="display:flex; flex-direction:column; gap:5px;">
-                        <button class="btn-save" style="width:100%; padding:9px; font-size:0.88rem;" ${window._ppUi.caseSpinning ? 'disabled' : ''} onclick="PP_OPEN_DUST_CASE('${c.id}')">
+                        <button class="btn-save btn-small" style="width:100%; padding:8px; font-size:0.86rem;" ${window._ppUi.caseSpinning ? 'disabled' : ''} onclick="PP_OPEN_DUST_CASE('${c.id}')">
                             🎰 Открыть (${isAdm ? 'Админ: 0 ✨' : c.cost + ' ✨ пыли'})
                         </button>
-                        <button class="btn-small" style="width:100%; font-size:0.75rem;" onclick="window._ppUi.inspectCaseId=(window._ppUi.inspectCaseId==='${c.id}'?null:'${c.id}'); RENDER_LOBBY_HTML();">
+                        <button class="btn-small" style="width:100%; font-size:0.76rem;" onclick="window._ppUi.inspectCaseId=(window._ppUi.inspectCaseId==='${c.id}'?null:'${c.id}'); RENDER_LOBBY_HTML();">
                             🔍 Что внутри?${!canAfford ? ' (не хватает пыли)' : ''}
                         </button>
                     </div>
@@ -4119,15 +4100,29 @@
 
         return `
             <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:9px 13px; margin-bottom:12px; text-align:left;">
-                <div style="font-size:0.86rem;">
-                    ✨ Ваша Эфирная пыль: <b style="color:#c084fc; font-size:1rem;">${pp.dust || 0}</b>
-                    <small style="color:var(--ui-muted,#888); margin-left:6px;">• Рулетка кейсов (как в CS)</small>
+                <div style="font-size:0.85rem; color:var(--ui-text,#ddd);">
+                    ✨ Эфирная пыль: <b style="color:var(--ui-accent,#e6c88c);">${pp.dust || 0}</b>
+                    <small style="color:var(--ui-muted,#888); margin-left:6px;">• Рулетка кейсов</small>
                 </div>
                 ${BUILD_SPEED_SWITCH_HTML()}
             </div>
             ${window._ppUi.caseSpinning ? `<div id="pp-case-reel-stage"></div>` : dropBanner}
             ${inspectHtml}
             <div class="pp-cases-grid">${casesCards}</div>`;
+    }
+
+    function BUILD_NOTIFS_TAB_HTML() {
+        const siteHtml = (typeof window.SN_BUILD_PROFILE_SETTINGS_HTML === 'function')
+            ? window.SN_BUILD_PROFILE_SETTINGS_HTML()
+            : `<div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:14px; color:var(--ui-muted,#aaa); margin-bottom:12px;">Модуль уведомлений на сайте (site_notifications.js) не подключён.</div>`;
+        const extHtml = (typeof window.EXT_BUILD_PROFILE_PANEL_HTML === 'function')
+            ? window.EXT_BUILD_PROFILE_PANEL_HTML()
+            : `<div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:14px; color:var(--ui-muted,#aaa);">Модуль внешних уведомлений (external_notifications.js) не подключён.</div>`;
+        return `
+            <div style="display:flex; flex-direction:column; gap:12px; text-align:left;">
+                ${siteHtml}
+                ${extHtml}
+            </div>`;
     }
 
     function BUILD_PROGRESS_TAB_HTML(pp, lvInfo) {
@@ -4343,6 +4338,7 @@
                 ${mkBtn('achievements', `🏆 Ачивки${aBadge}`)}
                 ${mkBtn('tests',        '🧭 Тесты')}
                 ${mkBtn('progress',     '⭐ Уровень')}
+                ${mkBtn('notifs',       '🔔 Уведы')}
             `;
             banner.after(subBar);
 
@@ -4358,6 +4354,7 @@
                 else if (st === 'achievements') body.innerHTML = BUILD_ACHIEVEMENTS_TAB_HTML(pp);
                 else if (st === 'tests') body.innerHTML = BUILD_TESTS_TAB_HTML(pp);
                 else if (st === 'progress') body.innerHTML = BUILD_PROGRESS_TAB_HTML(pp, lvInfo);
+                else if (st === 'notifs') body.innerHTML = BUILD_NOTIFS_TAB_HTML();
                 subBar.after(body);
                 ACTIVATE_MYTHIC_FRAME_CANVAS_IN(body);
                 if (typeof window.DICE_ACTIVATE_FX_IN === 'function') window.DICE_ACTIVATE_FX_IN(body);

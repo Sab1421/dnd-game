@@ -108,7 +108,7 @@
             quietHours: Object.assign({}, DEFAULT_PREFS.quietHours, val.quietHours || {})
           });
           SAVE_LOCAL_STATE();
-          RENDER_NOTIF_MODAL_IF_OPEN();
+          RENDER_NOTIF_MODAL_IF_OPEN(); if (typeof window.SN_REFRESH_PROFILE_SETTINGS === 'function') window.SN_REFRESH_PROFILE_SETTINGS();
         }
       }).catch(() => {});
   }
@@ -262,7 +262,7 @@
     window._snFeed = [item].concat((window._snFeed || []).filter(x => x && x.id)).slice(0, 80);
     SAVE_LOCAL_STATE();
     UPDATE_NOTIF_BADGES();
-    RENDER_NOTIF_MODAL_IF_OPEN();
+    RENDER_NOTIF_MODAL_IF_OPEN(); if (typeof window.SN_REFRESH_PROFILE_SETTINGS === 'function') window.SN_REFRESH_PROFILE_SETTINGS();
 
     if (opts.silent !== true) {
       PLAY_NOTIF_CHIME(cat);
@@ -313,7 +313,7 @@
     SAVE_LOCAL_STATE();
     UPDATE_NOTIF_BADGES();
     if (UNREAD_NOTIF_COUNT() === 0) STOP_TAB_ALERT();
-    RENDER_NOTIF_MODAL_IF_OPEN();
+    RENDER_NOTIF_MODAL_IF_OPEN(); if (typeof window.SN_REFRESH_PROFILE_SETTINGS === 'function') window.SN_REFRESH_PROFILE_SETTINGS();
   };
 
   window.SN_CLEAR_FEED = function() {
@@ -321,7 +321,7 @@
     SAVE_LOCAL_STATE();
     UPDATE_NOTIF_BADGES();
     STOP_TAB_ALERT();
-    RENDER_NOTIF_MODAL_IF_OPEN();
+    RENDER_NOTIF_MODAL_IF_OPEN(); if (typeof window.SN_REFRESH_PROFILE_SETTINGS === 'function') window.SN_REFRESH_PROFILE_SETTINGS();
   };
 
   window.SN_TRIGGER_ACTION = function(id) {
@@ -361,7 +361,7 @@
     }
     SAVE_LOCAL_STATE();
     SYNC_PREFS_TO_CLOUD();
-    RENDER_NOTIF_MODAL_IF_OPEN();
+    RENDER_NOTIF_MODAL_IF_OPEN(); if (typeof window.SN_REFRESH_PROFILE_SETTINGS === 'function') window.SN_REFRESH_PROFILE_SETTINGS();
   };
 
   window.SN_UPDATE_QUIET_TIME = function() {
@@ -385,7 +385,7 @@
       SAVE_LOCAL_STATE();
       SYNC_PREFS_TO_CLOUD();
       SEND_BROWSER_PUSH('🔔 Уведомления включены', 'Браузерные Push-уведомления активны для D&D Таверны.', 'test_push');
-      RENDER_NOTIF_MODAL_IF_OPEN();
+      RENDER_NOTIF_MODAL_IF_OPEN(); if (typeof window.SN_REFRESH_PROFILE_SETTINGS === 'function') window.SN_REFRESH_PROFILE_SETTINGS();
       return;
     }
     Notification.requestPermission().then(perm => {
@@ -397,11 +397,12 @@
       } else {
         showMessage('🔕 Доступ не выдан', 'Разрешите уведомления для сайта в настройках браузера, чтобы получать системные оповещения.');
       }
-      RENDER_NOTIF_MODAL_IF_OPEN();
+      RENDER_NOTIF_MODAL_IF_OPEN(); if (typeof window.SN_REFRESH_PROFILE_SETTINGS === 'function') window.SN_REFRESH_PROFILE_SETTINGS();
     }).catch(() => {});
   };
 
 
+  window.SN_OPEN_SETTINGS_IN_PROFILE = function() { window.SN_OPEN_EXTERNAL_NOTIFS_IN_PROFILE(); };
   window.SN_OPEN_EXTERNAL_NOTIFS_IN_PROFILE = function() {
     const modal = document.getElementById('site-notif-modal');
     if (modal) modal.classList.remove('active');
@@ -409,10 +410,10 @@
       window.SET_HUB_MAIN_TAB('profile');
     }
     if (typeof window.PP_SET_SUBTAB === 'function') {
-      window.PP_SET_SUBTAB('overview');
+      window.PP_SET_SUBTAB('notifs');
     }
     setTimeout(() => {
-      const target = document.getElementById('ext-notif-profile-box')
+      const target = document.getElementById('sn-profile-settings-box') || document.getElementById('ext-notif-profile-box')
         || Array.from(document.querySelectorAll('#lobby-screen .panel, #lobby-screen div')).find(el => {
           const txt = (el.textContent || '');
           return el.children.length > 0 && el.children.length < 12 && (txt.includes('Discord') || txt.includes('Telegram')) && txt.includes('уведом');
@@ -420,7 +421,7 @@
       if (target && typeof target.scrollIntoView === 'function') {
         target.scrollIntoView({ behavior: 'smooth', block: 'center' });
         const prevOutline = target.style.outline;
-        target.style.outline = '2px solid #38bdf8';
+        target.style.outline = '2px solid var(--ui-accent, #d2b278)';
         setTimeout(() => { target.style.outline = prevOutline || ''; }, 2400);
       }
     }, 180);
@@ -465,6 +466,72 @@
     return `${pad(d.getDate())}.${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
+
+  window.SN_REFRESH_PROFILE_SETTINGS = function() {
+    const host = document.getElementById('sn-profile-settings-box');
+    if (host) host.outerHTML = window.SN_BUILD_PROFILE_SETTINGS_HTML();
+  };
+
+  window.SN_BUILD_PROFILE_SETTINGS_HTML = function() {
+    const prefs = window._snPrefs || DEFAULT_PREFS;
+    const perm = (typeof Notification !== 'undefined') ? Notification.permission : 'n/a';
+    const permLbl = perm === 'granted' ? 'вкл.' : (perm === 'denied' ? 'запрещено' : 'выкл.');
+    return `
+      <div id="sn-profile-settings-box" style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border-strong,#695c4c); border-radius:11px; padding:13px 15px; margin-bottom:14px; display:flex; flex-direction:column; gap:10px; text-align:left;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <div>
+            <b style="color:var(--ui-accent,#e6c88c); font-size:0.95rem;">🔔 Настройки уведомлений на сайте</b>
+            <div style="font-size:0.78rem; color:var(--ui-muted,#aaa); margin-top:2px;">Звук, Browser Push, мигание вкладки и тихие часы — работают, пока открыта вкладка сайта.</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn-small" onclick="SN_TEST_NOTIFICATION()">🔊 Тест</button>
+            <button class="btn-small btn-save" onclick="SN_REQUEST_BROWSER_PUSH()">🌐 Browser Push (${permLbl})</button>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.84rem; color:var(--ui-text,#ddd);">
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" style="width:auto;" ${prefs.enabled ? 'checked' : ''} onchange="SN_TOGGLE_PREF('enabled'); SN_REFRESH_PROFILE_SETTINGS();"> Все уведомления включены
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" style="width:auto;" ${prefs.sound ? 'checked' : ''} onchange="SN_TOGGLE_PREF('sound'); SN_REFRESH_PROFILE_SETTINGS();"> Звуковой сигнал
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" style="width:auto;" ${prefs.browserPush ? 'checked' : ''} onchange="SN_TOGGLE_PREF('browserPush'); SN_REFRESH_PROFILE_SETTINGS();"> Push в браузере
+          </label>
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" style="width:auto;" ${prefs.tabAlert ? 'checked' : ''} onchange="SN_TOGGLE_PREF('tabAlert'); SN_REFRESH_PROFILE_SETTINGS();"> Мигание вкладки
+          </label>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; font-size:0.82rem; color:var(--ui-muted,#aaa);">
+          <span>Громкость звука:</span>
+          <input type="range" id="sn-vol-range" min="0.05" max="0.8" step="0.05" value="${prefs.soundVolume}" onchange="SN_UPDATE_QUIET_TIME()" style="width:140px;">
+          <span style="margin-left:6px; border-left:1px solid var(--ui-border,#3e372f); padding-left:10px; display:inline-flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <label style="display:inline-flex; align-items:center; gap:5px; cursor:pointer; color:var(--ui-text,#ddd);">
+              <input type="checkbox" style="width:auto;" ${prefs.quietHours.enabled ? 'checked' : ''} onchange="SN_TOGGLE_PREF('quiet_enabled'); SN_REFRESH_PROFILE_SETTINGS();"> 🌙 Тихие часы:
+            </label>
+            <input type="time" id="sn-qh-start" value="${ESC(prefs.quietHours.start)}" onchange="SN_UPDATE_QUIET_TIME()" style="padding:3px 6px; width:auto;">
+            <span>—</span>
+            <input type="time" id="sn-qh-end" value="${ESC(prefs.quietHours.end)}" onchange="SN_UPDATE_QUIET_TIME()" style="padding:3px 6px; width:auto;">
+          </span>
+        </div>
+
+        <div style="display:flex; gap:7px; flex-wrap:wrap; font-size:0.81rem;">
+          ${[
+            ['dm', '✉️ Личка'],
+            ['social', '🤝 Друзья и инвайты'],
+            ['forum', '🏛️ Форум'],
+            ['combat', '⚔️ Бой и проверки']
+          ].map(([k, lbl]) => `
+            <label style="display:inline-flex; align-items:center; gap:5px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); padding:4px 9px; border-radius:7px; cursor:pointer;">
+              <input type="checkbox" style="width:auto;" ${prefs.categories[k] !== false ? 'checked' : ''} onchange="SN_TOGGLE_PREF('categories','${k}'); SN_REFRESH_PROFILE_SETTINGS();"> ${lbl}
+            </label>
+          `).join('')}
+        </div>
+      </div>`;
+  };
+
   window.RENDER_SITE_NOTIFICATIONS_MODAL = RENDER_SITE_NOTIFICATIONS_MODAL;
   function RENDER_SITE_NOTIFICATIONS_MODAL() {
     const cont = document.getElementById('site-notif-content');
@@ -472,66 +539,7 @@
     const prefs = window._snPrefs;
     const ui = window._snUi;
 
-    const settingsHTML = ui.showSettings ? `
-      <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-accent,#d2b278); border-radius:10px; padding:13px 15px; margin-bottom:12px; display:flex; flex-direction:column; gap:10px; text-align:left;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <b style="color:var(--ui-accent,#d2b278);">⚙️ Настройки уведомлений на сайте (звук, Push браузера, вкладка)</b>
-          <div style="display:flex; gap:6px;">
-            <button class="btn-small" onclick="SN_TEST_NOTIFICATION()">🔊 Тест</button>
-            <button class="btn-small btn-save" onclick="SN_REQUEST_BROWSER_PUSH()">🌐 Включить Browser Push (${typeof Notification !== 'undefined' ? Notification.permission : 'n/a'})</button>
-          </div>
-        </div>
-
-        <div style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.86rem;">
-          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-            <input type="checkbox" ${prefs.enabled ? 'checked' : ''} onchange="SN_TOGGLE_PREF('enabled')"> Все уведомления включены
-          </label>
-          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-            <input type="checkbox" ${prefs.sound ? 'checked' : ''} onchange="SN_TOGGLE_PREF('sound')"> Звуковой сигнал
-          </label>
-          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-            <input type="checkbox" ${prefs.browserPush ? 'checked' : ''} onchange="SN_TOGGLE_PREF('browserPush')"> Push в браузере
-          </label>
-          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-            <input type="checkbox" ${prefs.tabAlert ? 'checked' : ''} onchange="SN_TOGGLE_PREF('tabAlert')"> Мигание вкладки при сворачивании
-          </label>
-        </div>
-
-        <div style="display:flex; align-items:center; gap:10px; font-size:0.84rem;">
-          <span style="color:var(--ui-muted,#aaa);">Громкость звука:</span>
-          <input type="range" id="sn-vol-range" min="0.05" max="0.8" step="0.05" value="${prefs.soundVolume}" onchange="SN_UPDATE_QUIET_TIME()" style="width:140px;">
-        </div>
-
-        <div style="display:flex; gap:8px; flex-wrap:wrap; font-size:0.82rem;">
-          ${[
-            ['dm', '✉️ Личка'],
-            ['social', '🤝 Друзья и инвайты'],
-            ['forum', '🏛️ Форум'],
-            ['combat', '⚔️ Бой и проверки']
-          ].map(([k, lbl]) => `
-            <label style="display:flex; align-items:center; gap:5px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); padding:4px 9px; border-radius:7px; cursor:pointer;">
-              <input type="checkbox" ${prefs.categories[k] !== false ? 'checked' : ''} onchange="SN_TOGGLE_PREF('categories','${k}')"> ${lbl}
-            </label>
-          `).join('')}
-        </div>
-
-        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.83rem; padding-top:4px; border-top:1px dashed var(--ui-border,#3e372f);">
-          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
-            <input type="checkbox" ${prefs.quietHours.enabled ? 'checked' : ''} onchange="SN_TOGGLE_PREF('quiet_enabled')"> 🌙 Тихие часы:
-          </label>
-          <input type="time" id="sn-qh-start" value="${ESC(prefs.quietHours.start)}" onchange="SN_UPDATE_QUIET_TIME()" style="padding:3px 6px;">
-          <span>—</span>
-          <input type="time" id="sn-qh-end" value="${ESC(prefs.quietHours.end)}" onchange="SN_UPDATE_QUIET_TIME()" style="padding:3px 6px;">
-        </div>
-
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:rgba(56,189,248,0.10); border:1px solid rgba(56,189,248,0.48); border-radius:9px; padding:9px 12px; margin-top:2px;">
-          <div style="font-size:0.81rem; line-height:1.38; color:#e0f2fe; flex:1; min-width:220px;">
-            <b style="color:#7dd3fc;">💬 Ищете уведомления в Discord, Telegram, VK или другие внешние каналы?</b><br>
-            Здесь настраиваются только оповещения <b>внутри сайта</b>. Внешние каналы (Discord Webhook, Telegram и т.д.) подключаются в разделе <b>👤 Профиль → Обзор</b>.
-          </div>
-          <button class="btn-small btn-save" style="white-space:nowrap;" onclick="SN_OPEN_EXTERNAL_NOTIFS_IN_PROFILE()">👤 Открыть в Профиле →</button>
-        </div>
-      </div>` : '';
+    const settingsHTML = '';
 
     const filters = [
       ['all', 'Все'],
@@ -572,7 +580,7 @@
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--ui-border,#3e372f); padding-bottom:9px; margin-bottom:11px; flex-wrap:wrap;">
         <h2 style="margin:0; border:none; padding:0; font-size:1.2rem;">🔔 Центр уведомлений</h2>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn-small ${ui.showSettings ? 'btn-save' : ''}" onclick="window._snUi.showSettings=!window._snUi.showSettings; RENDER_SITE_NOTIFICATIONS_MODAL();">⚙️ Настройки</button>
+          <button class="btn-small" title="Открыть настройки уведомлений в Профиле" onclick="SN_OPEN_SETTINGS_IN_PROFILE()">⚙️ Настройки в Профиле</button>
           <button class="btn-small" onclick="SN_MARK_READ(null)">✓ Прочитать всё</button>
           <button class="btn-small btn-danger" onclick="SN_CLEAR_FEED()">🗑️ Очистить</button>
           <button class="btn-small" onclick="document.getElementById('site-notif-modal').classList.remove('active')">✕</button>
@@ -581,11 +589,7 @@
 
       ${settingsHTML}
 
-      ${!ui.showSettings ? `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.34); border-radius:8px; padding:7px 11px; margin-bottom:10px; font-size:0.79rem; color:#dbeafe; text-align:left;">
-          <span>ℹ️ Здесь — уведомления <b>сайта</b>. Настройка <b>Discord / Telegram</b> и др. внешних уведомлений находится в <b>👤 Профиле</b>.</span>
-          <button class="btn-small" style="padding:2px 8px; font-size:0.74rem; border-color:#38bdf8; color:#7dd3fc;" onclick="SN_OPEN_EXTERNAL_NOTIFS_IN_PROFILE()">👤 В Профиль →</button>
-        </div>` : ''}
+
 
       <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px;">
         ${filters.map(([k, lbl]) => `
@@ -626,7 +630,7 @@
     const btn = document.createElement('button');
     btn.id = 'sn-hub-nav-btn';
     btn.className = 'btn-small';
-    btn.title = 'Центр уведомлений и настройки звуков / Push';
+    btn.title = 'Лента оповещений (настройки находятся в Профиле)';
     btn.innerHTML = `🔔 Оповещения <span id="sn-hub-nav-badge" style="display:${cnt > 0 ? 'inline-block' : 'none'}; background:#a84848; color:#fff; border-radius:10px; padding:1px 6px; font-size:0.7rem; margin-left:3px; font-weight:bold;">${cnt}</span>`;
     btn.onclick = () => window.OPEN_SITE_NOTIFICATIONS_MODAL();
     dmBtn.after(btn);

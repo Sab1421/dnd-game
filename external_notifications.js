@@ -1,5 +1,5 @@
 // ================================================================
-// 📡 ВНЕШНИЕ УВЕДОМЛЕНИЯ С САЙТА v2.1 (external_notifications.js)
+// 📡 ВНЕШНИЕ УВЕДОМЛЕНИЯ С САЙТА v2.2 (external_notifications.js)
 // Доставляют оповещения, даже когда браузер/вкладка полностью закрыты!
 // • Понятный выбор способа для каждого игрока (Discord / ntfy / PWA / Telegram / Несколько)
 // • Встроенные пошаговые инструкции «куда нажимать» для каждого канала
@@ -8,7 +8,7 @@
 // • Быстрая полоска статуса и выбора канала в Профиле игрока
 // • Кнопка для ГМ «📣 Созвать партию за стол (Push)»
 // ================================================================
-(function INIT_EXTERNAL_NOTIFICATIONS_V21() {
+(function INIT_EXTERNAL_NOTIFICATIONS_V22() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_MY_EXT_KEY = 'dnd_ext_notif_my_v1';
     const LS_RELAY_KEY = 'dnd_ext_notif_relay_v1';
@@ -906,7 +906,7 @@
         return `
             <div style="display:flex; flex-direction:column; gap:11px; text-align:left;">
                 <!-- ШАГ 1: ВЫБОР СПОСОБА ПОЛУЧЕНИЯ -->
-                <div style="${cardStyle} border-color:var(--ui-accent,#d2b278);">
+                <div style="${cardStyle} border-color:var(--ui-border-strong,#695c4c);">
                     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                         <div>
                             <b style="color:var(--ui-accent,#d2b278); font-size:0.96rem;">1. Как вы хотите получать уведомления, когда сайт закрыт?</b>
@@ -932,8 +932,8 @@
                     <div style="${cardStyle}">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
                             ${mode === 'multi'
-                                ? `<label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; color:#93c5fd;"><input type="checkbox" id="ext-dc-on" ${cfg.discord.enabled ? 'checked' : ''} style="width:auto;"><span>💬 Discord Webhook</span></label>`
-                                : `<b style="color:#93c5fd;">2. Настройка 💬 Discord (работает сразу!)</b>`}
+                                ? `<label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; color:var(--ui-accent,#e6c88c);"><input type="checkbox" id="ext-dc-on" ${cfg.discord.enabled ? 'checked' : ''} style="width:auto;"><span>💬 Discord Webhook</span></label>`
+                                : `<b style="color:var(--ui-accent,#e6c88c);">2. Настройка 💬 Discord (работает сразу!)</b>`}
                         </div>
                         ${discordGuide}
                         <input type="url" id="ext-dc-url" value="${ESC(cfg.discord.webhookUrl)}"
@@ -983,8 +983,8 @@
                 ${showTelegram ? `
                     <div style="${cardStyle}">
                         ${mode === 'multi'
-                            ? `<label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; color:#38bdf8;"><input type="checkbox" id="ext-tg-on" ${cfg.telegram.enabled ? 'checked' : ''} style="width:auto;"><span>🤖 Telegram-бот ${relay.tgBotUsername ? `(@${ESC(relay.tgBotUsername)})` : ''}</span></label>`
-                            : `<b style="color:#38bdf8;">2. Настройка 🤖 Telegram-бота ${relay.tgBotUsername ? `(@${ESC(relay.tgBotUsername)})` : ''}</b>`}
+                            ? `<label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-weight:700; color:var(--ui-accent,#e6c88c);"><input type="checkbox" id="ext-tg-on" ${cfg.telegram.enabled ? 'checked' : ''} style="width:auto;"><span>🤖 Telegram-бот ${relay.tgBotUsername ? `(@${ESC(relay.tgBotUsername)})` : ''}</span></label>`
+                            : `<b style="color:var(--ui-accent,#e6c88c);">2. Настройка 🤖 Telegram-бота ${relay.tgBotUsername ? `(@${ESC(relay.tgBotUsername)})` : ''}</b>`}
                         ${!hasRelay ? '<div style="font-size:0.78rem; color:#f59e0b;">⏳ Администратор ещё не подключил Telegram-бота к сайту — пока можно выбрать <b>💬 Discord</b> или <b>📱 ntfy</b>.</div>' : ''}
                         ${tgGuide}
                         <input type="text" id="ext-tg-chatid" value="${ESC(cfg.telegram.chatId)}"
@@ -1016,7 +1016,7 @@
                     </div>` : ''}
 
                 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-                    ${isAdm ? `<button class="btn-small" onclick="window._extNotifUi.showAdminRelay=!window._extNotifUi.showAdminRelay; RENDER_SITE_NOTIFICATIONS_MODAL();">🛡️ Сервер Worker / VAPID (Админ)</button>` : '<span></span>'}
+                    ${isAdm ? `<button class="btn-small" onclick="window._extNotifUi.showAdminRelay=!window._extNotifUi.showAdminRelay; EXT_REFRESH_PROFILE_PANEL();">🛡️ Сервер Worker / VAPID (Админ)</button>` : '<span></span>'}
                     <div style="display:flex; gap:7px; flex-wrap:wrap;">
                         ${mode !== 'none' ? `<button class="btn-small" onclick="EXT_TEST_MY_CHANNELS()">🚀 Тест доставки</button>` : ''}
                         <button class="btn-save" style="padding:8px 18px;" onclick="EXT_SAVE_MY_FORM(false)">💾 Сохранить выбор</button>
@@ -1024,8 +1024,8 @@
                 </div>
 
                 ${isAdm && window._extNotifUi.showAdminRelay ? `
-                    <div style="${cardStyle} border-color:#a855f7;">
-                        <b style="color:#c084fc;">🛡️ Подключение Cloudflare Worker (для Web Push и Telegram)</b>
+                    <div style="${cardStyle} border-color:var(--ui-border-strong,#695c4c);">
+                        <b style="color:var(--ui-accent,#e6c88c);">🛡️ Подключение Cloudflare Worker (для Web Push и Telegram)</b>
                         ${adminWorkerGuide}
                         <input type="url" id="ext-adm-worker" value="${ESC(relay.workerUrl)}" placeholder="https://dnd-push.your-name.workers.dev" style="${inpStyle} width:100%;">
                         <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -1033,7 +1033,7 @@
                             <button class="btn-small" onclick="EXT_GEN_VAPID_KEYS()">🔑 Сгенерировать VAPID</button>
                         </div>
                         ${pair ? `
-                            <div style="background:var(--ui-panel,#221f1c); border:1px dashed #c084fc; border-radius:7px; padding:8px; font-size:0.76rem; word-break:break-all;">
+                            <div style="background:var(--ui-panel,#221f1c); border:1px dashed var(--ui-border-strong,#695c4c); border-radius:7px; padding:8px; font-size:0.76rem; word-break:break-all;">
                                 <b>Публичный (уже подставлен выше):</b><br><code>${ESC(pair.pub)}</code><br><br>
                                 <b style="color:#f59e0b;">Приватный (вставьте ТОЛЬКО в Secrets Cloudflare Worker!):</b><br><code>${ESC(pair.priv)}</code>
                             </div>` : ''}
@@ -1048,74 +1048,42 @@
         `;
     }
 
-    function RENDER_EXT_IF_OPEN() {
-        if (document.getElementById('site-notif-modal')?.classList.contains('active') && typeof window.RENDER_SITE_NOTIFICATIONS_MODAL === 'function') {
-            window.RENDER_SITE_NOTIFICATIONS_MODAL();
-        }
-    }
+    window.EXT_BUILD_PROFILE_PANEL_HTML = function() {
+        return `
+            <div id="ext-notif-profile-host" style="display:flex; flex-direction:column; gap:10px; text-align:left;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:10px 13px;">
+                    <div>
+                        <b style="color:var(--ui-accent,#e6c88c); font-size:0.95rem;">📡 Уведомления вне сайта (когда вкладка закрыта)</b>
+                        <div style="font-size:0.78rem; color:var(--ui-muted,#aaa); margin-top:2px;">
+                            Текущий канал: <b style="color:var(--ui-text,#eee);">${ESC(DESCRIBE_MY_CHANNEL_SHORT())}</b>
+                        </div>
+                    </div>
+                </div>
+                ${BUILD_EXT_NOTIF_HTML()}
+            </div>`;
+    };
 
-    window.OPEN_EXTERNAL_NOTIF_MODAL = function() {
-        window._extNotifUi.activeInNotifModal = true;
-        if (typeof window.OPEN_SITE_NOTIFICATIONS_MODAL === 'function') {
-            window.OPEN_SITE_NOTIFICATIONS_MODAL();
+    window.EXT_REFRESH_PROFILE_PANEL = function() {
+        const host = document.getElementById('ext-notif-profile-host');
+        if (host) {
+            host.outerHTML = window.EXT_BUILD_PROFILE_PANEL_HTML();
         }
     };
 
-    function INJECT_PROFILE_CHANNEL_STRIP() {
-        if (CUR_ROOM() || window._hubMainTab !== 'profile' || window._hubEditingProfile) return;
-        const panel = document.querySelector('#lobby-screen .hub-shell > .panel');
-        if (!panel) return;
-        const banner = panel.querySelector('.hub-profile-banner');
-        if (!banner) return;
-
-        let strip = document.getElementById('ext-prof-notif-strip');
-        if (!strip) {
-            strip = document.createElement('div');
-            strip.id = 'ext-prof-notif-strip';
-            strip.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:9px; padding:8px 12px; margin-bottom:12px; font-size:0.82rem; text-align:left;';
-            const subTabs = panel.querySelector('[data-pp-subtabs]');
-            if (subTabs) subTabs.before(strip);
-            else banner.after(strip);
-        }
-        strip.innerHTML = `
-            <span style="color:var(--ui-muted,#aaa);">📡 <b>Уведомления вне сайта:</b> <span style="color:var(--ui-accent,#e6c88c);">${ESC(DESCRIBE_MY_CHANNEL_SHORT())}</span></span>
-            <button class="btn-small" onclick="OPEN_EXTERNAL_NOTIF_MODAL()">⚙️ Выбрать канал</button>
-        `;
+    function RENDER_EXT_IF_OPEN() {
+        window.EXT_REFRESH_PROFILE_PANEL();
     }
 
-    const _ORIG_RENDER_SN_EXT = window.RENDER_SITE_NOTIFICATIONS_MODAL;
-    if (typeof _ORIG_RENDER_SN_EXT === 'function') {
-        window.RENDER_SITE_NOTIFICATIONS_MODAL = function() {
-            _ORIG_RENDER_SN_EXT();
-            const cont = document.getElementById('site-notif-content');
-            if (!cont) return;
-            const hdrRow = cont.firstElementChild;
-            const btnBar = hdrRow && hdrRow.children[1];
-            if (!btnBar) return;
+    window.OPEN_EXTERNAL_NOTIF_MODAL = function() {
+        const modal = document.getElementById('site-notif-modal');
+        if (modal) modal.classList.remove('active');
+        if (typeof window.SET_HUB_MAIN_TAB === 'function') window.SET_HUB_MAIN_TAB('profile');
+        if (typeof window.PP_SET_SUBTAB === 'function') window.PP_SET_SUBTAB('notifs');
+    };
 
-            const isExt = !!window._extNotifUi.activeInNotifModal;
-            if (!btnBar.querySelector('#ext-notif-mode-btn')) {
-                const btn = document.createElement('button');
-                btn.id = 'ext-notif-mode-btn';
-                btn.className = 'btn-small ' + (isExt ? 'btn-save' : '');
-                btn.textContent = isExt ? '⬅️ Лента' : '📡 Вне сайта';
-                btn.title = 'Выбрать способ уведомлений вне сайта: Discord, ntfy, Web Push или Telegram';
-                btn.onclick = () => {
-                    window._extNotifUi.activeInNotifModal = !window._extNotifUi.activeInNotifModal;
-                    window.RENDER_SITE_NOTIFICATIONS_MODAL();
-                };
-                btnBar.prepend(btn);
-            }
-
-            if (isExt) {
-                let sib = hdrRow.nextElementSibling;
-                while (sib) { const n = sib.nextElementSibling; sib.remove(); sib = n; }
-                const body = document.createElement('div');
-                body.style.cssText = 'max-height:68vh; overflow-y:auto; padding-right:3px;';
-                body.innerHTML = BUILD_EXT_NOTIF_HTML();
-                hdrRow.after(body);
-            }
-        };
+    function INJECT_PROFILE_CHANNEL_STRIP() {
+        // Больше не дублируем отдельную полоску над вкладками — все настройки живут в Профиль -> 🔔 Уведомления
+        document.getElementById('ext-prof-notif-strip')?.remove();
     }
 
     function INJECT_GM_SUMMON_BTN() {
