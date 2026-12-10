@@ -1,12 +1,12 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 8.3 (55 .webp Кубов с анимацией и пьедесталами, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
+// 🏆 ПРОФИЛЬ 8.4 (55 .webp Кубов с анимацией и пьедесталами, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
 // 47 БАННЕРОВ, 47 РАМОК, 20 СТИЛЕЙ ЧАТА (83 .WEBP АРТА),
 // 12 УНИКАЛЬНЫХ МИФИЧЕСКИХ СЦЕН БАННЕРОВ + 14 УНИКАЛЬНЫХ МИФИЧЕСКИХ
 // ЭФФЕКТОВ РАМОК + НАСТРОЙКА ЦВЕТА СВЕЧЕНИЯ, РОВНОЕ ОТОБРАЖЕНИЕ
 // КАСТОМИЗАЦИИ И РАМОК В ЧАТЕ ПОЛЬЗОВАТЕЛЕЙ (profile_plus.js)
 // Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
 // ================================================================
-(function INIT_PROFILE_PLUS_V8_3() {
+(function INIT_PROFILE_PLUS_V8_4() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
     const LS_SPEED_KEY = 'dnd_pp_anim_speed_v1';
@@ -271,61 +271,61 @@
         { id: 'ch_myth_neon',    type: 'chat', rarity: 'mythic', name: 'Неоновый Маготех',img: 'assets/chats/ch_myth_neon.webp',    fx: 'neon_grid',     badge: '⚡' },
 
         // --- СКИНЫ КУБИКОВ / ДАЙСОВ (55 .WEBP АРТОВ ПО ВСЕМ 6 РЕДКОСТЯМ + 30 РАЗДЕЛЬНЫХ ПЬЕДЕСТАЛОВ) ---
-        { id: 'dc_com_stone', type: 'dice', rarity: 'common', name: 'Треснувший Камень', free: true, icon: '🪨', img: 'assets/dice/dc_com_stone.webp', dieImg: 'assets/dice/split/dc_com_stone_die.webp', baseImg: 'assets/dice/split/dc_com_stone_base.webp', hasPedestal: true, pivot: [50.6, 43.3], animMode: 'spin', glow: '#9ca3af' },
-        { id: 'dc_unc_jade', type: 'dice', rarity: 'uncommon', name: 'Лесной Нефрит', icon: '🌿', img: 'assets/dice/dc_unc_jade.webp', dieImg: 'assets/dice/split/dc_unc_jade_die.webp', baseImg: 'assets/dice/split/dc_unc_jade_base.webp', hasPedestal: true, pivot: [49.8, 43.4], animMode: 'spin', glow: '#4ade80' },
-        { id: 'dc_rar_sapphire', type: 'dice', rarity: 'rare', name: 'Сапфировая Филигрань', icon: '💎', img: 'assets/dice/dc_rar_sapphire.webp', dieImg: 'assets/dice/split/dc_rar_sapphire_die.webp', baseImg: 'assets/dice/split/dc_rar_sapphire_base.webp', hasPedestal: true, pivot: [49.1, 43.6], animMode: 'spin', glow: '#38bdf8' },
-        { id: 'dc_epi_amethyst', type: 'dice', rarity: 'epic', name: 'Тайный Аметист', icon: '🔮', img: 'assets/dice/dc_epi_amethyst.webp', dieImg: 'assets/dice/split/dc_epi_amethyst_die.webp', baseImg: 'assets/dice/split/dc_epi_amethyst_base.webp', hasPedestal: true, pivot: [50.6, 43.9], animMode: 'spin', glow: '#c084fc' },
-        { id: 'dc_leg_dragon_magma', type: 'dice', rarity: 'legendary', name: 'Драконья Магма', icon: '🐉', img: 'assets/dice/dc_leg_dragon_magma.webp', dieImg: 'assets/dice/split/dc_leg_dragon_magma_die.webp', baseImg: 'assets/dice/split/dc_leg_dragon_magma_base.webp', hasPedestal: true, pivot: [52.3, 45.7], animMode: 'spin', glow: '#f97316' },
-        { id: 'dc_myt_astral_orbit', type: 'dice', rarity: 'mythic', name: 'Астральная Орбита', icon: '🌌', img: 'assets/dice/dc_myt_astral_orbit.webp', dieImg: 'assets/dice/split/dc_myt_astral_orbit_die.webp', baseImg: 'assets/dice/split/dc_myt_astral_orbit_base.webp', hasPedestal: true, pivot: [51.8, 47.0], animMode: 'spin', glow: '#fbbf24' },
-        { id: 'dc_com_wood', type: 'dice', rarity: 'common', name: 'Старый Дуб', icon: '🪵', img: 'assets/dice/dc_com_wood.webp', dieImg: 'assets/dice/split/dc_com_wood_die.webp', baseImg: 'assets/dice/split/dc_com_wood_base.webp', hasPedestal: true, pivot: [49.8, 43.6], animMode: 'spin', glow: '#b45309' },
-        { id: 'dc_com_iron', type: 'dice', rarity: 'common', name: 'Ржавое Железо', icon: '⚒️', img: 'assets/dice/dc_com_iron.webp', dieImg: 'assets/dice/split/dc_com_iron_die.webp', baseImg: 'assets/dice/split/dc_com_iron_base.webp', hasPedestal: true, pivot: [49.8, 43.5], animMode: 'spin', glow: '#94a3b8' },
-        { id: 'dc_com_bone', type: 'dice', rarity: 'common', name: 'Резная Кость', icon: '🦴', img: 'assets/dice/dc_com_bone.webp', dieImg: 'assets/dice/split/dc_com_bone_die.webp', baseImg: 'assets/dice/split/dc_com_bone_base.webp', hasPedestal: true, pivot: [50.2, 43.5], animMode: 'spin', glow: '#e7d5b8' },
-        { id: 'dc_unc_copper', type: 'dice', rarity: 'uncommon', name: 'Патинированная Медь', icon: '🪙', img: 'assets/dice/dc_unc_copper.webp', dieImg: 'assets/dice/split/dc_unc_copper_die.webp', baseImg: 'assets/dice/split/dc_unc_copper_base.webp', hasPedestal: true, pivot: [50.1, 43.5], animMode: 'spin', glow: '#2dd4bf' },
-        { id: 'dc_unc_obsidian', type: 'dice', rarity: 'uncommon', name: 'Тёмный Обсидиан', icon: '🌑', img: 'assets/dice/dc_unc_obsidian.webp', dieImg: 'assets/dice/split/dc_unc_obsidian_die.webp', baseImg: 'assets/dice/split/dc_unc_obsidian_base.webp', hasPedestal: true, pivot: [49.7, 43.4], animMode: 'spin', glow: '#64748b' },
-        { id: 'dc_unc_leather', type: 'dice', rarity: 'uncommon', name: 'Кожа и Рог', icon: '🥾', img: 'assets/dice/dc_unc_leather.webp', dieImg: 'assets/dice/split/dc_unc_leather_die.webp', baseImg: 'assets/dice/split/dc_unc_leather_base.webp', hasPedestal: true, pivot: [49.8, 43.3], animMode: 'spin', glow: '#d97706' },
-        { id: 'dc_rar_ice', type: 'dice', rarity: 'rare', name: 'Ледниковый Кристалл', icon: '❄️', img: 'assets/dice/dc_rar_ice.webp', dieImg: 'assets/dice/split/dc_rar_ice_die.webp', baseImg: 'assets/dice/split/dc_rar_ice_base.webp', hasPedestal: true, pivot: [50.3, 43.6], animMode: 'spin', glow: '#7dd3fc' },
-        { id: 'dc_rar_clockwork', type: 'dice', rarity: 'rare', name: 'Паровой Механизм', icon: '⚙️', img: 'assets/dice/dc_rar_clockwork.webp', dieImg: 'assets/dice/split/dc_rar_clockwork_die.webp', baseImg: 'assets/dice/split/dc_rar_clockwork_base.webp', hasPedestal: true, pivot: [49.8, 43.6], animMode: 'spin', glow: '#f59e0b' },
-        { id: 'dc_rar_seaglass', type: 'dice', rarity: 'rare', name: 'Морское Стекло', icon: '🌊', img: 'assets/dice/dc_rar_seaglass.webp', dieImg: 'assets/dice/split/dc_rar_seaglass_die.webp', baseImg: 'assets/dice/split/dc_rar_seaglass_base.webp', hasPedestal: true, pivot: [48.4, 43.4], animMode: 'spin', glow: '#2dd4bf' },
-        { id: 'dc_epi_storm', type: 'dice', rarity: 'epic', name: 'Грозовая Молния', icon: '⚡', img: 'assets/dice/dc_epi_storm.webp', dieImg: 'assets/dice/split/dc_epi_storm_die.webp', baseImg: 'assets/dice/split/dc_epi_storm_base.webp', hasPedestal: true, pivot: [49.5, 43.2], animMode: 'spin', glow: '#38bdf8' },
-        { id: 'dc_epi_void', type: 'dice', rarity: 'epic', name: 'Некротическая Бездна', icon: '🌀', img: 'assets/dice/dc_epi_void.webp', dieImg: 'assets/dice/split/dc_epi_void_die.webp', baseImg: 'assets/dice/split/dc_epi_void_base.webp', hasPedestal: true, pivot: [48.6, 43.1], animMode: 'spin', glow: '#a855f7' },
-        { id: 'dc_epi_bramble', type: 'dice', rarity: 'epic', name: 'Живой Терновник', icon: '🌿', img: 'assets/dice/dc_epi_bramble.webp', dieImg: 'assets/dice/split/dc_epi_bramble_die.webp', baseImg: 'assets/dice/split/dc_epi_bramble_base.webp', hasPedestal: true, pivot: [47.6, 43.8], animMode: 'sway', glow: '#4ade80' },
-        { id: 'dc_leg_solar', type: 'dice', rarity: 'legendary', name: 'Ангельский Свет', icon: '☀️', img: 'assets/dice/dc_leg_solar.webp', dieImg: 'assets/dice/split/dc_leg_solar_die.webp', baseImg: 'assets/dice/split/dc_leg_solar_base.webp', hasPedestal: true, pivot: [48.8, 43.4], animMode: 'sway', glow: '#fde047' },
-        { id: 'dc_leg_hellfire', type: 'dice', rarity: 'legendary', name: 'Адское Пламя', icon: '🔥', img: 'assets/dice/dc_leg_hellfire.webp', dieImg: 'assets/dice/split/dc_leg_hellfire_die.webp', baseImg: 'assets/dice/split/dc_leg_hellfire_base.webp', hasPedestal: true, pivot: [48.0, 45.0], animMode: 'sway', glow: '#ef4444' },
-        { id: 'dc_leg_dwarven', type: 'dice', rarity: 'legendary', name: 'Кузница Дварфов', icon: '⚒️', img: 'assets/dice/dc_leg_dwarven.webp', dieImg: 'assets/dice/split/dc_leg_dwarven_die.webp', baseImg: 'assets/dice/split/dc_leg_dwarven_base.webp', hasPedestal: true, pivot: [48.5, 43.6], animMode: 'spin', glow: '#fb923c' },
-        { id: 'dc_myt_nebula', type: 'dice', rarity: 'mythic', name: 'Космическая Туманность', icon: '🌌', img: 'assets/dice/dc_myt_nebula.webp', dieImg: 'assets/dice/split/dc_myt_nebula_die.webp', baseImg: 'assets/dice/split/dc_myt_nebula_base.webp', hasPedestal: true, pivot: [46.7, 44.6], animMode: 'spin', glow: '#e879f9' },
-        { id: 'dc_myt_chrono', type: 'dice', rarity: 'mythic', name: 'Хроно-Сфера Времени', icon: '⏳', img: 'assets/dice/dc_myt_chrono.webp', dieImg: 'assets/dice/split/dc_myt_chrono_die.webp', baseImg: 'assets/dice/split/dc_myt_chrono_base.webp', hasPedestal: true, pivot: [40.5, 48.6], animMode: 'spin', glow: '#38bdf8' },
-        { id: 'dc_myt_starcore', type: 'dice', rarity: 'mythic', name: 'Ядро Божественной Звезды', icon: '🌟', img: 'assets/dice/dc_myt_starcore.webp', dieImg: 'assets/dice/split/dc_myt_starcore_die.webp', baseImg: 'assets/dice/split/dc_myt_starcore_base.webp', hasPedestal: true, pivot: [47.6, 43.7], animMode: 'spin', glow: '#fef08a' },
-        { id: 'dc_myt_eldritch', type: 'dice', rarity: 'mythic', name: 'Кристалл Вечной Бездны', icon: '🐙', img: 'assets/dice/dc_myt_eldritch.webp', dieImg: 'assets/dice/split/dc_myt_eldritch_die.webp', baseImg: 'assets/dice/split/dc_myt_eldritch_base.webp', hasPedestal: true, pivot: [42.8, 45.8], animMode: 'spin', glow: '#c084fc' },
-        { id: 'dc_com_wood_cube', type: 'dice', rarity: 'common', name: 'Дубовый Куб', icon: '🪵', img: 'assets/dice/dc_com_wood_cube.webp', dieImg: 'assets/dice/split/dc_com_wood_cube_die.webp', baseImg: 'assets/dice/split/dc_com_wood_cube_base.webp', hasPedestal: true, pivot: [50.1, 44.5], animMode: 'spin', glow: '#b45309' },
-        { id: 'dc_com_slate', type: 'dice', rarity: 'common', name: 'Каменный Сланец', icon: '🪨', img: 'assets/dice/dc_com_slate.webp', dieImg: 'assets/dice/split/dc_com_slate_die.webp', baseImg: 'assets/dice/split/dc_com_slate_base.webp', hasPedestal: true, pivot: [50.5, 44.4], animMode: 'spin', glow: '#94a3b8' },
-        { id: 'dc_com_terracotta', type: 'dice', rarity: 'common', name: 'Глиняный Октаэдр', icon: '🏺', img: 'assets/dice/dc_com_terracotta.webp', dieImg: 'assets/dice/split/dc_com_terracotta_die.webp', baseImg: 'assets/dice/split/dc_com_terracotta_base.webp', hasPedestal: true, pivot: [49.8, 46.7], animMode: 'spin', glow: '#c27849' },
-        { id: 'dc_com_ivory', type: 'dice', rarity: 'common', name: 'Слоновая Кость', icon: '🦴', img: 'assets/dice/dc_com_ivory.webp', dieImg: 'assets/dice/split/dc_com_ivory_die.webp', baseImg: 'assets/dice/split/dc_com_ivory_base.webp', hasPedestal: true, pivot: [50.4, 46.6], animMode: 'spin', glow: '#e7d5b8' },
-        { id: 'dc_com_rustrock', type: 'dice', rarity: 'common', name: 'Медный Самородок', icon: '🥉', img: 'assets/dice/dc_com_rustrock.webp', dieImg: 'assets/dice/split/dc_com_rustrock_die.webp', baseImg: 'assets/dice/split/dc_com_rustrock_base.webp', hasPedestal: true, pivot: [50.0, 45.1], animMode: 'spin', glow: '#b87333' },
-        { id: 'dc_unc_patina_cube', type: 'dice', rarity: 'uncommon', name: 'Медный Куб Патины', icon: '🌿', img: 'assets/dice/dc_unc_patina_cube.webp', dieImg: 'assets/dice/dc_unc_patina_cube.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#34d399' },
-        { id: 'dc_unc_slate_bronze', type: 'dice', rarity: 'uncommon', name: 'Бронзовый Сланец', icon: '🪨', img: 'assets/dice/dc_unc_slate_bronze.webp', dieImg: 'assets/dice/dc_unc_slate_bronze.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#a38968' },
-        { id: 'dc_unc_bone_rune', type: 'dice', rarity: 'uncommon', name: 'Руническая Кость', icon: '🦴', img: 'assets/dice/dc_unc_bone_rune.webp', dieImg: 'assets/dice/dc_unc_bone_rune.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#d6c3a5' },
-        { id: 'dc_unc_brass', type: 'dice', rarity: 'uncommon', name: 'Старинная Латунь', icon: '⚙️', img: 'assets/dice/dc_unc_brass.webp', dieImg: 'assets/dice/dc_unc_brass.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#d4af37' },
-        { id: 'dc_unc_teal_jade', type: 'dice', rarity: 'uncommon', name: 'Изумрудный Малахит', icon: '🌿', img: 'assets/dice/dc_unc_teal_jade.webp', dieImg: 'assets/dice/dc_unc_teal_jade.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#10b981' },
-        { id: 'dc_rar_frost_rune', type: 'dice', rarity: 'rare', name: 'Северные Руны Льда', icon: '❄️', img: 'assets/dice/dc_rar_frost_rune.webp', dieImg: 'assets/dice/dc_rar_frost_rune.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#7dd3fc' },
-        { id: 'dc_rar_steampunk_cube', type: 'dice', rarity: 'rare', name: 'Куб Стимпанка', icon: '⚙️', img: 'assets/dice/dc_rar_steampunk_cube.webp', dieImg: 'assets/dice/dc_rar_steampunk_cube.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#f59e0b' },
-        { id: 'dc_rar_amethyst_cryst', type: 'dice', rarity: 'rare', name: 'Кристалл Аметиста', icon: '🔮', img: 'assets/dice/dc_rar_amethyst_cryst.webp', dieImg: 'assets/dice/dc_rar_amethyst_cryst.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#c084fc' },
-        { id: 'dc_rar_aqua_filigree', type: 'dice', rarity: 'rare', name: 'Аквамариновый Узор', icon: '🌊', img: 'assets/dice/dc_rar_aqua_filigree.webp', dieImg: 'assets/dice/dc_rar_aqua_filigree.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#2dd4bf' },
-        { id: 'dc_rar_midnight_saph', type: 'dice', rarity: 'rare', name: 'Полуночный Сапфир', icon: '🌌', img: 'assets/dice/dc_rar_midnight_saph.webp', dieImg: 'assets/dice/dc_rar_midnight_saph.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#60a5fa' },
-        { id: 'dc_epi_lightning', type: 'dice', rarity: 'epic', name: 'Сфера Шторма', icon: '⚡', img: 'assets/dice/dc_epi_lightning.webp', dieImg: 'assets/dice/dc_epi_lightning.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#38bdf8' },
-        { id: 'dc_epi_necrotic', type: 'dice', rarity: 'epic', name: 'Проклятый Изумруд', icon: '💀', img: 'assets/dice/dc_epi_necrotic.webp', dieImg: 'assets/dice/dc_epi_necrotic.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#4ade80' },
-        { id: 'dc_epi_forest_rune', type: 'dice', rarity: 'epic', name: 'Лесной Рунный Камень', icon: '🌲', img: 'assets/dice/dc_epi_forest_rune.webp', dieImg: 'assets/dice/dc_epi_forest_rune.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#84cc16' },
-        { id: 'dc_epi_blood_ruby', type: 'dice', rarity: 'epic', name: 'Кровавый Рубин', icon: '🩸', img: 'assets/dice/dc_epi_blood_ruby.webp', dieImg: 'assets/dice/dc_epi_blood_ruby.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#ef4444' },
-        { id: 'dc_epi_starlight', type: 'dice', rarity: 'epic', name: 'Звёздное Сияние', icon: '✨', img: 'assets/dice/dc_epi_starlight.webp', dieImg: 'assets/dice/dc_epi_starlight.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#818cf8' },
-        { id: 'dc_leg_seraph', type: 'dice', rarity: 'legendary', name: 'Крылья Серафима', icon: '🕊️', img: 'assets/dice/dc_leg_seraph.webp', dieImg: 'assets/dice/dc_leg_seraph.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#fde047' },
-        { id: 'dc_leg_demon_cube', type: 'dice', rarity: 'legendary', name: 'Куб Повелителя Бездны', icon: '😈', img: 'assets/dice/dc_leg_demon_cube.webp', dieImg: 'assets/dice/dc_leg_demon_cube.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#ef4444' },
-        { id: 'dc_leg_forge_rune', type: 'dice', rarity: 'legendary', name: 'Огненная Руна', icon: '🔥', img: 'assets/dice/dc_leg_forge_rune.webp', dieImg: 'assets/dice/dc_leg_forge_rune.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#f97316' },
-        { id: 'dc_leg_phoenix', type: 'dice', rarity: 'legendary', name: 'Крылья Феникса', icon: '🔥', img: 'assets/dice/dc_leg_phoenix.webp', dieImg: 'assets/dice/dc_leg_phoenix.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#fb923c' },
-        { id: 'dc_leg_emerald_dragon', type: 'dice', rarity: 'legendary', name: 'Нефритовый Дракон', icon: '🐉', img: 'assets/dice/dc_leg_emerald_dragon.webp', dieImg: 'assets/dice/dc_leg_emerald_dragon.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#34d399' },
-        { id: 'dc_myt_astrolabe', type: 'dice', rarity: 'mythic', name: 'Астролябия Хрономанта', icon: '🧭', img: 'assets/dice/dc_myt_astrolabe.webp', dieImg: 'assets/dice/dc_myt_astrolabe.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#fbbf24' },
-        { id: 'dc_myt_celestial_halo', type: 'dice', rarity: 'mythic', name: 'Солнечный Нимб', icon: '☀️', img: 'assets/dice/dc_myt_celestial_halo.webp', dieImg: 'assets/dice/dc_myt_celestial_halo.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#fef08a' },
-        { id: 'dc_myt_star_prism', type: 'dice', rarity: 'mythic', name: 'Звёздная Призма', icon: '💎', img: 'assets/dice/dc_myt_star_prism.webp', dieImg: 'assets/dice/dc_myt_star_prism.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#38bdf8' },
-        { id: 'dc_myt_rainbow_opal', type: 'dice', rarity: 'mythic', name: 'Радужный Опал', icon: '🌈', img: 'assets/dice/dc_myt_rainbow_opal.webp', dieImg: 'assets/dice/dc_myt_rainbow_opal.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#ff4d8d' },
-        { id: 'dc_myt_void_cube', type: 'dice', rarity: 'mythic', name: 'Куб Сингулярности', icon: '🌀', img: 'assets/dice/dc_myt_void_cube.webp', dieImg: 'assets/dice/dc_myt_void_cube.webp', hasPedestal: false, pivot: [50.0, 50.0], animMode: 'spin', glow: '#a855f7' },
+        { id: 'dc_com_stone', type: 'dice', rarity: 'common', name: 'Треснувший Камень', free: true, icon: '🪨', img: 'assets/dice/dc_com_stone.webp', hasPedestal: true, glow: '#9ca3af' },
+        { id: 'dc_unc_jade', type: 'dice', rarity: 'uncommon', name: 'Лесной Нефрит', icon: '🌿', img: 'assets/dice/dc_unc_jade.webp', hasPedestal: true, glow: '#4ade80' },
+        { id: 'dc_rar_sapphire', type: 'dice', rarity: 'rare', name: 'Сапфировая Филигрань', icon: '💎', img: 'assets/dice/dc_rar_sapphire.webp', hasPedestal: true, glow: '#38bdf8' },
+        { id: 'dc_epi_amethyst', type: 'dice', rarity: 'epic', name: 'Тайный Аметист', icon: '🔮', img: 'assets/dice/dc_epi_amethyst.webp', hasPedestal: true, glow: '#c084fc' },
+        { id: 'dc_leg_dragon_magma', type: 'dice', rarity: 'legendary', name: 'Драконья Магма', icon: '🐉', img: 'assets/dice/dc_leg_dragon_magma.webp', hasPedestal: true, glow: '#f97316' },
+        { id: 'dc_myt_astral_orbit', type: 'dice', rarity: 'mythic', name: 'Астральная Орбита', icon: '🌌', img: 'assets/dice/dc_myt_astral_orbit.webp', hasPedestal: true, glow: '#fbbf24' },
+        { id: 'dc_com_wood', type: 'dice', rarity: 'common', name: 'Старый Дуб', icon: '🪵', img: 'assets/dice/dc_com_wood.webp', hasPedestal: true, glow: '#b45309' },
+        { id: 'dc_com_iron', type: 'dice', rarity: 'common', name: 'Ржавое Железо', icon: '⚒️', img: 'assets/dice/dc_com_iron.webp', hasPedestal: true, glow: '#94a3b8' },
+        { id: 'dc_com_bone', type: 'dice', rarity: 'common', name: 'Резная Кость', icon: '🦴', img: 'assets/dice/dc_com_bone.webp', hasPedestal: true, glow: '#e7d5b8' },
+        { id: 'dc_unc_copper', type: 'dice', rarity: 'uncommon', name: 'Патинированная Медь', icon: '🪙', img: 'assets/dice/dc_unc_copper.webp', hasPedestal: true, glow: '#2dd4bf' },
+        { id: 'dc_unc_obsidian', type: 'dice', rarity: 'uncommon', name: 'Тёмный Обсидиан', icon: '🌑', img: 'assets/dice/dc_unc_obsidian.webp', hasPedestal: true, glow: '#64748b' },
+        { id: 'dc_unc_leather', type: 'dice', rarity: 'uncommon', name: 'Кожа и Рог', icon: '🥾', img: 'assets/dice/dc_unc_leather.webp', hasPedestal: true, glow: '#d97706' },
+        { id: 'dc_rar_ice', type: 'dice', rarity: 'rare', name: 'Ледниковый Кристалл', icon: '❄️', img: 'assets/dice/dc_rar_ice.webp', hasPedestal: true, glow: '#7dd3fc' },
+        { id: 'dc_rar_clockwork', type: 'dice', rarity: 'rare', name: 'Паровой Механизм', icon: '⚙️', img: 'assets/dice/dc_rar_clockwork.webp', hasPedestal: true, glow: '#f59e0b' },
+        { id: 'dc_rar_seaglass', type: 'dice', rarity: 'rare', name: 'Морское Стекло', icon: '🌊', img: 'assets/dice/dc_rar_seaglass.webp', hasPedestal: true, glow: '#2dd4bf' },
+        { id: 'dc_epi_storm', type: 'dice', rarity: 'epic', name: 'Грозовая Молния', icon: '⚡', img: 'assets/dice/dc_epi_storm.webp', hasPedestal: true, glow: '#38bdf8' },
+        { id: 'dc_epi_void', type: 'dice', rarity: 'epic', name: 'Некротическая Бездна', icon: '🌀', img: 'assets/dice/dc_epi_void.webp', hasPedestal: true, glow: '#a855f7' },
+        { id: 'dc_epi_bramble', type: 'dice', rarity: 'epic', name: 'Живой Терновник', icon: '🌿', img: 'assets/dice/dc_epi_bramble.webp', hasPedestal: true, glow: '#4ade80' },
+        { id: 'dc_leg_solar', type: 'dice', rarity: 'legendary', name: 'Ангельский Свет', icon: '☀️', img: 'assets/dice/dc_leg_solar.webp', hasPedestal: true, glow: '#fde047' },
+        { id: 'dc_leg_hellfire', type: 'dice', rarity: 'legendary', name: 'Адское Пламя', icon: '🔥', img: 'assets/dice/dc_leg_hellfire.webp', hasPedestal: true, glow: '#ef4444' },
+        { id: 'dc_leg_dwarven', type: 'dice', rarity: 'legendary', name: 'Кузница Дварфов', icon: '⚒️', img: 'assets/dice/dc_leg_dwarven.webp', hasPedestal: true, glow: '#fb923c' },
+        { id: 'dc_myt_nebula', type: 'dice', rarity: 'mythic', name: 'Космическая Туманность', icon: '🌌', img: 'assets/dice/dc_myt_nebula.webp', hasPedestal: true, glow: '#e879f9' },
+        { id: 'dc_myt_chrono', type: 'dice', rarity: 'mythic', name: 'Хроно-Сфера Времени', icon: '⏳', img: 'assets/dice/dc_myt_chrono.webp', hasPedestal: true, glow: '#38bdf8' },
+        { id: 'dc_myt_starcore', type: 'dice', rarity: 'mythic', name: 'Ядро Божественной Звезды', icon: '🌟', img: 'assets/dice/dc_myt_starcore.webp', hasPedestal: true, glow: '#fef08a' },
+        { id: 'dc_myt_eldritch', type: 'dice', rarity: 'mythic', name: 'Кристалл Вечной Бездны', icon: '🐙', img: 'assets/dice/dc_myt_eldritch.webp', hasPedestal: true, glow: '#c084fc' },
+        { id: 'dc_com_wood_cube', type: 'dice', rarity: 'common', name: 'Дубовый Куб', icon: '🪵', img: 'assets/dice/dc_com_wood_cube.webp', hasPedestal: true, glow: '#b45309' },
+        { id: 'dc_com_slate', type: 'dice', rarity: 'common', name: 'Каменный Сланец', icon: '🪨', img: 'assets/dice/dc_com_slate.webp', hasPedestal: true, glow: '#94a3b8' },
+        { id: 'dc_com_terracotta', type: 'dice', rarity: 'common', name: 'Глиняный Октаэдр', icon: '🏺', img: 'assets/dice/dc_com_terracotta.webp', hasPedestal: true, glow: '#c27849' },
+        { id: 'dc_com_ivory', type: 'dice', rarity: 'common', name: 'Слоновая Кость', icon: '🦴', img: 'assets/dice/dc_com_ivory.webp', hasPedestal: true, glow: '#e7d5b8' },
+        { id: 'dc_com_rustrock', type: 'dice', rarity: 'common', name: 'Медный Самородок', icon: '🥉', img: 'assets/dice/dc_com_rustrock.webp', hasPedestal: true, glow: '#b87333' },
+        { id: 'dc_unc_patina_cube', type: 'dice', rarity: 'uncommon', name: 'Медный Куб Патины', icon: '🌿', img: 'assets/dice/dc_unc_patina_cube.webp', hasPedestal: false, glow: '#34d399' },
+        { id: 'dc_unc_slate_bronze', type: 'dice', rarity: 'uncommon', name: 'Бронзовый Сланец', icon: '🪨', img: 'assets/dice/dc_unc_slate_bronze.webp', hasPedestal: false, glow: '#a38968' },
+        { id: 'dc_unc_bone_rune', type: 'dice', rarity: 'uncommon', name: 'Руническая Кость', icon: '🦴', img: 'assets/dice/dc_unc_bone_rune.webp', hasPedestal: false, glow: '#d6c3a5' },
+        { id: 'dc_unc_brass', type: 'dice', rarity: 'uncommon', name: 'Старинная Латунь', icon: '⚙️', img: 'assets/dice/dc_unc_brass.webp', hasPedestal: false, glow: '#d4af37' },
+        { id: 'dc_unc_teal_jade', type: 'dice', rarity: 'uncommon', name: 'Изумрудный Малахит', icon: '🌿', img: 'assets/dice/dc_unc_teal_jade.webp', hasPedestal: false, glow: '#10b981' },
+        { id: 'dc_rar_frost_rune', type: 'dice', rarity: 'rare', name: 'Северные Руны Льда', icon: '❄️', img: 'assets/dice/dc_rar_frost_rune.webp', hasPedestal: false, glow: '#7dd3fc' },
+        { id: 'dc_rar_steampunk_cube', type: 'dice', rarity: 'rare', name: 'Куб Стимпанка', icon: '⚙️', img: 'assets/dice/dc_rar_steampunk_cube.webp', hasPedestal: false, glow: '#f59e0b' },
+        { id: 'dc_rar_amethyst_cryst', type: 'dice', rarity: 'rare', name: 'Кристалл Аметиста', icon: '🔮', img: 'assets/dice/dc_rar_amethyst_cryst.webp', hasPedestal: false, glow: '#c084fc' },
+        { id: 'dc_rar_aqua_filigree', type: 'dice', rarity: 'rare', name: 'Аквамариновый Узор', icon: '🌊', img: 'assets/dice/dc_rar_aqua_filigree.webp', hasPedestal: false, glow: '#2dd4bf' },
+        { id: 'dc_rar_midnight_saph', type: 'dice', rarity: 'rare', name: 'Полуночный Сапфир', icon: '🌌', img: 'assets/dice/dc_rar_midnight_saph.webp', hasPedestal: false, glow: '#60a5fa' },
+        { id: 'dc_epi_lightning', type: 'dice', rarity: 'epic', name: 'Сфера Шторма', icon: '⚡', img: 'assets/dice/dc_epi_lightning.webp', hasPedestal: false, glow: '#38bdf8' },
+        { id: 'dc_epi_necrotic', type: 'dice', rarity: 'epic', name: 'Проклятый Изумруд', icon: '💀', img: 'assets/dice/dc_epi_necrotic.webp', hasPedestal: false, glow: '#4ade80' },
+        { id: 'dc_epi_forest_rune', type: 'dice', rarity: 'epic', name: 'Лесной Рунный Камень', icon: '🌲', img: 'assets/dice/dc_epi_forest_rune.webp', hasPedestal: false, glow: '#84cc16' },
+        { id: 'dc_epi_blood_ruby', type: 'dice', rarity: 'epic', name: 'Кровавый Рубин', icon: '🩸', img: 'assets/dice/dc_epi_blood_ruby.webp', hasPedestal: false, glow: '#ef4444' },
+        { id: 'dc_epi_starlight', type: 'dice', rarity: 'epic', name: 'Звёздное Сияние', icon: '✨', img: 'assets/dice/dc_epi_starlight.webp', hasPedestal: false, glow: '#818cf8' },
+        { id: 'dc_leg_seraph', type: 'dice', rarity: 'legendary', name: 'Крылья Серафима', icon: '🕊️', img: 'assets/dice/dc_leg_seraph.webp', hasPedestal: false, glow: '#fde047' },
+        { id: 'dc_leg_demon_cube', type: 'dice', rarity: 'legendary', name: 'Куб Повелителя Бездны', icon: '😈', img: 'assets/dice/dc_leg_demon_cube.webp', hasPedestal: false, glow: '#ef4444' },
+        { id: 'dc_leg_forge_rune', type: 'dice', rarity: 'legendary', name: 'Огненная Руна', icon: '🔥', img: 'assets/dice/dc_leg_forge_rune.webp', hasPedestal: false, glow: '#f97316' },
+        { id: 'dc_leg_phoenix', type: 'dice', rarity: 'legendary', name: 'Крылья Феникса', icon: '🔥', img: 'assets/dice/dc_leg_phoenix.webp', hasPedestal: false, glow: '#fb923c' },
+        { id: 'dc_leg_emerald_dragon', type: 'dice', rarity: 'legendary', name: 'Нефритовый Дракон', icon: '🐉', img: 'assets/dice/dc_leg_emerald_dragon.webp', hasPedestal: false, glow: '#34d399' },
+        { id: 'dc_myt_astrolabe', type: 'dice', rarity: 'mythic', name: 'Астролябия Хрономанта', icon: '🧭', img: 'assets/dice/dc_myt_astrolabe.webp', hasPedestal: false, glow: '#fbbf24' },
+        { id: 'dc_myt_celestial_halo', type: 'dice', rarity: 'mythic', name: 'Солнечный Нимб', icon: '☀️', img: 'assets/dice/dc_myt_celestial_halo.webp', hasPedestal: false, glow: '#fef08a' },
+        { id: 'dc_myt_star_prism', type: 'dice', rarity: 'mythic', name: 'Звёздная Призма', icon: '💎', img: 'assets/dice/dc_myt_star_prism.webp', hasPedestal: false, glow: '#38bdf8' },
+        { id: 'dc_myt_rainbow_opal', type: 'dice', rarity: 'mythic', name: 'Радужный Опал', icon: '🌈', img: 'assets/dice/dc_myt_rainbow_opal.webp', hasPedestal: false, glow: '#ff4d8d' },
+        { id: 'dc_myt_void_cube', type: 'dice', rarity: 'mythic', name: 'Куб Сингулярности', icon: '🌀', img: 'assets/dice/dc_myt_void_cube.webp', hasPedestal: false, glow: '#a855f7' },
 
         // --- ТИТУЛЫ (16 шт. по всем 6 редкостям) ---
         { id: 'tt_wanderer',      type: 'title', rarity: 'common',    name: 'Путник',                free: true,  icon: '🥾', cls: 'pp-tt-common' },
@@ -984,10 +984,7 @@
         const rm = RARITY_META[d.rarity] || RARITY_META.common;
         return {
             id: d.id, name: d.name, rarity: d.rarity,
-            img: d.img || '', dieImg: d.dieImg || d.img || '', baseImg: d.baseImg || '',
-            hasPedestal: !!d.hasPedestal, pivot: d.pivot || [50, 50], animMode: d.animMode || 'spin',
-            glow: d.glow || rm.color, edge: d.glow || rm.color,
-            bg1: '#2d2633', bg2: '#121016', text: '#ffffff'
+            img: d.img || '', hasPedestal: !!d.hasPedestal, glow: d.glow || rm.color
         };
     }
 
@@ -3622,10 +3619,10 @@
                     </div>`;
                 }
             } else if (it.type === 'dice') {
-                const showD = RENDER_DICE_THUMB(it, 108, false);
-                preview = `<div style="position:relative; height:128px; border-radius:10px; background:radial-gradient(ellipse at 50% 62%, rgba(255,255,255,0.045), #0d0b11 74%); border:1px solid rgba(255,255,255,0.07); border-bottom:2px solid ${rm.color}; display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:pointer;" title="Нажмите для тестового броска!" onclick="PP_TEST_DICE_SKIN('${it.id}')">
+                const showD = RENDER_DICE_THUMB(it, 118, false);
+                preview = `<div class="dfx4-card-stage" style="--dfx-accent:${rm.color};" title="Нажмите, чтобы бросить этот куб" onclick="PP_TEST_DICE_SKIN('${it.id}')">
                     ${showD}
-                    <button class="btn-small" style="position:absolute; top:6px; right:6px; z-index:6; padding:2px 7px; font-size:0.69rem; background:rgba(16,14,22,0.82); border:1px solid rgba(255,255,255,0.18); backdrop-filter:blur(2px);" onclick="event.stopPropagation(); PP_TEST_DICE_SKIN('${it.id}');">🎲 Тест</button>
+                    <button class="btn-small dfx4-test-btn" onclick="event.stopPropagation(); PP_TEST_DICE_SKIN('${it.id}');">🎲 Тест</button>
                 </div>`;
             } else {
                 preview = `<div style="padding:14px 8px; text-align:center; background:radial-gradient(circle, ${rm.bg}, #12100e); border-radius:8px; border:1px solid rgba(255,255,255,0.08);">

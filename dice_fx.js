@@ -1,12 +1,13 @@
 // ================================================================
-// 🎲 ВИЗУАЛЬНАЯ МЕХАНИКА КУБОВ И 55 .WEBP АРТ-СКИНОВ D&D (dice_fx.js v3.0)
-// Цельные .webp спрайты (без разрезов!), две логичные системы анимаций:
-//  • Кубы БЕЗ пьедестала — невесомая левитация + плавное вращение + тень на полу
-//  • Кубы С пьедесталом — неподвижная статуэтка + маскированный блик по граням
-//    + живые 60fps Canvas-частицы (искры, магма, звёздные флэры, молнии, туман)
-// 60fps Canvas-броски с редкостными VFX, Нат 20 / Нат 1, Web Audio, чат и история.
+// 🎲 СИСТЕМА КУБОВ И 55 .WEBP АРТ-СКИНОВ D&D (dice_fx.js v4.0 — С НУЛЯ)
+// • Только настоящие .webp ассеты (без процедурных SVG-кубов и без разрезов)
+// • Без плоского 2D-кручения и без мыльных пятен поверх арта
+// • Интерактивный 3D-наклон карточки к курсору (parallax perspective)
+// • Спокойная, сдержанная иерархия анимаций от Common до Mythic
+// • Новый 60fps-бросок на игровом столе: физика отскоков, тень на сукне,
+//   чистый арт куба без наклеек поверх граней и плашка результата снизу
 // ================================================================
-(function INIT_DICE_FX_V3() {
+(function INIT_DICE_FX_V4() {
   if (window.__DICE_FX_LOADED) return;
   window.__DICE_FX_LOADED = true;
 
@@ -18,374 +19,364 @@
     rarity: 'common',
     img: 'assets/dice/dc_com_stone.webp',
     hasPedestal: true,
-    glow: '#9ca3af',
-    bg1: '#57534e',
-    bg2: '#292524',
-    edge: '#a8a29e',
-    text: '#f5f5f4'
+    glow: '#9ca3af'
   };
 
   window._diceState = {
     sides: 20,
     count: 1,
     mod: 0,
-    mode: 'normal', // 'normal' | 'adv' | 'dis' (for d20)
+    mode: 'normal', // 'normal' | 'adv' | 'dis'
     postToChat: true,
     history: []
   };
 
   const IMG_CACHE = {};
   function LOAD_IMG(src) {
-    if (!src) return null;
-    if (IMG_CACHE[src]) return IMG_CACHE[src];
+    const url = src || DEFAULT_DICE_SKIN.img;
+    if (IMG_CACHE[url]) return IMG_CACHE[url];
     const im = new Image();
     im._ready = false;
     im._failed = false;
     im.onload = () => { im._ready = true; };
     im.onerror = () => { im._failed = true; };
-    im.src = src;
-    IMG_CACHE[src] = im;
+    im.src = url;
+    IMG_CACHE[url] = im;
     return im;
   }
 
   function GET_EQUIPPED_SKIN(overrideSkin) {
-    if (overrideSkin && typeof overrideSkin === 'object' && (overrideSkin.img || overrideSkin.bg1)) {
+    if (overrideSkin && typeof overrideSkin === 'object' && overrideSkin.img) {
       return Object.assign({}, DEFAULT_DICE_SKIN, overrideSkin);
     }
     if (typeof window.PP_GET_ACTIVE_DICE_SKIN === 'function') {
       const s = window.PP_GET_ACTIVE_DICE_SKIN();
-      if (s && (s.img || s.bg1)) return Object.assign({}, DEFAULT_DICE_SKIN, s);
+      if (s && s.img) return Object.assign({}, DEFAULT_DICE_SKIN, s);
     }
     return DEFAULT_DICE_SKIN;
   }
 
   function HEX_RGBA(hex, alpha) {
-    const h = String(hex || '#ffffff').replace('#', '');
-    const r = parseInt(h.slice(0, 2), 16) || 255;
-    const g = parseInt(h.slice(2, 4), 16) || 255;
-    const b = parseInt(h.slice(4, 6), 16) || 255;
+    const h = String(hex || '#d2b278').replace('#', '');
+    const r = parseInt(h.slice(0, 2), 16) || 210;
+    const g = parseInt(h.slice(2, 4), 16) || 178;
+    const b = parseInt(h.slice(4, 6), 16) || 120;
     return `rgba(${r},${g},${b},${alpha})`;
   }
 
-  // Подбор стиля частиц и блика по тематике каждого куба
-  function RESOLVE_DICE_FX_PROFILE(skin) {
+  function RESOLVE_PARTICLE_KIND(skin) {
     const id = String(skin.id || '').toLowerCase();
-    const rar = skin.rarity || 'common';
-    if (id.includes('magma') || id.includes('hellfire') || id.includes('dwarven') || id.includes('forge') || id.includes('phoenix') || id.includes('demon')) {
-      return { sheen: 'sh-fire', vfx: 'embers' };
-    }
-    if (id.includes('solar') || id.includes('seraph') || id.includes('celestial') || id.includes('starcore')) {
-      return { sheen: 'sh-gold', vfx: 'solar' };
-    }
-    if (id.includes('storm') || id.includes('lightning')) {
-      return { sheen: 'sh-electric', vfx: 'sparks' };
-    }
-    if (id.includes('bramble') || id.includes('forest') || id.includes('necrotic') || id.includes('emerald')) {
-      return { sheen: 'sh-bio', vfx: 'spores' };
-    }
-    if (id.includes('rainbow') || id.includes('opal') || id.includes('prism') || id.includes('eldritch') || id.includes('nebula')) {
-      return { sheen: 'sh-prism', vfx: 'cosmic' };
-    }
-    if (id.includes('astral') || id.includes('chrono') || id.includes('astrolabe') || id.includes('starlight') || id.includes('void')) {
-      return { sheen: 'sh-cosmic', vfx: 'cosmic' };
-    }
-    if (id.includes('amethyst') || id.includes('blood')) {
-      return { sheen: 'sh-gem', vfx: 'motes' };
-    }
-    if (rar === 'rare') return { sheen: 'sh-crystal', vfx: 'none' };
-    return { sheen: 'sh-metal', vfx: 'none' };
+    if (id.includes('magma') || id.includes('hellfire') || id.includes('dwarven') || id.includes('forge') || id.includes('phoenix') || id.includes('demon')) return 'embers';
+    if (id.includes('solar') || id.includes('seraph') || id.includes('celestial') || id.includes('starcore')) return 'gold';
+    if (id.includes('storm') || id.includes('lightning')) return 'sparks';
+    if (id.includes('bramble') || id.includes('forest') || id.includes('necrotic') || id.includes('emerald')) return 'spores';
+    return 'stars';
   }
 
   // ================================================================
-  // 1. CSS: ПЛАВНОЕ ВРАЩЕНИЕ ДЛЯ ПАРЯЩИХ КУБОВ + МАСКИРОВАННЫЙ СВЕТ ДЛЯ ПЬЕДЕСТАЛОВ
+  // 1. CSS: ЧИСТАЯ МУЗЕЙНАЯ ВИТРИНА + 3D-ПЕРСПЕКТИВА БЕЗ 2D-ВЕРТУШКИ
   // ================================================================
   function ENSURE_DICE_FX_CSS() {
-    if (document.getElementById('dice-fx-css-v3')) return;
+    if (document.getElementById('dice-fx-css-v4')) return;
     const st = document.createElement('style');
-    st.id = 'dice-fx-css-v3';
+    st.id = 'dice-fx-css-v4';
     st.textContent = `
-      @keyframes dfxLevitate {
-        0%, 100% { transform: translateY(2px); }
-        50%      { transform: translateY(-6px); }
+      @keyframes dfx4Float {
+        0%, 100% { transform: translateY(3px); }
+        50%      { transform: translateY(-5px); }
       }
-      @keyframes dfxShadowBreath {
-        0%, 100% { transform: translateX(-50%) scaleX(1);    opacity: 0.48; }
-        50%      { transform: translateX(-50%) scaleX(0.76); opacity: 0.24; }
+      @keyframes dfx4FloatLeg {
+        0%, 100% { transform: translateY(3px) rotateY(-8deg); }
+        50%      { transform: translateY(-6px) rotateY(8deg); }
       }
-      @keyframes dfxFloatSpin {
-        0%   { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
+      @keyframes dfx4FloatMyth {
+        0%, 100% { transform: translateY(4px) rotateY(-12deg) rotateX(3deg); }
+        50%      { transform: translateY(-7px) rotateY(12deg) rotateX(-3deg); }
       }
-      @keyframes dfxSheenSweep {
-        0%   { background-position: -170% -170%; }
-        46%  { background-position: 185% 185%; }
-        100% { background-position: 185% 185%; }
+      @keyframes dfx4ShadowSync {
+        0%, 100% { transform: translateX(-50%) scaleX(1);    opacity: 0.62; }
+        50%      { transform: translateX(-50%) scaleX(0.74); opacity: 0.30; }
       }
-      @keyframes dfxSheenBreath {
-        0%, 100% { opacity: 0.14; }
-        50%      { opacity: 0.56; }
+      @keyframes dfx4RingPulse {
+        0%, 100% { opacity: 0.32; transform: translateX(-50%) scale(0.95); }
+        50%      { opacity: 0.72; transform: translateX(-50%) scale(1.04); }
       }
-      @keyframes dfxSheenPrism {
-        0%   { transform: rotate(0deg); }
-        100% { transform: rotate(360deg); }
-      }
-      @keyframes dfxBackAura {
-        0%, 100% { opacity: 0.24; transform: scale(0.94); }
-        50%      { opacity: 0.52; transform: scale(1.06); }
+      @keyframes dfx4PopIn {
+        0%   { opacity: 0; transform: translateY(10px) scale(0.92); }
+        100% { opacity: 1; transform: translateY(0) scale(1); }
       }
 
-      .dfx-showcase {
+      .dfx4-wrap {
         position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
         vertical-align: middle;
+        perspective: 680px;
         user-select: none;
         overflow: visible;
       }
 
-      /* Деликатная аура за кубом (мягкий свет, никогда не обрезается квадратом) */
-      .dfx-aura {
-        position: absolute;
-        inset: -8%;
-        border-radius: 50%;
-        pointer-events: none;
-        z-index: 1;
-        background: radial-gradient(circle, var(--dfx-glow-soft, rgba(192,132,252,0.34)) 0%, transparent 68%);
-        animation: dfxBackAura 3.6s ease-in-out infinite;
-      }
-
-      /* Тень на полу под парящими кубами (без пьедестала) */
-      .dfx-floor {
+      /* Утончённый световой обод на полу под кубом (только Rare+ — без мутного круга за спиной!) */
+      .dfx4-floor-ring {
         position: absolute;
         left: 50%;
-        bottom: -2%;
-        width: 58%;
-        height: 14%;
+        bottom: 1%;
+        width: 72%;
+        height: 18%;
         border-radius: 50%;
-        background: radial-gradient(ellipse at center, var(--dfx-floor-col, rgba(0,0,0,0.68)) 0%, transparent 72%);
         pointer-events: none;
         z-index: 1;
-        animation: dfxShadowBreath 3.6s ease-in-out infinite;
+        border: 1px solid var(--dfx-col-mid, rgba(251,191,36,0.45));
+        background: radial-gradient(ellipse at center, var(--dfx-col-soft, rgba(251,191,36,0.22)) 0%, transparent 72%);
+        animation: dfx4RingPulse 3.4s ease-in-out infinite;
       }
 
-      /* Обёртка спрайта + маскированного блика (вращается/парит единым целым!) */
-      .dfx-bob {
+      /* Контактная тень на полу под парящим кубом (без пьедестала) */
+      .dfx4-shadow {
+        position: absolute;
+        left: 50%;
+        bottom: 0%;
+        width: 54%;
+        height: 13%;
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 1;
+        background: radial-gradient(ellipse at center, rgba(0,0,0,0.78) 0%, transparent 72%);
+        animation: dfx4ShadowSync 3.8s ease-in-out infinite;
+      }
+      .dfx4-shadow.is-still {
+        animation: none;
+        width: 62%;
+        opacity: 0.56;
+      }
+
+      /* Интерактивный 3D-слой, который плавно наклоняется к курсору */
+      .dfx4-tilt {
         position: relative;
         width: 100%;
         height: 100%;
-        z-index: 2;
-        transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      .dfx-bob.is-floating {
-        animation: dfxLevitate 3.6s ease-in-out infinite;
-      }
-      .pp-cos-card:hover .dfx-bob.is-pedestal,
-      .dfx-showcase:hover .dfx-bob.is-pedestal {
-        transform: translateY(-2px) scale(1.055);
+        z-index: 3;
+        transform-style: preserve-3d;
+        transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+        will-change: transform;
       }
 
-      .dfx-rotor {
+      /* Внутренний слой спокойной idle-анимации (ТОЛЬКО вертикальная левитация и мягкий 3D-поворот, НИКАКОЙ 2D-вертушки!) */
+      .dfx4-motion {
         position: relative;
         width: 100%;
         height: 100%;
-        transform-origin: 50% 50%;
+        transform-style: preserve-3d;
       }
-      /* Кручение ТОЛЬКО для кубов БЕЗ пьедестала */
-      .dfx-rotor.spin-epic      { animation: dfxFloatSpin 16s linear infinite; }
-      .dfx-rotor.spin-legendary { animation: dfxFloatSpin 13.5s linear infinite; }
-      .dfx-rotor.spin-mythic    { animation: dfxFloatSpin 11s linear infinite; }
+      .dfx4-motion.idle-float-epic { animation: dfx4Float 4.2s ease-in-out infinite; }
+      .dfx4-motion.idle-float-leg  { animation: dfx4FloatLeg 4.0s ease-in-out infinite; }
+      .dfx4-motion.idle-float-myth { animation: dfx4FloatMyth 3.6s ease-in-out infinite; }
 
-      /* Для Обычных/Необычных/Редких без пьедестала — мягкое вращение при наведении */
-      .pp-cos-card:hover .dfx-rotor.spin-hover,
-      .dfx-showcase:hover .dfx-rotor.spin-hover {
-        animation: dfxFloatSpin 4.2s linear infinite;
-      }
-      .pp-cos-card:hover .dfx-rotor.spin-epic,
-      .pp-cos-card:hover .dfx-rotor.spin-legendary,
-      .pp-cos-card:hover .dfx-rotor.spin-mythic,
-      .dfx-showcase:hover .dfx-rotor.spin-epic,
-      .dfx-showcase:hover .dfx-rotor.spin-legendary,
-      .dfx-showcase:hover .dfx-rotor.spin-mythic {
-        animation-duration: 5.5s;
-      }
-
-      .dfx-sprite {
+      .dfx4-img {
         display: block;
         width: 100%;
         height: 100%;
         object-fit: contain;
         pointer-events: none;
         -webkit-user-drag: none;
+        filter: drop-shadow(0 8px 12px rgba(0,0,0,0.62));
+        transition: filter 0.22s ease;
       }
 
-      /* Маскированный блик — подсвечивает ТОЛЬКО нарисованную поверхность куба/пьедестала! */
-      .dfx-sheen {
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        z-index: 3;
-        -webkit-mask-image: var(--dfx-mask); mask-image: var(--dfx-mask);
-        -webkit-mask-size: contain; mask-size: contain;
-        -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-        -webkit-mask-position: center; mask-position: center;
-        mix-blend-mode: screen;
-        opacity: 0.82;
-      }
-      .dfx-sheen.sh-metal {
-        background: linear-gradient(125deg, transparent 36%, rgba(255,255,255,0.42) 50%, transparent 64%);
-        background-size: 260% 260%;
-        opacity: 0;
-        transition: opacity 0.25s;
-      }
-      .pp-cos-card:hover .dfx-sheen.sh-metal,
-      .dfx-showcase:hover .dfx-sheen.sh-metal {
-        opacity: 0.72;
-        animation: dfxSheenSweep 2.4s ease-in-out infinite;
-      }
-      .dfx-sheen.sh-crystal {
-        background: linear-gradient(122deg, transparent 35%, rgba(224,242,254,0.58) 49%, rgba(125,211,252,0.32) 54%, transparent 67%);
-        background-size: 260% 260%;
-        animation: dfxSheenSweep 4.4s ease-in-out infinite;
-      }
-      .dfx-sheen.sh-gold {
-        background: linear-gradient(125deg, transparent 34%, rgba(255,251,235,0.68) 49%, rgba(251,191,36,0.38) 54%, transparent 68%);
-        background-size: 260% 260%;
-        animation: dfxSheenSweep 3.8s ease-in-out infinite;
-      }
-      .dfx-sheen.sh-fire {
-        background: radial-gradient(circle at 50% 56%, rgba(254,240,138,0.52) 0%, rgba(249,115,22,0.44) 44%, transparent 80%);
-        animation: dfxSheenBreath 2.3s ease-in-out infinite;
-      }
-      .dfx-sheen.sh-electric {
-        background: linear-gradient(112deg, transparent 34%, rgba(224,242,254,0.75) 48%, rgba(56,189,248,0.45) 53%, transparent 66%);
-        background-size: 260% 260%;
-        animation: dfxSheenSweep 2.9s ease-in-out infinite;
-      }
-      .dfx-sheen.sh-bio {
-        background: radial-gradient(circle at 50% 52%, rgba(134,239,172,0.48) 0%, rgba(34,197,94,0.34) 48%, transparent 80%);
-        animation: dfxSheenBreath 3.0s ease-in-out infinite;
-      }
-      .dfx-sheen.sh-gem {
-        background: linear-gradient(128deg, transparent 35%, rgba(255,255,255,0.58) 49%, var(--dfx-glow-soft, rgba(192,132,252,0.42)) 55%, transparent 68%);
-        background-size: 260% 260%;
-        animation: dfxSheenSweep 3.8s ease-in-out infinite;
-      }
-      .dfx-sheen.sh-cosmic {
-        background: linear-gradient(122deg, transparent 33%, rgba(255,255,255,0.62) 48%, rgba(167,139,250,0.42) 54%, rgba(56,189,248,0.34) 59%, transparent 72%);
-        background-size: 260% 260%;
-        animation: dfxSheenSweep 3.6s ease-in-out infinite;
-      }
-      .dfx-sheen.sh-prism {
-        background: conic-gradient(from 0deg, rgba(255,77,141,0.38), rgba(253,224,71,0.38), rgba(52,211,153,0.38), rgba(56,189,248,0.42), rgba(192,132,252,0.42), rgba(255,77,141,0.38));
-        opacity: 0.42;
-        animation: dfxSheenPrism 7.5s linear infinite;
+      /* Лёгкий естественный акцент при наведении на карточку — без пересветов и мыла */
+      .pp-cos-card:hover .dfx4-img,
+      .dfx4-wrap:hover .dfx4-img {
+        filter: drop-shadow(0 12px 16px rgba(0,0,0,0.75)) drop-shadow(0 0 8px var(--dfx-col-soft, rgba(255,255,255,0.18)));
       }
 
-      /* Живой Canvas микро-эффектов поверх куба (искры, звёздочки, споры) */
-      .dfx-vfx-canvas {
+      /* Микро-частицы за/вокруг силуэта для Эпик / Легенда / Мифик (тонкие 1.5px искорки, не перекрывают арт) */
+      .dfx4-motes {
         position: absolute;
-        inset: -14%;
-        width: 128%;
-        height: 128%;
+        inset: -10%;
+        width: 120%;
+        height: 120%;
         pointer-events: none;
-        z-index: 4;
+        z-index: 2;
         display: block;
+      }
+
+      /* Карточка-витрина в Профиле */
+      .dfx4-card-stage {
+        position: relative;
+        height: 146px;
+        border-radius: 10px;
+        background: linear-gradient(180deg, #0d0c12 0%, #13111a 74%, #1a1723 100%);
+        border: 1px solid rgba(255,255,255,0.07);
+        border-bottom: 2px solid var(--dfx-accent, #555);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        cursor: pointer;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+      }
+      .dfx4-card-stage::before {
+        content: '';
+        position: absolute;
+        left: 10%; right: 10%; bottom: 18px;
+        height: 1px;
+        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.09), transparent);
+        pointer-events: none;
+      }
+      .dfx4-card-stage:hover {
+        border-color: var(--dfx-accent, #999);
+        box-shadow: inset 0 0 24px rgba(0,0,0,0.65);
+      }
+      .dfx4-test-btn {
+        position: absolute;
+        top: 7px; right: 7px;
+        z-index: 6;
+        padding: 3px 8px !important;
+        font-size: 0.7rem !important;
+        background: rgba(14,12,20,0.76) !important;
+        border: 1px solid rgba(255,255,255,0.16) !important;
+        color: #ddd !important;
+        border-radius: 7px !important;
+        opacity: 0.78;
+        transition: opacity 0.16s, border-color 0.16s, color 0.16s;
+      }
+      .dfx4-card-stage:hover .dfx4-test-btn {
+        opacity: 1;
+        border-color: var(--dfx-accent, #d2b278) !important;
+        color: #fff !important;
+      }
+
+      /* Арена броска на игровом столе */
+      .dfx4-arena-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 99100;
+        background: radial-gradient(ellipse at 50% 45%, rgba(20,18,28,0.88) 0%, rgba(6,5,10,0.95) 100%);
+        backdrop-filter: blur(5px);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+      .dfx4-result-bar {
+        margin-top: 8px;
+        background: rgba(15, 13, 21, 0.96);
+        border: 1.5px solid var(--dfx-res-col, #d2b278);
+        border-radius: 14px;
+        padding: 13px 22px;
+        text-align: center;
+        min-width: min(340px, 90vw);
+        max-width: 92vw;
+        box-shadow: 0 16px 40px rgba(0,0,0,0.85);
+        animation: dfx4PopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       }
     `;
     document.head.appendChild(st);
   }
 
   // ================================================================
-  // 2. РЕНДЕР ВИТРИНЫ КУБА (ЦЕЛЬНЫЙ СПРАЙТ + МАСКИРОВАННЫЙ СВЕТ + CANVAS VFX)
+  // 2. РЕНДЕР ВИТРИНЫ КУБА (ТОЛЬКО .WEBP АССЕТЫ, БЕЗ ПРОЦЕДУРНЫХ SVG)
   // ================================================================
-  let svgUid = 0;
-  window.DICE_RENDER_PREVIEW_SVG = function(skinCfg, size = 64, faceLabel = '20') {
-    const s = Object.assign({}, DEFAULT_DICE_SKIN, skinCfg || {});
-    const uid = 'dcg_' + (++svgUid);
-    return `
-      <svg viewBox="0 0 100 100" width="${size}" height="${size}" style="display:inline-block; vertical-align:middle;">
-        <defs>
-          <linearGradient id="${uid}_bg" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="${s.bg1 || '#3b332b'}"/>
-            <stop offset="100%" stop-color="${s.bg2 || '#1b1714'}"/>
-          </linearGradient>
-        </defs>
-        <polygon points="50,5 91,28 91,72 50,95 9,72 9,28" fill="url(#${uid}_bg)" stroke="${s.edge || s.glow || '#d2b278'}" stroke-width="3.2" stroke-linejoin="round"/>
-        <text x="50" y="57" text-anchor="middle" fill="${s.text || '#fff'}" font-family="Georgia,serif" font-weight="900" font-size="24">${ESC(faceLabel)}</text>
-      </svg>`;
-  };
-
-  window.DICE_RENDER_SHOWCASE_HTML = function(itemOrSkin, size = 108, opts = {}) {
+  window.DICE_RENDER_SHOWCASE_HTML = function(itemOrSkin, size = 118, opts = {}) {
     ENSURE_DICE_FX_CSS();
     const s = Object.assign({}, DEFAULT_DICE_SKIN, itemOrSkin || {});
+    const imgUrl = s.img || DEFAULT_DICE_SKIN.img;
     const rar = s.rarity || 'common';
-    const glow = s.glow || s.edge || '#d2b278';
+    const col = s.glow || '#d2b278';
     const isStatic = !!opts.static;
 
-    if (!s.img) {
-      return window.DICE_RENDER_PREVIEW_SVG(s, size, opts.faceLabel || '20');
-    }
     if (isStatic) {
-      return `<img src="${ESC(s.img)}" alt="${ESC(s.name || 'Куб')}" width="${size}" height="${size}" style="width:${size}px; height:${size}px; object-fit:contain; display:inline-block; vertical-align:middle;" loading="lazy">`;
+      return `<img src="${ESC(imgUrl)}" alt="${ESC(s.name || 'Куб')}" width="${size}" height="${size}" style="width:${size}px; height:${size}px; object-fit:contain; display:inline-block; vertical-align:middle;" loading="lazy">`;
     }
 
     const hasPed = !!s.hasPedestal;
-    const prof = RESOLVE_DICE_FX_PROFILE(s);
     const isHigh = ['epic', 'legendary', 'mythic'].includes(rar);
-    const showAura = ['rare', 'epic', 'legendary', 'mythic'].includes(rar);
-    const auraAlpha = rar === 'mythic' ? 0.34 : (rar === 'legendary' ? 0.28 : (rar === 'epic' ? 0.24 : 0.16));
+    const showRing = (hasPed && ['legendary', 'mythic'].includes(rar)) || (!hasPed && rar === 'mythic');
 
-    // Кручение ТОЛЬКО у кубов БЕЗ пьедестала!
-    let rotorCls = '';
+    let idleCls = '';
     if (!hasPed) {
-      if (rar === 'mythic') rotorCls = 'spin-mythic';
-      else if (rar === 'legendary') rotorCls = 'spin-legendary';
-      else if (rar === 'epic') rotorCls = 'spin-epic';
-      else rotorCls = 'spin-hover';
+      if (rar === 'mythic') idleCls = 'idle-float-myth';
+      else if (rar === 'legendary') idleCls = 'idle-float-leg';
+      else if (rar === 'epic') idleCls = 'idle-float-epic';
     }
 
-    const vfxAttrs = (isHigh && prof.vfx !== 'none' && size >= 64)
-      ? `data-dfx-vfx="${prof.vfx}" data-dfx-col="${ESC(glow)}" data-dfx-rar="${rar}" data-dfx-ped="${hasPed ? '1' : '0'}"`
+    const pKind = RESOLVE_PARTICLE_KIND(s);
+    const motesAttr = (isHigh && size >= 70)
+      ? `data-dfx4-motes="${pKind}" data-dfx4-col="${ESC(col)}" data-dfx4-rar="${rar}"`
       : '';
 
-    const floorCol = isHigh ? HEX_RGBA(glow, 0.38) : 'rgba(0,0,0,0.68)';
+    const floorShadow = !hasPed
+      ? `<span class="dfx4-shadow ${idleCls ? '' : 'is-still'}"></span>`
+      : '';
+    const floorRing = showRing
+      ? `<span class="dfx4-floor-ring"></span>`
+      : '';
 
     return `
-      <span class="dfx-showcase" ${vfxAttrs} style="width:${size}px; height:${size}px; --dfx-glow:${glow}; --dfx-glow-soft:${HEX_RGBA(glow, auraAlpha)}; --dfx-floor-col:${floorCol};">
-        ${showAura ? `<span class="dfx-aura"></span>` : ''}
-        ${!hasPed ? `<span class="dfx-floor"></span>` : ''}
-        <span class="dfx-bob ${hasPed ? 'is-pedestal' : 'is-floating'}">
-          <span class="dfx-rotor ${rotorCls}">
-            <img src="${ESC(s.img)}" alt="${ESC(s.name || 'Куб')}" class="dfx-sprite" loading="lazy">
-            <span class="dfx-sheen ${prof.sheen}" style="--dfx-mask:url('${ESC(s.img)}');"></span>
+      <span class="dfx4-wrap" data-dfx4-tilt="1" ${motesAttr}
+            style="width:${size}px; height:${size}px; --dfx-col-soft:${HEX_RGBA(col, 0.24)}; --dfx-col-mid:${HEX_RGBA(col, 0.48)};">
+        ${floorShadow}
+        ${floorRing}
+        <span class="dfx4-tilt">
+          <span class="dfx4-motion ${idleCls}">
+            <img src="${ESC(imgUrl)}" alt="${ESC(s.name || 'Куб')}" class="dfx4-img" loading="lazy">
           </span>
         </span>
       </span>`;
   };
 
+  // Сохраняем имя для обратной совместимости (возвращает чистый .webp, НИКАКОГО рисованного SVG!)
+  window.DICE_RENDER_PREVIEW_SVG = function(skinCfg, size = 64) {
+    return window.DICE_RENDER_SHOWCASE_HTML(skinCfg, size, { static: true });
+  };
+
   // ================================================================
-  // 3. 60FPS МИКРО-CANVAS ЧАСТИЦЫ ДЛЯ КАРТОЧЕК ЭПИК / ЛЕГЕНДА / МИФИК
+  // 3. ИНТЕРАКТИВНЫЙ 3D-НАКЛОН К КУРСОРУ + ТОНКИЕ ФОНОВЫЕ ИСКОРКИ
   // ================================================================
-  function MOUNT_SHOWCASE_VFX(stageEl) {
-    if (!stageEl || stageEl.querySelector(':scope > .dfx-vfx-canvas')) return;
-    const vfx = stageEl.getAttribute('data-dfx-vfx');
-    const col = stageEl.getAttribute('data-dfx-col') || '#fde047';
-    const rar = stageEl.getAttribute('data-dfx-rar') || 'epic';
-    if (!vfx || vfx === 'none') return;
+  function BIND_3D_TILT(wrapEl) {
+    if (!wrapEl || wrapEl._dfxTiltBound) return;
+    wrapEl._dfxTiltBound = true;
+    const target = wrapEl.closest('.dfx4-card-stage') || wrapEl.closest('.pp-cos-card') || wrapEl;
+    const tiltBox = wrapEl.querySelector('.dfx4-tilt');
+    if (!tiltBox) return;
+
+    const onMove = (e) => {
+      const rect = target.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;  // -1..1
+      const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;  // -1..1
+      const rx = (-ny * 11).toFixed(2);
+      const ry = (nx * 14).toFixed(2);
+      tiltBox.style.transform = `translateY(-4px) rotateX(${rx}deg) rotateY(${ry}deg) scale(1.04)`;
+    };
+    const onLeave = () => {
+      tiltBox.style.transform = '';
+    };
+    target.addEventListener('mousemove', onMove);
+    target.addEventListener('mouseleave', onLeave);
+  }
+
+  function MOUNT_DELICATE_MOTES(wrapEl) {
+    if (!wrapEl || wrapEl.querySelector(':scope > .dfx4-motes')) return;
+    const kind = wrapEl.getAttribute('data-dfx4-motes');
+    const col = wrapEl.getAttribute('data-dfx4-col') || '#fde047';
+    const rar = wrapEl.getAttribute('data-dfx4-rar') || 'epic';
+    if (!kind) return;
 
     const canvas = document.createElement('canvas');
-    canvas.className = 'dfx-vfx-canvas';
-    stageEl.appendChild(canvas);
+    canvas.className = 'dfx4-motes';
+    wrapEl.insertAdjacentElement('afterbegin', canvas);
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     let size = 0;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const sync = () => {
-      const host = stageEl.clientWidth || 100;
-      const tgt = Math.max(76, Math.round(host * 1.28));
+      const host = wrapEl.clientWidth || 116;
+      const tgt = Math.max(84, Math.round(host * 1.2));
       if (tgt !== size) {
         size = tgt;
         canvas.width = Math.round(size * dpr);
@@ -395,104 +386,42 @@
     };
     sync();
 
-    const cnt = rar === 'mythic' ? 9 : (rar === 'legendary' ? 7 : 5);
-    const motes = Array.from({ length: cnt }, (_, i) => ({
-      off: (i * 0.193 + Math.random() * 0.12) % 1,
-      ang: (Math.PI * 2 * i) / cnt + Math.random() * 0.4,
-      spd: 0.18 + (i % 4) * 0.06,
-      sz: 1.6 + (i % 3) * 0.85,
-      ph: i * 1.7
+    const cnt = rar === 'mythic' ? 8 : (rar === 'legendary' ? 6 : 4);
+    const pts = Array.from({ length: cnt }, (_, i) => ({
+      off: (i / cnt + Math.random() * 0.14) % 1,
+      xOff: (Math.random() - 0.5) * 0.78,
+      spd: 0.11 + (i % 4) * 0.035,
+      r: 1.0 + (i % 3) * 0.45,
+      ph: i * 1.9
     }));
-    const prismPal = ['#ff6b9d', '#fde047', '#34d399', '#38bdf8', '#c084fc'];
 
-    const drawOrb = (x, y, r, hex, alpha) => {
-      if (alpha <= 0.02 || r <= 0.3) return;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, `rgba(255,255,255,${Math.min(1, alpha * 1.15)})`);
-      g.addColorStop(0.32, HEX_RGBA(hex, alpha * 0.85));
-      g.addColorStop(1, HEX_RGBA(hex, 0));
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-    };
-
-    const drawStarFlare = (x, y, len, hex, alpha) => {
-      if (alpha <= 0.03) return;
-      drawOrb(x, y, len * 0.65, hex, alpha * 0.6);
-      ctx.save();
-      ctx.translate(x, y);
-      const g = ctx.createLinearGradient(-len, 0, len, 0);
-      g.addColorStop(0, 'rgba(255,255,255,0)');
-      g.addColorStop(0.5, `rgba(255,255,255,${alpha})`);
-      g.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.ellipse(0, 0, len, Math.max(0.7, len * 0.11), 0, 0, Math.PI * 2); ctx.fill();
-      ctx.rotate(Math.PI / 2);
-      ctx.beginPath(); ctx.ellipse(0, 0, len * 0.85, Math.max(0.6, len * 0.10), 0, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    };
-
-    let t = Math.random() * 10;
+    let t = Math.random() * 12;
     const tick = () => {
       if (!canvas.isConnected) return;
       if (document.hidden) { requestAnimationFrame(tick); return; }
       sync();
-      t += 0.018;
+      t += 0.016;
       ctx.clearRect(0, 0, size, size);
 
       const cx = size / 2, cy = size / 2;
-      const R = size * 0.34;
-      const sc = size / 130;
+      for (let i = 0; i < pts.length; i++) {
+        const p = pts[i];
+        const pr = (p.off + t * p.spd) % 1;
+        const fade = Math.sin(pr * Math.PI);
+        const x = cx + p.xOff * size * 0.5 + Math.sin(pr * 4 + p.ph) * 4;
+        const y = cy + size * 0.38 - pr * size * 0.78;
+        const rad = p.r * (0.7 + fade * 0.5);
 
-      ctx.save();
-      ctx.translate(cx, cy);
-      ctx.globalCompositeOperation = 'lighter';
-
-      if (vfx === 'embers' || vfx === 'solar') {
-        for (let i = 0; i < motes.length; i++) {
-          const m = motes[i];
-          const pr = (m.off + t * m.spd) % 1;
-          const x = Math.cos(m.ang) * (R * 0.85) + Math.sin(pr * 5 + m.ph) * 5 * sc;
-          const y = R * 0.85 - pr * (R * 1.9);
-          const al = Math.sin(pr * Math.PI) * 0.82;
-          const c = vfx === 'solar' ? (i % 2 === 0 ? '#fef08a' : col) : (pr < 0.35 ? '#fef08a' : col);
-          if (vfx === 'solar' && i % 3 === 0) drawStarFlare(x, y, (4.5 + m.sz) * sc, c, al);
-          else drawOrb(x, y, (2.2 + m.sz * 0.55) * sc * (1 - pr * 0.35), c, al);
-        }
-      } else if (vfx === 'cosmic') {
-        for (let i = 0; i < motes.length; i++) {
-          const m = motes[i];
-          const a = m.ang + t * (0.28 + (i % 3) * 0.08) * (i % 2 === 0 ? 1 : -1);
-          const rx = R * (0.92 + (i % 3) * 0.13);
-          const ry = R * (0.62 + (i % 2) * 0.25);
-          const x = Math.cos(a) * rx;
-          const y = Math.sin(a) * ry - 2 * sc;
-          const tw = Math.pow(0.5 + 0.5 * Math.sin(t * 2.4 + m.ph), 2.2);
-          const c = rar === 'mythic' ? prismPal[i % prismPal.length] : col;
-          if (i % 2 === 0) drawStarFlare(x, y, (3.8 + tw * 4.5) * sc, c, 0.22 + tw * 0.72);
-          else drawOrb(x, y, (2.2 + tw * 1.4) * sc, c, 0.25 + tw * 0.65);
-        }
-      } else if (vfx === 'sparks') {
-        for (let i = 0; i < motes.length; i++) {
-          const m = motes[i];
-          const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * 4.2 + m.ph), 3);
-          const x = Math.cos(m.ang + Math.sin(t + i) * 0.2) * (R * 0.92);
-          const y = Math.sin(m.ang + Math.sin(t + i) * 0.2) * (R * 0.92);
-          drawStarFlare(x, y, (4 + pulse * 5) * sc, col, pulse * 0.85);
-        }
-      } else {
-        // spores / motes
-        for (let i = 0; i < motes.length; i++) {
-          const m = motes[i];
-          const pr = (m.off + t * m.spd * 0.75) % 1;
-          const a = m.ang + Math.sin(t + m.ph) * 0.25;
-          const rr = R * 0.72 + pr * (R * 0.55);
-          const x = Math.cos(a) * rr;
-          const y = Math.sin(a) * rr - pr * 6 * sc;
-          drawOrb(x, y, (2.4 + m.sz * 0.55) * sc, col, Math.sin(pr * Math.PI) * 0.78);
-        }
+        ctx.save();
+        ctx.globalAlpha = fade * (rar === 'mythic' ? 0.72 : 0.55);
+        ctx.fillStyle = (i % 3 === 0) ? '#ffffff' : col;
+        ctx.shadowBlur = 5;
+        ctx.shadowColor = col;
+        ctx.beginPath();
+        ctx.arc(x, y, rad, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
-
-      ctx.restore();
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -500,11 +429,14 @@
 
   window.DICE_ACTIVATE_FX_IN = function(rootEl) {
     if (!rootEl) return;
-    rootEl.querySelectorAll('.dfx-showcase[data-dfx-vfx]').forEach(el => MOUNT_SHOWCASE_VFX(el));
+    rootEl.querySelectorAll('.dfx4-wrap[data-dfx4-tilt]').forEach(el => {
+      BIND_3D_TILT(el);
+      if (el.hasAttribute('data-dfx4-motes')) MOUNT_DELICATE_MOTES(el);
+    });
   };
 
   // ================================================================
-  // 4. ЗВУК БРОСКА КУБИКОВ (WEB AUDIO API)
+  // 4. ЗВУК БРОСКА (РЕАЛИСТИЧНЫЕ УДАРЫ О СТОЛ + АККОРД ИТОГА)
   // ================================================================
   function PLAY_DICE_SFX(kind, rarity = 'common') {
     try {
@@ -514,114 +446,56 @@
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const now = ctx.currentTime;
 
-      if (kind === 'roll') {
-        [0, 0.08, 0.17, 0.28, 0.42, 0.58].forEach((off, idx) => {
-          const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = (rarity === 'mythic' || rarity === 'legendary') ? 'sine' : 'triangle';
-          const baseF = (rarity === 'mythic') ? 380 : ((rarity === 'epic' || rarity === 'legendary') ? 300 : 220);
-          o.frequency.setValueAtTime(baseF + (idx % 3) * 115 + Math.random() * 80, now + off);
-          o.frequency.exponentialRampToValueAtTime(105, now + off + 0.048);
-          g.gain.setValueAtTime(0.065 * (1 - idx * 0.1), now + off);
-          g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.055);
-          o.connect(g); g.connect(ctx.destination);
-          o.start(now + off); o.stop(now + off + 0.06);
-        });
+      if (kind === 'bounce') {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = (rarity === 'mythic' || rarity === 'legendary') ? 'sine' : 'triangle';
+        const f = 170 + Math.random() * 140;
+        o.frequency.setValueAtTime(f, now);
+        o.frequency.exponentialRampToValueAtTime(75, now + 0.055);
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now); o.stop(now + 0.065);
+      } else if (kind === 'slam') {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(145, now);
+        o.frequency.exponentialRampToValueAtTime(48, now + 0.14);
+        g.gain.setValueAtTime(0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now); o.stop(now + 0.17);
       } else if (kind === 'nat20') {
-        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568].forEach((f, i) => {
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
           const o = ctx.createOscillator(), g = ctx.createGain();
           o.type = 'triangle'; o.frequency.setValueAtTime(f, now + i * 0.055);
-          g.gain.setValueAtTime(0.09, now + i * 0.055);
-          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.55);
+          g.gain.setValueAtTime(0.085, now + i * 0.055);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.5);
           o.connect(g); g.connect(ctx.destination);
-          o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.58);
+          o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.54);
         });
       } else if (kind === 'nat1') {
-        [240, 205, 160].forEach((f, i) => {
+        [230, 195, 150].forEach((f, i) => {
           const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = 'sawtooth'; o.frequency.setValueAtTime(f, now + i * 0.12);
-          g.gain.setValueAtTime(0.06, now + i * 0.12);
-          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.24);
+          o.type = 'sawtooth'; o.frequency.setValueAtTime(f, now + i * 0.11);
+          g.gain.setValueAtTime(0.055, now + i * 0.11);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.22);
           o.connect(g); g.connect(ctx.destination);
-          o.start(now + i * 0.12); o.stop(now + i * 0.12 + 0.26);
+          o.start(now + i * 0.11); o.stop(now + i * 0.11 + 0.24);
         });
       } else {
-        const notes = rarity === 'mythic' ? [523, 659, 988, 1318]
-          : (rarity === 'legendary' ? [440, 554, 880]
-          : (rarity === 'epic' ? [440, 659] : [480]));
+        const notes = rarity === 'mythic' ? [523, 784, 1046]
+          : (rarity === 'legendary' ? [440, 659] : [420]);
         notes.forEach((f, i) => {
           const o = ctx.createOscillator(), g = ctx.createGain();
-          o.type = 'sine'; o.frequency.setValueAtTime(f, now + i * 0.045);
-          o.frequency.exponentialRampToValueAtTime(f * 1.12, now + i * 0.045 + 0.14);
-          g.gain.setValueAtTime(0.055, now + i * 0.045);
-          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.26);
+          o.type = 'sine'; o.frequency.setValueAtTime(f, now + i * 0.05);
+          g.gain.setValueAtTime(0.05, now + i * 0.05);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.24);
           o.connect(g); g.connect(ctx.destination);
-          o.start(now + i * 0.045); o.stop(now + i * 0.045 + 0.28);
+          o.start(now + i * 0.05); o.stop(now + i * 0.05 + 0.26);
         });
       }
     } catch (e) {}
-  }
-
-  function DRAW_FALLBACK_POLY(ctx, x, y, r, sides, valText, angle, scale, skin) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(angle);
-    ctx.scale(scale, scale);
-    ctx.shadowBlur = 14;
-    ctx.shadowColor = skin.glow || skin.edge || '#d2b278';
-    const grad = ctx.createLinearGradient(-r, -r, r, r);
-    grad.addColorStop(0, skin.bg1 || '#3b332b');
-    grad.addColorStop(1, skin.bg2 || '#1b1714');
-    const n = sides === 4 ? 3 : (sides === 6 ? 4 : (sides === 12 ? 5 : 6));
-    ctx.beginPath();
-    for (let i = 0; i < n; i++) {
-      const a = (Math.PI * 2 * i) / n - Math.PI / 2;
-      const px = Math.cos(a) * r, py = Math.sin(a) * r;
-      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fillStyle = grad;
-    ctx.strokeStyle = skin.edge || skin.glow || '#d2b278';
-    ctx.lineWidth = Math.max(2, r * 0.065);
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = skin.text || '#fff';
-    ctx.font = `900 ${Math.round(r * 0.58)}px Georgia, serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(valText), 0, 2);
-    ctx.restore();
-  }
-
-  function DRAW_RESULT_MEDALLION(ctx, x, y, r, valText, sides, skin, settled, isNat20, isNat1) {
-    const medR = Math.max(17, r * (settled ? 0.34 : 0.28));
-    const accent = isNat20 ? '#fde047' : (isNat1 ? '#ef4444' : (skin.glow || '#d2b278'));
-
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.globalAlpha = settled ? 0.96 : 0.78;
-    ctx.shadowBlur = settled ? (isNat20 ? 18 : 11) : 4;
-    ctx.shadowColor = accent;
-
-    const bgG = ctx.createRadialGradient(0, 0, 1, 0, 0, medR);
-    bgG.addColorStop(0, isNat20 ? 'rgba(60,36,6,0.92)' : (isNat1 ? 'rgba(60,10,12,0.92)' : 'rgba(12,10,18,0.88)'));
-    bgG.addColorStop(1, 'rgba(8,7,14,0.82)');
-    ctx.fillStyle = bgG;
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = settled ? 2.4 : 1.5;
-    ctx.beginPath(); ctx.arc(0, 0, medR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    ctx.shadowBlur = 4; ctx.shadowColor = '#000';
-    ctx.fillStyle = isNat20 ? '#fef9c3' : (isNat1 ? '#fecaca' : '#ffffff');
-    const digits = String(valText).length;
-    const fSz = Math.round(medR * (digits >= 3 ? 0.76 : (digits === 2 ? 0.94 : 1.08)));
-    ctx.font = `900 ${fSz}px Georgia, serif`;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(String(valText), 0, settled ? -2 : 1);
-
-    if (settled) {
-      ctx.font = `700 ${Math.max(8, Math.round(medR * 0.34))}px sans-serif`;
-      ctx.fillStyle = accent;
-      ctx.fillText(`d${sides}`, 0, medR * 0.56);
-    }
-    ctx.restore();
   }
 
   function POST_ROLL_TO_CHAT(rec) {
@@ -653,7 +527,7 @@
   }
 
   // ================================================================
-  // 5. ГЛАВНЫЙ 60FPS CANVAS-БРОСОК (ЦЕЛЬНЫЕ СПРАЙТЫ! ПЬЕДЕСТАЛЫ НЕ КРУТЯТСЯ!)
+  // 5. НОВЫЙ 60FPS-БРОСОК НА ИГРОВОМ СТОЛЕ (С НУЛЯ, БЕЗ НАКЛЕЕК ПОВЕРХ КУБА!)
   // ================================================================
   window.DICE_ROLL_VISUAL = function(opts = {}) {
     ENSURE_DICE_FX_CSS();
@@ -663,12 +537,11 @@
     const mod = parseInt(opts.mod, 10) || 0;
     const skin = GET_EQUIPPED_SKIN(opts.skinOverride);
     const rar = skin.rarity || 'common';
-    const glowCol = skin.glow || skin.edge || '#d2b278';
+    const accent = skin.glow || '#d2b278';
     const hasPed = !!skin.hasPedestal;
     const label = opts.label || '';
 
-    // ВСЕГДА используем цельный, неразрезанный спрайт!
-    const fullSprite = LOAD_IMG(skin.img);
+    const sprite = LOAD_IMG(skin.img);
 
     const raw = Array.from({ length: count }, () => 1 + Math.floor(Math.random() * sides));
     let kept = raw.slice();
@@ -697,21 +570,28 @@
       }
     }
 
+    window._dfxLastRollOpts = opts;
+
     document.getElementById('dice-fx-overlay')?.remove();
     const ov = document.createElement('div');
     ov.id = 'dice-fx-overlay';
-    ov.style.cssText = 'position:fixed; inset:0; z-index:99100; background:rgba(6,5,10,0.80); backdrop-filter:blur(4px); display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; cursor:pointer;';
+    ov.className = 'dfx4-arena-overlay';
     ov.innerHTML = `
-      <canvas id="dice-fx-canvas" style="width:min(660px,96vw); height:270px; display:block;"></canvas>
-      <div id="dice-fx-banner" style="opacity:0; transition:opacity 0.25s; margin-top:6px; text-align:center; background:rgba(16,13,20,0.95); border:2px solid ${glowCol}; border-radius:14px; padding:12px 24px; box-shadow:0 12px 34px rgba(0,0,0,0.88), 0 0 26px ${HEX_RGBA(glowCol, 0.45)}; max-width:92vw;"></div>
+      <canvas id="dice-fx-canvas" style="width:min(680px,96vw); height:290px; display:block; cursor:pointer;"></canvas>
+      <div id="dice-fx-banner-host" style="min-height:112px; display:flex; align-items:flex-start; justify-content:center;"></div>
     `;
-    ov.onclick = () => { ov.remove(); RENDER_DICE_TRAY_IF_OPEN(); };
+    ov.addEventListener('click', (e) => {
+      if (e.target === ov || e.target.id === 'dice-fx-canvas') {
+        ov.remove();
+        RENDER_DICE_TRAY_IF_OPEN();
+      }
+    });
     document.body.appendChild(ov);
 
     const canvas = document.getElementById('dice-fx-canvas');
     const ctx = canvas ? canvas.getContext('2d') : null;
-    const W = Math.min(660, Math.round(window.innerWidth * 0.96));
-    const H = 270;
+    const W = Math.min(680, Math.round(window.innerWidth * 0.96));
+    const H = 290;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     if (canvas && ctx) {
       canvas.width = Math.round(W * dpr);
@@ -719,228 +599,279 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    const spacing = Math.min(132, (W - 60) / Math.max(1, count));
+    const spacing = Math.min(138, (W - 70) / Math.max(1, count));
     const startX = W / 2 - ((count - 1) * spacing) / 2;
-    const spriteSize = count >= 5 ? 96 : (count >= 3 ? 118 : (count === 1 ? 188 : 148));
+    const dieSz = count >= 5 ? 94 : (count >= 3 ? 116 : (count === 1 ? 174 : 142));
+    const floorY = H * 0.56;
 
     const diceObjs = raw.map((finalVal, idx) => ({
       finalVal,
       shownVal: 1 + Math.floor(Math.random() * sides),
-      sx: hasPed ? (startX + idx * spacing) : (-90 - idx * 65),
-      sy: hasPed ? (-75 - idx * 35) : (H * 0.22 + (idx % 2 === 0 ? -16 : 18)),
       tx: startX + idx * spacing,
-      ty: H * 0.53,
-      rotStart: hasPed ? 0 : ((idx % 2 === 0 ? -1 : 1) * (Math.PI * 5 + Math.random() * 1.6)),
-      dimmed: mode !== 'normal' && ((mode === 'adv' && finalVal !== Math.max(raw[0], raw[1]) && (idx === 1 || raw[0] !== raw[1])) || (mode === 'dis' && finalVal !== Math.min(raw[0], raw[1]) && (idx === 1 || raw[0] !== raw[1])))
+      ty: floorY,
+      sx: hasPed ? (startX + idx * spacing) : (startX + idx * spacing - 170 - idx * 35),
+      dimmed: mode !== 'normal' && (
+        (mode === 'adv' && finalVal !== Math.max(raw[0], raw[1]) && (idx === 1 || raw[0] !== raw[1])) ||
+        (mode === 'dis' && finalVal !== Math.min(raw[0], raw[1]) && (idx === 1 || raw[0] !== raw[1]))
+      )
     }));
 
     const sparks = [];
-    const trail = [];
-    let settled = false;
-    const durMs = hasPed ? 780 : 940;
-    const t0 = performance.now();
-    PLAY_DICE_SFX('roll', rar);
-
-    const isHighTier = ['epic', 'legendary', 'mythic'].includes(rar);
+    const shockwaves = [];
     const rarRank = { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythic: 6 }[rar] || 1;
+    const durMs = hasPed ? 660 : 840;
+    const t0 = performance.now();
+    let settled = false;
+    let bounceFlags = [false, false, false];
 
-    const spawnBurst = () => {
-      const cnt = isNat20 ? 85 : (isNat1 ? 45 : (16 + rarRank * 10));
-      const pal = isNat20 ? ['#ffffff', '#fde047', glowCol, '#fbbf24']
-        : (isNat1 ? ['#ef4444', '#7f1d1d', '#52525b']
-        : (rar === 'mythic' ? ['#ffffff', glowCol, '#fde047', '#38bdf8', '#ff4d8d'] : [glowCol, '#ffffff']));
-      for (let i = 0; i < cnt; i++) {
+    const addImpact = (x, y, power) => {
+      const col = isNat20 ? '#fde047' : (isNat1 ? '#ef4444' : accent);
+      shockwaves.push({ x, y, r: 12, maxR: 65 + power * 60 + rarRank * 10, life: 1, col });
+      const n = Math.round((6 + rarRank * 3) * power);
+      for (let i = 0; i < n; i++) {
         const ang = Math.random() * Math.PI * 2;
-        const spd = (isNat20 ? 2.6 : 1.0) + Math.random() * (isNat20 ? 9.5 : (3.2 + rarRank * 0.9));
+        const spd = 1.2 + Math.random() * (3.8 * power + rarRank * 0.4);
         sparks.push({
-          x: W / 2 + (Math.random() - 0.5) * (count > 1 ? spacing * count * 0.45 : 54),
-          y: H * 0.53 + (Math.random() - 0.5) * 30,
+          x: x + (Math.random() - 0.5) * 26,
+          y: y + (Math.random() - 0.5) * 10,
           vx: Math.cos(ang) * spd,
-          vy: Math.sin(ang) * spd - (isNat20 ? 1.8 : 0.6),
-          r: (isNat20 ? 2.4 : 1.4) + Math.random() * (2.2 + rarRank * 0.3),
+          vy: Math.sin(ang) * spd * 0.55 - (1.2 + Math.random() * 2.2),
+          r: 1.3 + Math.random() * 2.0,
           life: 1,
-          col: pal[i % pal.length]
+          col: i % 3 === 0 ? '#ffffff' : col
         });
       }
+    };
+
+    // Физическая кривая высоты над столом (3 затухающих отскока для броска или тяжёлый удар для пьедестала)
+    const getBounceHeight = (p) => {
+      if (hasPed) {
+        if (p < 0.62) {
+          const q = p / 0.62;
+          return (1 - q * q) * 145; // ускоренное падение сверху
+        }
+        const q = (p - 0.62) / 0.38;
+        return Math.sin(q * Math.PI) * 14 * (1 - q * 0.5); // один короткий тяжёлый микро-отскок
+      } else {
+        if (p < 0.46) {
+          const q = p / 0.46;
+          return (1 - q * q) * 125;
+        } else if (p < 0.76) {
+          const q = (p - 0.46) / 0.30;
+          return Math.sin(q * Math.PI) * 48;
+        } else {
+          const q = (p - 0.76) / 0.24;
+          return Math.sin(q * Math.PI) * 15;
+        }
+      }
+    };
+
+    const drawTableMat = () => {
+      const matY = floorY + dieSz * 0.36;
+      const rx = Math.min(W * 0.44, Math.max(150, count * spacing * 0.58 + 70));
+      const ry = 46;
+      ctx.save();
+      // Мягкая виньетка стола
+      const mg = ctx.createRadialGradient(W / 2, matY, 10, W / 2, matY, rx);
+      mg.addColorStop(0, HEX_RGBA(accent, 0.08));
+      mg.addColorStop(0.7, 'rgba(255,255,255,0.02)');
+      mg.addColorStop(1, 'transparent');
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.ellipse(W / 2, matY, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Тонкий гравированный круг на сукне
+      ctx.strokeStyle = HEX_RGBA(accent, 0.24);
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(W / 2, matY, rx * 0.88, ry * 0.84, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+      ctx.setLineDash([5, 7]);
+      ctx.beginPath(); ctx.ellipse(W / 2, matY, rx * 0.96, ry * 0.93, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    };
+
+    const drawValuePillBelow = (x, y, val, isFinal, isDimmed) => {
+      const pillCol = isNat20 ? '#fde047' : (isNat1 ? '#f87171' : accent);
+      const pw = String(val).length >= 3 ? 56 : 46;
+      const ph = 28;
+      ctx.save();
+      ctx.globalAlpha = isDimmed ? 0.38 : (isFinal ? 1 : 0.68);
+      ctx.fillStyle = 'rgba(13, 11, 19, 0.92)';
+      ctx.strokeStyle = isFinal ? pillCol : 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = isFinal ? 1.8 : 1;
+      const rx = x - pw / 2, ry = y - ph / 2, rad = 9;
+      ctx.beginPath();
+      ctx.moveTo(rx + rad, ry);
+      ctx.lineTo(rx + pw - rad, ry);
+      ctx.quadraticCurveTo(rx + pw, ry, rx + pw, ry + rad);
+      ctx.lineTo(rx + pw, ry + ph - rad);
+      ctx.quadraticCurveTo(rx + pw, ry + ph, rx + pw - rad, ry + ph);
+      ctx.lineTo(rx + rad, ry + ph);
+      ctx.quadraticCurveTo(rx, ry + ph, rx, ry + ph - rad);
+      ctx.lineTo(rx, ry + rad);
+      ctx.quadraticCurveTo(rx, ry, rx + rad, ry);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      ctx.fillStyle = isNat20 ? '#fef08a' : (isNat1 ? '#fecaca' : '#ffffff');
+      ctx.font = `800 ${isFinal ? 16 : 14}px Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(val), x, y + 1);
+      ctx.restore();
     };
 
     const tick = (now) => {
       if (!ov.isConnected || !ctx) return;
       const el = now - t0;
       const p = Math.min(1, el / durMs);
-      const ease = 1 - Math.pow(1 - p, 3);
+      const easeOut = 1 - Math.pow(1 - p, 2.6);
       ctx.clearRect(0, 0, W, H);
 
-      // Для кубов на пьедестале: магический столб света при приземлении!
-      if (hasPed && p > 0.15 && p < 1.35) {
-        const pillarA = p < 0.85 ? Math.sin((p - 0.15) / 0.7 * Math.PI) * 0.34 : Math.max(0, (1.35 - p) * 0.35);
-        if (pillarA > 0.01) {
-          const pg = ctx.createLinearGradient(0, 0, 0, H);
-          pg.addColorStop(0, 'transparent');
-          pg.addColorStop(0.55, HEX_RGBA(isNat20 ? '#fde047' : glowCol, pillarA));
-          pg.addColorStop(1, 'transparent');
-          ctx.fillStyle = pg;
-          const pw = spriteSize * (count > 1 ? count * 0.65 : 0.85);
-          ctx.fillRect(W / 2 - pw / 2, 0, pw, H);
+      drawTableMat();
+
+      // Синхронные звуки и ударные волны в моменты касания стола
+      if (hasPed) {
+        if (!bounceFlags[0] && p >= 0.62) {
+          bounceFlags[0] = true;
+          PLAY_DICE_SFX('slam', rar);
+          diceObjs.forEach(d => addImpact(d.tx, floorY + dieSz * 0.36, 1.15));
+        }
+      } else {
+        if (!bounceFlags[0] && p >= 0.46) {
+          bounceFlags[0] = true;
+          PLAY_DICE_SFX('bounce', rar);
+          diceObjs.forEach(d => addImpact(d.sx + (d.tx - d.sx) * 0.72, floorY + dieSz * 0.36, 0.85));
+        }
+        if (!bounceFlags[1] && p >= 0.76) {
+          bounceFlags[1] = true;
+          PLAY_DICE_SFX('bounce', rar);
+          diceObjs.forEach(d => addImpact(d.sx + (d.tx - d.sx) * 0.92, floorY + dieSz * 0.36, 0.5));
         }
       }
 
-      if (settled) {
-        const afterEl = el - durMs;
-        const bp = Math.min(1, afterEl / 800);
-        if (bp < 1 && (isNat20 || isNat1 || rarRank >= 3)) {
-          ctx.save();
-          const ringCol = isNat20 ? '#fde047' : (isNat1 ? '#ef4444' : glowCol);
-          ctx.strokeStyle = HEX_RGBA(ringCol, (1 - bp) * 0.85);
-          ctx.lineWidth = 4 * (1 - bp) + 1;
-          ctx.beginPath();
-          if (hasPed) ctx.ellipse(W / 2, H * 0.72, 34 + bp * 190, 12 + bp * 48, 0, 0, Math.PI * 2);
-          else ctx.arc(W / 2, H * 0.53, 26 + bp * 165, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.restore();
-        }
-        if (rarRank >= 3) {
-          const ag = ctx.createRadialGradient(W / 2, H * 0.53, 8, W / 2, H * 0.53, spriteSize * 0.88);
-          ag.addColorStop(0, HEX_RGBA(isNat20 ? '#fde047' : glowCol, 0.24 + Math.sin(afterEl * 0.005) * 0.06));
-          ag.addColorStop(1, 'transparent');
-          ctx.fillStyle = ag;
-          ctx.fillRect(0, 0, W, H);
-        }
-      }
-
-      // Кометный шлейф для парящих кубов без пьедестала
-      if (!hasPed && p < 0.98 && rarRank >= 3) {
-        diceObjs.forEach(d => {
-          const bounce = Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p) * 52;
-          const cx = d.sx + (d.tx - d.sx) * ease;
-          const cy = d.sy + (d.ty - d.sy) * ease - bounce;
-          for (let k = 0; k < (rarRank >= 5 ? 3 : 1); k++) {
-            trail.push({
-              x: cx + (Math.random() - 0.5) * 26,
-              y: cy + (Math.random() - 0.5) * 26,
-              r: 2 + Math.random() * (rarRank >= 5 ? 5 : 3),
-              life: 1,
-              col: (rar === 'mythic' && Math.random() < 0.35) ? '#fde047' : glowCol
-            });
-          }
-        });
-      }
-      for (let i = trail.length - 1; i >= 0; i--) {
-        const tp = trail[i];
-        tp.life -= 0.045;
-        if (tp.life <= 0) { trail.splice(i, 1); continue; }
-        ctx.save(); ctx.globalAlpha = tp.life * 0.65;
-        ctx.fillStyle = tp.col; ctx.shadowBlur = 10; ctx.shadowColor = tp.col;
-        ctx.beginPath(); ctx.arc(tp.x, tp.y, tp.r * tp.life, 0, Math.PI * 2); ctx.fill();
+      // Ударные волны по сукну
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i];
+        sw.life -= 0.032;
+        if (sw.life <= 0) { shockwaves.splice(i, 1); continue; }
+        const curR = sw.r + (1 - sw.life) * (sw.maxR - sw.r);
+        ctx.save();
+        ctx.strokeStyle = HEX_RGBA(sw.col, sw.life * 0.65);
+        ctx.lineWidth = 2.2 * sw.life;
+        ctx.beginPath();
+        ctx.ellipse(sw.x, sw.y, curR, curR * 0.28, 0, 0, Math.PI * 2);
+        ctx.stroke();
         ctx.restore();
       }
 
-      // Отрисовка кубов
+      // Отрисовка каждого куба + контактной тени + ЧИСТОЙ плашки цифры СНИЗУ (НЕ поверх куба!)
       diceObjs.forEach((d) => {
+        const hAbove = p < 1 ? getBounceHeight(p) : 0;
         const afterEl = Math.max(0, el - durMs);
-        let cx = d.tx, cy = d.ty, rot = 0, scX = 1, scY = 1;
+        const shakeX = (settled && isNat1 && afterEl < 380) ? Math.sin(el * 0.09) * 5 * (1 - afterEl / 380) : 0;
+        const cx = (hasPed ? d.tx : (d.sx + (d.tx - d.sx) * easeOut)) + shakeX;
+        const groundY = floorY + dieSz * 0.36;
+
+        // Контактная тень на столе (сужается и бледнеет, пока куб высоко в воздухе)
+        const shScale = Math.max(0.42, 1 - hAbove / 220);
+        ctx.save();
+        ctx.fillStyle = `rgba(0,0,0,${0.55 * shScale})`;
+        ctx.beginPath();
+        ctx.ellipse(cx, groundY, dieSz * 0.34 * shScale, dieSz * 0.09 * shScale, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // 3D-перспективное падение / перекатывание (без плоской вертушки на 360° после приземления!)
+        let scX = 1 + (hAbove / 360);
+        let scY = 1 + (hAbove / 360);
+        let tilt = 0;
 
         if (hasPed) {
-          // С пьедесталом: вертикальная посадка с упругим «приземлением» (squash & stretch), НИКАКОГО вращения!
-          const dropEase = 1 - Math.pow(1 - Math.min(1, p / 0.72), 3);
-          cy = d.sy + (d.ty - d.sy) * dropEase;
-          if (p >= 0.72 && p < 1) {
-            const imp = (p - 0.72) / 0.28;
-            const squash = Math.sin(imp * Math.PI) * 0.09;
-            scX = 1 + squash;
-            scY = 1 - squash;
-            cy += squash * 16;
+          // Упругий удар при приземлении пьедестала
+          if (p >= 0.60 && p < 0.78) {
+            const sq = Math.sin(((p - 0.60) / 0.18) * Math.PI) * 0.10;
+            scX = 1 + sq; scY = 1 - sq;
           }
-          if (settled) {
-            const shakeX = (isNat1 && afterEl < 420) ? Math.sin(el * 0.08) * 6 * (1 - afterEl / 420) : 0;
-            cx += shakeX;
-            const breath = isNat20 ? (1 + Math.sin(afterEl * 0.007) * 0.045) : (1 + Math.sin(afterEl * 0.003) * 0.015);
-            scX = breath; scY = breath;
-          }
-        } else {
-          // БЕЗ пьедестала: кувыркается в полёте, затем плавно парит и вращается!
-          const bounce = p < 1 ? Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p) * 52 : 0;
-          const shakeX = (settled && isNat1 && afterEl < 420) ? Math.sin(el * 0.08) * 6 * (1 - afterEl / 420) : 0;
-          const idleHoverY = settled ? -Math.sin(afterEl * 0.0032) * (isHighTier ? 6 : 3) : 0;
-          cx = d.sx + (d.tx - d.sx) * ease + shakeX;
-          cy = d.sy + (d.ty - d.sy) * ease - bounce + idleHoverY;
-          rot = p < 1 ? d.rotStart * (1 - ease) : (afterEl * 0.00048 * (rar === 'mythic' ? 1.35 : 1.0));
-          const sc = settled && isNat20 ? (1 + Math.sin(afterEl * 0.008) * 0.05) : 1;
-          scX = sc; scY = sc;
+        } else if (p < 1) {
+          // Имитация 3D-кувырка граней во время полёта: сжатие по X/Y + небольшой наклон, плавно выравнивается к p=1!
+          const rem = 1 - p;
+          const phase = p * Math.PI * 4.5;
+          scX *= 1 - Math.abs(Math.sin(phase)) * 0.24 * rem;
+          scY *= 1 - Math.abs(Math.cos(phase)) * 0.12 * rem;
+          tilt = Math.sin(phase) * 0.38 * rem;
+        } else if (settled && isNat20) {
+          const pulse = 1 + Math.sin(afterEl * 0.007) * 0.03;
+          scX = pulse; scY = pulse;
         }
 
-        if (p < 0.88 && Math.random() < 0.35) d.shownVal = 1 + Math.floor(Math.random() * sides);
-        const displayVal = p >= 0.88 ? d.finalVal : d.shownVal;
+        // Спокойная вертикальная левитация после посадки ТОЛЬКО у парящих Эпиков+ (никогда не вертится!)
+        const idleY = (settled && !hasPed && rarRank >= 4) ? -Math.sin(afterEl * 0.003) * 4.5 : 0;
+        const cy = floorY - hAbove + idleY;
+
+        if (p < 0.88 && Math.random() < 0.32) d.shownVal = 1 + Math.floor(Math.random() * sides);
+        const valToShow = p >= 0.88 ? d.finalVal : d.shownVal;
 
         ctx.save();
-        if (settled && d.dimmed) ctx.globalAlpha = 0.4;
-
-        if (fullSprite && fullSprite._ready && !fullSprite._failed) {
-          ctx.save();
+        if (settled && d.dimmed) ctx.globalAlpha = 0.38;
+        if (sprite && sprite._ready && !sprite._failed) {
           ctx.translate(cx, cy);
-          ctx.rotate(rot);
+          ctx.rotate(tilt);
           ctx.scale(scX, scY);
-          ctx.drawImage(fullSprite, -spriteSize / 2, -spriteSize / 2, spriteSize, spriteSize);
-          ctx.restore();
-
-          const medY = hasPed ? (cy - spriteSize * 0.07) : cy;
-          DRAW_RESULT_MEDALLION(ctx, cx, medY, spriteSize * 0.54, displayVal, sides, skin, settled, isNat20, isNat1);
-        } else {
-          DRAW_FALLBACK_POLY(ctx, cx, cy, spriteSize * 0.36, sides, displayVal, rot, scX, skin);
+          ctx.drawImage(sprite, -dieSz / 2, -dieSz / 2, dieSz, dieSz);
         }
         ctx.restore();
+
+        // Цифра результата — аккуратно ВНИЗУ под кубом (сам арт куба на 100% чистый и открытый!)
+        drawValuePillBelow(d.tx, groundY + 26, valToShow, p >= 0.88, settled && d.dimmed);
       });
 
-      // Живые звёздочки / восходящие искры вокруг осевшего куба для Epic / Legendary / Mythic
-      if (settled && rarRank >= 4) {
-        const afterEl = el - durMs;
-        const orbN = rar === 'mythic' ? 7 : 4;
-        for (let k = 0; k < orbN; k++) {
-          const ang = afterEl * 0.0016 + (Math.PI * 2 * k) / orbN;
-          const ox = W / 2 + Math.cos(ang) * (spriteSize * 0.56);
-          const oy = H * 0.50 + Math.sin(ang) * (spriteSize * 0.28);
-          ctx.save();
-          ctx.fillStyle = k % 2 === 0 ? '#ffffff' : glowCol;
-          ctx.shadowBlur = 10; ctx.shadowColor = glowCol;
-          ctx.globalAlpha = 0.55 + 0.4 * Math.sin(afterEl * 0.005 + k);
-          ctx.beginPath(); ctx.arc(ox, oy, 2.3, 0, Math.PI * 2); ctx.fill();
-          ctx.restore();
-        }
+      // Искры от удара
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.11; sp.vx *= 0.97; sp.life -= 0.025;
+        if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+        ctx.save();
+        ctx.globalAlpha = sp.life;
+        ctx.fillStyle = sp.col;
+        ctx.shadowBlur = 7; ctx.shadowColor = sp.col;
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       }
 
       if (!settled && p >= 1) {
         settled = true;
-        spawnBurst();
-        PLAY_DICE_SFX(isNat20 ? 'nat20' : (isNat1 ? 'nat1' : 'settle'), rar);
-        const ban = document.getElementById('dice-fx-banner');
-        if (ban) {
+        if (isNat20) {
+          diceObjs.forEach(d => addImpact(d.tx, floorY + dieSz * 0.36, 1.5));
+          PLAY_DICE_SFX('nat20', rar);
+        } else if (isNat1) {
+          PLAY_DICE_SFX('nat1', rar);
+        } else {
+          PLAY_DICE_SFX('settle', rar);
+        }
+
+        const host = document.getElementById('dice-fx-banner-host');
+        if (host) {
           const modTxt = mod > 0 ? ` + ${mod}` : (mod < 0 ? ` − ${Math.abs(mod)}` : '');
-          const critBadge = isNat20
-            ? `<div style="color:#fde047; font-size:0.95rem; font-weight:900; letter-spacing:1.2px; text-shadow:0 0 12px #fbbf24; margin-bottom:2px;">💥 КРИТИЧЕСКИЙ УСПЕХ • НАТ 20! 💥</div>`
-            : (isNat1 ? `<div style="color:#f87171; font-size:0.95rem; font-weight:900; letter-spacing:1px; margin-bottom:2px;">💀 КРИТИЧЕСКИЙ ПРОВАЛ • НАТ 1!</div>` : '');
-          ban.innerHTML = `
-            ${critBadge}
-            <div style="font-size:1.48rem; font-weight:900; color:#fff;">
-              Итог: <span style="color:${isNat20 ? '#fde047' : (isNat1 ? '#f87171' : glowCol)};">${total}</span>
-            </div>
-            <div style="font-size:0.81rem; color:#ccc; margin-top:3px;">
-              ${count}d${sides}${modTxt}${mode === 'adv' ? ' (Преимущество)' : (mode === 'dis' ? ' (Помеха)' : '')} • Куб: <b style="color:${glowCol};">${ESC(skin.name)}</b>
-            </div>
-            <div style="font-size:0.71rem; color:#888; margin-top:6px;">Нажмите в любом месте, чтобы закрыть</div>
-          `;
-          ban.style.opacity = '1';
+          const critLine = isNat20
+            ? `<div style="color:#fde047; font-size:0.86rem; font-weight:900; letter-spacing:1.1px; margin-bottom:2px;">💥 КРИТИЧЕСКИЙ УСПЕХ • НАТ 20!</div>`
+            : (isNat1 ? `<div style="color:#f87171; font-size:0.86rem; font-weight:900; letter-spacing:0.8px; margin-bottom:2px;">💀 КРИТИЧЕСКИЙ ПРОВАЛ • НАТ 1</div>` : '');
+          const resCol = isNat20 ? '#fde047' : (isNat1 ? '#f87171' : accent);
+          host.innerHTML = `
+            <div class="dfx4-result-bar" style="--dfx-res-col:${resCol};">
+              ${critLine}
+              <div style="font-size:1.55rem; font-weight:900; color:#fff; line-height:1.15;">
+                Итог: <span style="color:${resCol};">${total}</span>
+              </div>
+              <div style="font-size:0.8rem; color:#bbb; margin-top:4px;">
+                ${count}d${sides}${modTxt}${mode === 'adv' ? ' • Преимущество' : (mode === 'dis' ? ' • Помеха' : '')} • <b style="color:${accent};">${ESC(skin.name)}</b>
+              </div>
+              <div style="display:flex; gap:8px; justify-content:center; margin-top:10px;">
+                <button class="btn-small btn-save" style="padding:5px 13px; font-size:0.78rem;" onclick="event.stopPropagation(); DICE_ROLL_VISUAL(window._dfxLastRollOpts || {});">🎲 Бросить ещё раз</button>
+                <button class="btn-small" style="padding:5px 12px; font-size:0.78rem;" onclick="event.stopPropagation(); document.getElementById('dice-fx-overlay')?.remove(); RENDER_DICE_TRAY_IF_OPEN && RENDER_DICE_TRAY_IF_OPEN();">Закрыть</button>
+              </div>
+            </div>`;
         }
         RENDER_DICE_TRAY_IF_OPEN();
-      }
-
-      for (let i = sparks.length - 1; i >= 0; i--) {
-        const sp = sparks[i];
-        sp.x += sp.vx; sp.y += sp.vy; sp.vy += 0.08; sp.vx *= 0.98; sp.life -= 0.019;
-        if (sp.life <= 0) { sparks.splice(i, 1); continue; }
-        ctx.save(); ctx.globalAlpha = sp.life; ctx.fillStyle = sp.col;
-        ctx.shadowBlur = 10; ctx.shadowColor = sp.col;
-        ctx.beginPath(); ctx.arc(sp.x, sp.y, sp.r * sp.life, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
       }
 
       requestAnimationFrame(tick);
@@ -967,6 +898,7 @@
     RENDER_DICE_TRAY();
   };
 
+  window.RENDER_DICE_TRAY_IF_OPEN = RENDER_DICE_TRAY_IF_OPEN;
   function RENDER_DICE_TRAY_IF_OPEN() {
     if (document.getElementById('dice-tray-modal')?.classList.contains('active')) RENDER_DICE_TRAY();
   }
@@ -988,7 +920,7 @@
     if (!cont) return;
     const st = window._diceState;
     const skin = GET_EQUIPPED_SKIN();
-    const glow = skin.glow || skin.edge || '#d2b278';
+    const glow = skin.glow || '#d2b278';
     const diceTypes = [4, 6, 8, 10, 12, 20, 100];
 
     const histHtml = st.history.length ? st.history.slice(0, 8).map(h => `
@@ -1008,9 +940,9 @@
         <button class="btn-small" onclick="document.getElementById('dice-tray-modal').classList.remove('active')">✕</button>
       </div>
 
-      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:#0f0d14; border:1.5px solid ${glow}; border-radius:11px; padding:8px 12px; margin-bottom:12px; text-align:left;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:#0f0d15; border:1px solid rgba(255,255,255,0.1); border-left:3px solid ${glow}; border-radius:11px; padding:8px 12px; margin-bottom:12px; text-align:left;">
         <div style="display:flex; align-items:center; gap:12px;">
-          ${window.DICE_RENDER_SHOWCASE_HTML(skin, 66)}
+          ${window.DICE_RENDER_SHOWCASE_HTML(skin, 68)}
           <div>
             <div style="font-size:0.72rem; color:var(--ui-muted,#aaa);">Активный скин кубов:</div>
             <b style="color:${glow}; font-size:0.95rem;">${ESC(skin.name)}</b>
@@ -1067,7 +999,7 @@
   }
 
   // ================================================================
-  // 7. ВСТРАИВАНИЕ КНОПКИ «🎲 КУБЫ» В ШАПКУ ХАБА И В ИГРОВУЮ ПАНЕЛЬ
+  // 7. КНОПКИ «🎲 КУБЫ» В ХАБЕ И В СЕССИИ
   // ================================================================
   function INJECT_DICE_BUTTONS() {
     ENSURE_DICE_FX_CSS();
