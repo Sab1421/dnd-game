@@ -1,5 +1,5 @@
 // ================================================================
-// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАП 4 (dice_fx.js v7.5 — 1-в-1 палитры .webp + 9 Rare хрусталь/лёд/стимпанк + сила броска + 0 мс смена скинов)
+// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАП 5 (dice_fx.js v8.0 — анти-пересвет + 1-в-1 .webp тона + 9 Epic с живыми 3D-эффектами + 5× разница сил броска + 0 мс старт)
 // • Мгновенный запуск без лагов: постоянный WebGL-движок (Singleton + фоновый прогрев)
 //   и единый PBR Texture Atlas (2 draw-call вместо 21, кэш атласов на скин+грань)
 // • Полноэкранная 3D-сцена без обрезки деревянно-бархатного лотка на любом мониторе/экране
@@ -112,456 +112,466 @@
     const id = String((skin && skin.id) || '').toLowerCase();
     const glow = (skin && skin.glow) || '#d2b278';
 
-    // === 9 СКИНОВ COMMON (ТОЧНЫЕ ПАЛИТРЫ ИЗ .WEBP АРТОВ) ===
+    // === 9 СКИНОВ COMMON (ТОЧНЫЕ ГЛУБОКИЕ ПАЛИТРЫ ИЗ ЦЕНТРА .WEBP) ===
     if (id === 'dc_com_stone') {
       return {
         element: 'none', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '🪨 Треснувший гранит (матовый камень)', sfxMat: 'stone', matWeight: 'heavy',
-        baseHex: '#372d23', faceAccent: '#706659', edgeHex: '#b1a99b', inkHex: '#f5efe6',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.06, roughness: 0.90, clearcoat: 0.04,
-        pattern: 'cracked_stone', fontStyle: 'serif', particleCol: '#b1a99b', secondCol: '#706659'
+        baseHex: '#30271d', faceAccent: '#5c5041', edgeHex: '#7f776b', inkHex: '#f1ebe0',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.06, roughness: 0.90, clearcoat: 0.03,
+        pattern: 'cracked_stone', fontStyle: 'serif', particleCol: '#9e9588', secondCol: '#5c5041'
       };
     }
     if (id === 'dc_com_wood') {
       return {
         element: 'none', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '🪵 Выдержанный старый дуб', sfxMat: 'wood', matWeight: 'light',
-        baseHex: '#2b1c10', faceAccent: '#6f553f', edgeHex: '#b09274', inkHex: '#fdf3dc',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.05, roughness: 0.66, clearcoat: 0.16,
-        pattern: 'old_oak', fontStyle: 'serif', particleCol: '#b09274', secondCol: '#6f553f'
+        baseHex: '#2a1b0e', faceAccent: '#523d2c', edgeHex: '#83654a', inkHex: '#f7e9cf',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.04, roughness: 0.68, clearcoat: 0.12,
+        pattern: 'old_oak', fontStyle: 'serif', particleCol: '#83654a', secondCol: '#523d2c'
       };
     }
     if (id === 'dc_com_iron') {
       return {
         element: 'metal', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '⚒️ Кованое ржавое железо', sfxMat: 'metal', matWeight: 'heavy',
-        baseHex: '#31251e', faceAccent: '#716055', edgeHex: '#bfb7b1', inkHex: '#f1ede8',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.78, roughness: 0.54, clearcoat: 0.08,
-        pattern: 'rusted_iron', fontStyle: 'gothic', particleCol: '#80563f', secondCol: '#8e847c'
+        baseHex: '#2e221c', faceAccent: '#53453c', edgeHex: '#82746a', inkHex: '#eae4dd',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.72, roughness: 0.56, clearcoat: 0.06,
+        pattern: 'rusted_iron', fontStyle: 'gothic', particleCol: '#82746a', secondCol: '#80563f'
       };
     }
     if (id === 'dc_com_bone') {
       return {
         element: 'none', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '🦴 Состаренная резная кость', sfxMat: 'wood', matWeight: 'medium',
-        baseHex: '#836c50', faceAccent: '#ceb997', edgeHex: '#e5d4b7', inkHex: '#3d2814',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.04, roughness: 0.48, clearcoat: 0.26,
-        pattern: 'carved_bone', fontStyle: 'serif', particleCol: '#e5d4b7', secondCol: '#aa9373'
+        baseHex: '#584027', faceAccent: '#a08866', edgeHex: '#ceb996', inkHex: '#2b1b0c',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.04, roughness: 0.50, clearcoat: 0.20,
+        pattern: 'carved_bone', fontStyle: 'serif', particleCol: '#ceb996', secondCol: '#836c50'
       };
     }
     if (id === 'dc_com_wood_cube') {
       return {
         element: 'none', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '🪵 Дубовый куб с окантовкой', sfxMat: 'wood', matWeight: 'light',
-        baseHex: '#362212', faceAccent: '#825e3e', edgeHex: '#bd976c', inkHex: '#fff6e0',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.08, roughness: 0.60, clearcoat: 0.20,
-        pattern: 'oak_timber', fontStyle: 'serif', particleCol: '#bd976c', secondCol: '#825e3e'
+        baseHex: '#392413', faceAccent: '#5d422a', edgeHex: '#916b46', inkHex: '#faf0db',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.08, roughness: 0.62, clearcoat: 0.16,
+        pattern: 'oak_timber', fontStyle: 'serif', particleCol: '#916b46', secondCol: '#5d422a'
       };
     }
     if (id === 'dc_com_slate') {
       return {
         element: 'none', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '🪨 Слоистый тёмный сланец', sfxMat: 'stone', matWeight: 'heavy',
-        baseHex: '#302b26', faceAccent: '#756e67', edgeHex: '#d4d1cb', inkHex: '#f5f3ef',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.12, roughness: 0.76, clearcoat: 0.10,
-        pattern: 'layered_slate', fontStyle: 'serif', particleCol: '#908b86', secondCol: '#756e67'
+        baseHex: '#2d2823', faceAccent: '#5c544c', edgeHex: '#7d756f', inkHex: '#edeae4',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.10, roughness: 0.78, clearcoat: 0.06,
+        pattern: 'layered_slate', fontStyle: 'serif', particleCol: '#7d756f', secondCol: '#5c544c'
       };
     }
     if (id === 'dc_com_terracotta') {
       return {
         element: 'none', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '🏺 Обожжённая терракотовая глина', sfxMat: 'stone', matWeight: 'medium',
-        baseHex: '#4a291a', faceAccent: '#8b6048', edgeHex: '#ce9b77', inkHex: '#fff3e2',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.03, roughness: 0.86, clearcoat: 0.05,
-        pattern: 'terracotta_clay', fontStyle: 'serif', particleCol: '#ce9b77', secondCol: '#b98461'
+        baseHex: '#4a2919', faceAccent: '#714833', edgeHex: '#b78360', inkHex: '#faebd7',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.03, roughness: 0.86, clearcoat: 0.04,
+        pattern: 'terracotta_clay', fontStyle: 'serif', particleCol: '#b78360', secondCol: '#714833'
       };
     }
     if (id === 'dc_com_ivory') {
       return {
         element: 'none', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '🦴 Полированная слоновая кость', sfxMat: 'wood', matWeight: 'medium',
-        baseHex: '#82694b', faceAccent: '#d7c3a0', edgeHex: '#eadbbc', inkHex: '#3c2712',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.06, roughness: 0.24, clearcoat: 0.68,
-        pattern: 'polished_ivory', fontStyle: 'serif', particleCol: '#eadbbc', secondCol: '#a6906e'
+        baseHex: '#634b2e', faceAccent: '#98805f', edgeHex: '#d4c09d', inkHex: '#2c1c0b',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.05, roughness: 0.28, clearcoat: 0.45,
+        pattern: 'polished_ivory', fontStyle: 'serif', particleCol: '#d4c09d', secondCol: '#98805f'
       };
     }
     if (id === 'dc_com_rustrock') {
       return {
         element: 'metal', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '🥉 Медный самородок в породе', sfxMat: 'stone', matWeight: 'heavy',
-        baseHex: '#3a241a', faceAccent: '#815944', edgeHex: '#dfaf90', inkHex: '#fff1e0',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.56, roughness: 0.60, clearcoat: 0.14,
-        pattern: 'copper_ore', fontStyle: 'rune', particleCol: '#dfaf90', secondCol: '#aa7a5f'
+        baseHex: '#452a1c', faceAccent: '#6e4a37', edgeHex: '#97664d', inkHex: '#faead6',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.50, roughness: 0.62, clearcoat: 0.10,
+        pattern: 'copper_ore', fontStyle: 'rune', particleCol: '#c48660', secondCol: '#6e4a37'
       };
     }
 
-    // === 9 СКИНОВ UNCOMMON (ТОЧНЫЕ ПАЛИТРЫ ИЗ .WEBP АРТОВ) ===
+    // === 9 СКИНОВ UNCOMMON (ТОЧНЫЕ ГЛУБОКИЕ ПАЛИТРЫ ИЗ ЦЕНТРА .WEBP) ===
     if (id === 'dc_unc_jade') {
       return {
         element: 'nature', inspectFx: 'nature_spores', impactDecal: 'nature_vines',
         elemTitle: '🌿 Лесной нефрит в античной бронзе', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#21271d', faceAccent: '#55604b', edgeHex: '#cbac8c', inkHex: '#f4e6d0',
-        emissiveHex: '#8b8166', emissiveInt: 0.10, metalness: 0.16, roughness: 0.18, clearcoat: 0.92,
-        pattern: 'imperial_jade', fontStyle: 'serif', particleCol: '#8b8166', secondCol: '#cbac8c'
+        baseHex: '#1e2419', faceAccent: '#3c4231', edgeHex: '#8d795b', inkHex: '#efe2c6',
+        emissiveHex: '#5d6850', emissiveInt: 0.08, metalness: 0.14, roughness: 0.20, clearcoat: 0.72,
+        pattern: 'imperial_jade', fontStyle: 'serif', particleCol: '#7b8a68', secondCol: '#b39a75'
       };
     }
     if (id === 'dc_unc_copper') {
       return {
         element: 'metal', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '🪙 Античная патинированная медь', sfxMat: 'metal', matWeight: 'heavy',
-        baseHex: '#342e1c', faceAccent: '#696952', edgeHex: '#b9af8f', inkHex: '#f5f0dc',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.80, roughness: 0.40, clearcoat: 0.22,
-        pattern: 'patina_copper', fontStyle: 'serif', particleCol: '#898f72', secondCol: '#b9af8f'
+        baseHex: '#36301c', faceAccent: '#57553f', edgeHex: '#818568', inkHex: '#f2ead2',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.76, roughness: 0.42, clearcoat: 0.18,
+        pattern: 'patina_copper', fontStyle: 'serif', particleCol: '#818568', secondCol: '#a69672'
       };
     }
     if (id === 'dc_unc_obsidian') {
       return {
         element: 'none', inspectFx: 'none', impactDecal: 'dust',
-        elemTitle: '🌑 Чёрный обсидиан с бронзовой гранью', sfxMat: 'crystal', matWeight: 'heavy',
-        baseHex: '#131213', faceAccent: '#3a383a', edgeHex: '#a9958c', inkHex: '#f5ebe4',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.24, roughness: 0.08, clearcoat: 1.0,
-        pattern: 'volcanic_obsidian', fontStyle: 'gothic', particleCol: '#a9958c', secondCol: '#5f5959'
+        elemTitle: '🌑 Чёрный вулканический обсидиан', sfxMat: 'crystal', matWeight: 'heavy',
+        baseHex: '#111010', faceAccent: '#232223', edgeHex: '#4b4746', inkHex: '#d8ccc2',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.22, roughness: 0.12, clearcoat: 0.82,
+        pattern: 'volcanic_obsidian', fontStyle: 'gothic', particleCol: '#6e6664', secondCol: '#3a383a'
       };
     }
     if (id === 'dc_unc_leather') {
       return {
         element: 'none', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '🥾 Прошитая седельная кожа и рог', sfxMat: 'wood', matWeight: 'light',
-        baseHex: '#352116', faceAccent: '#6f4f3c', edgeHex: '#c6a686', inkHex: '#f5ebd8',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.05, roughness: 0.72, clearcoat: 0.16,
-        pattern: 'stitched_leather', fontStyle: 'serif', particleCol: '#c6a686', secondCol: '#8e6b55'
+        baseHex: '#341d10', faceAccent: '#553726', edgeHex: '#7b5845', inkHex: '#f0e2c8',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.04, roughness: 0.74, clearcoat: 0.12,
+        pattern: 'stitched_leather', fontStyle: 'serif', particleCol: '#9a7459', secondCol: '#553726'
       };
     }
     if (id === 'dc_unc_patina_cube') {
       return {
         element: 'metal', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '🌿 Куб зелёной патины на меди', sfxMat: 'metal', matWeight: 'heavy',
-        baseHex: '#393e2c', faceAccent: '#547258', edgeHex: '#c1b997', inkHex: '#fef7dc',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.64, roughness: 0.50, clearcoat: 0.16,
-        pattern: 'heavy_patina', fontStyle: 'serif', particleCol: '#799e7f', secondCol: '#c1b997'
+        baseHex: '#3a3321', faceAccent: '#52563f', edgeHex: '#768b6d', inkHex: '#f7efd2',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.58, roughness: 0.52, clearcoat: 0.14,
+        pattern: 'heavy_patina', fontStyle: 'serif', particleCol: '#768b6d', secondCol: '#9a8b68'
       };
     }
     if (id === 'dc_unc_slate_bronze') {
       return {
         element: 'metal', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '🪨 Тёмный сланец в бронзовой оправе', sfxMat: 'stone', matWeight: 'heavy',
-        baseHex: '#1d1b19', faceAccent: '#4c4948', edgeHex: '#bfad9c', inkHex: '#f7ead6',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.36, roughness: 0.58, clearcoat: 0.18,
-        pattern: 'slate_bronze', fontStyle: 'gothic', particleCol: '#bfad9c', secondCol: '#87715f'
+        baseHex: '#221f1e', faceAccent: '#353435', edgeHex: '#7d6852', inkHex: '#ecdcc4',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.34, roughness: 0.60, clearcoat: 0.14,
+        pattern: 'slate_bronze', fontStyle: 'gothic', particleCol: '#7d6852', secondCol: '#4c4948'
       };
     }
     if (id === 'dc_unc_bone_rune') {
       return {
         element: 'none', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '🦴 Руническая резная кость', sfxMat: 'wood', matWeight: 'medium',
-        baseHex: '#7e634b', faceAccent: '#d3b697', edgeHex: '#e7d6b8', inkHex: '#382012',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.05, roughness: 0.46, clearcoat: 0.28,
-        pattern: 'rune_bone', fontStyle: 'rune', particleCol: '#e7d6b8', secondCol: '#ac8d71'
+        baseHex: '#492d1a', faceAccent: '#9e7e62', edgeHex: '#cfb898', inkHex: '#2b160b',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.04, roughness: 0.48, clearcoat: 0.22,
+        pattern: 'rune_bone', fontStyle: 'rune', particleCol: '#cfb898', secondCol: '#8a6b50'
       };
     }
     if (id === 'dc_unc_brass') {
       return {
         element: 'metal', inspectFx: 'none', impactDecal: 'dust',
         elemTitle: '⚙️ Шлифованная старинная латунь', sfxMat: 'metal', matWeight: 'heavy',
-        baseHex: '#36250d', faceAccent: '#977a4f', edgeHex: '#e1c996', inkHex: '#241707',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.90, roughness: 0.26, clearcoat: 0.36,
-        pattern: 'aged_brass', fontStyle: 'steampunk', particleCol: '#e1c996', secondCol: '#c3a36a'
+        baseHex: '#453012', faceAccent: '#7e643e', edgeHex: '#b69660', inkHex: '#1f1305',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.86, roughness: 0.28, clearcoat: 0.28,
+        pattern: 'aged_brass', fontStyle: 'steampunk', particleCol: '#b69660', secondCol: '#7e643e'
       };
     }
     if (id === 'dc_unc_teal_jade') {
       return {
         element: 'nature', inspectFx: 'nature_spores', impactDecal: 'nature_vines',
         elemTitle: '🌿 Узорчатый изумрудный малахит', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#0f2926', faceAccent: '#456962', edgeHex: '#98beaf', inkHex: '#f0fdf4',
-        emissiveHex: '#355f54', emissiveInt: 0.14, metalness: 0.14, roughness: 0.14, clearcoat: 0.96,
-        pattern: 'banded_malachite', fontStyle: 'serif', particleCol: '#648c82', secondCol: '#98beaf'
+        baseHex: '#0c2723', faceAccent: '#274645', edgeHex: '#496f67', inkHex: '#e6f7ef',
+        emissiveHex: '#2d5c52', emissiveInt: 0.10, metalness: 0.12, roughness: 0.18, clearcoat: 0.78,
+        pattern: 'banded_malachite', fontStyle: 'serif', particleCol: '#496f67', secondCol: '#78a69a'
       };
     }
 
-    // === 9 СКИНОВ RARE — ЭТАП 4: ХРУСТАЛЬ, ЛЁД, ФИЛИГРАНЬ И СТИМПАНК (ТОЧНО ПО .WEBP!) ===
+    // === 9 СКИНОВ RARE (ГЛУБОКИЕ РЕАЛЬНЫЕ .WEBP-ТОНА — БЕЗ БЕЛОГО ПЕРЕСВЕТА!) ===
     if (id === 'dc_rar_sapphire') {
       return {
         element: 'ice', inspectFx: 'gem_shimmer', impactDecal: 'crystal_ring',
         elemTitle: '💎 Сапфировый кристалл в серебряной филиграни', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#1f3259', faceAccent: '#5b7a9f', edgeHex: '#c0dfec', inkHex: '#ffffff',
-        emissiveHex: '#4373a9', emissiveInt: 0.34, metalness: 0.16, roughness: 0.10, clearcoat: 1.0,
-        crystalCore: '#38bdf8', pattern: 'sapphire_filigree', fontStyle: 'serif', particleCol: '#8aa9c0', secondCol: '#c0dfec'
+        baseHex: '#15254a', faceAccent: '#2b4978', edgeHex: '#6384a6', inkHex: '#e8f4ff',
+        emissiveHex: '#2c5ca0', emissiveInt: 0.22, metalness: 0.16, roughness: 0.14, clearcoat: 0.76,
+        pattern: 'sapphire_filigree', fontStyle: 'serif', particleCol: '#60a5fa', secondCol: '#93c5fd'
       };
     }
     if (id === 'dc_rar_ice') {
       return {
         element: 'ice', inspectFx: 'frost_crystals', impactDecal: 'frost_rime',
         elemTitle: '❄️ Прозрачный ледниковый кристалл', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#457b99', faceAccent: '#84b6cd', edgeHex: '#c6eaf5', inkHex: '#ffffff',
-        emissiveHex: '#689db7', emissiveInt: 0.38, metalness: 0.10, roughness: 0.12, clearcoat: 1.0,
-        crystalCore: '#bae6fd', pattern: 'glacial_ice', fontStyle: 'serif', particleCol: '#a8d2e3', secondCol: '#ffffff'
+        baseHex: '#25506d', faceAccent: '#4b82a1', edgeHex: '#7eb2c9', inkHex: '#0a2538',
+        inkStroke: 'rgba(225,248,255,0.82)',
+        emissiveHex: '#3c7da0', emissiveInt: 0.18, metalness: 0.08, roughness: 0.16, clearcoat: 0.74,
+        pattern: 'glacial_ice', fontStyle: 'serif', particleCol: '#7dd3fc', secondCol: '#bae6fd'
       };
     }
     if (id === 'dc_rar_clockwork') {
       return {
         element: 'metal', inspectFx: 'chrono_clock', impactDecal: 'gear_imprint',
         elemTitle: '⚙️ Паровой механизм из полированной латуни', sfxMat: 'metal', matWeight: 'heavy',
-        baseHex: '#34200e', faceAccent: '#7a5f42', edgeHex: '#d8ba8e', inkHex: '#fff7e0',
-        emissiveHex: '#a88964', emissiveInt: 0.12, metalness: 0.88, roughness: 0.24, clearcoat: 0.38,
-        pattern: 'clockwork_gears', fontStyle: 'steampunk', particleCol: '#d8ba8e', secondCol: '#a88964'
+        baseHex: '#301a08', faceAccent: '#533a22', edgeHex: '#947450', inkHex: '#f8ebd0',
+        emissiveHex: '#7a5934', emissiveInt: 0.08, metalness: 0.84, roughness: 0.28, clearcoat: 0.28,
+        pattern: 'clockwork_gears', fontStyle: 'steampunk', particleCol: '#c0a074', secondCol: '#886a4a'
       };
     }
     if (id === 'dc_rar_seaglass') {
       return {
         element: 'ice', inspectFx: 'frost_crystals', impactDecal: 'crystal_ring',
         elemTitle: '🌊 Матовое аквамариновое морское стекло', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#306a76', faceAccent: '#66abae', edgeHex: '#c5e8e9', inkHex: '#ffffff',
-        emissiveHex: '#498a92', emissiveInt: 0.30, metalness: 0.08, roughness: 0.34, clearcoat: 0.72,
-        crystalCore: '#5eead4', pattern: 'frosted_seaglass', fontStyle: 'serif', particleCol: '#8ac9ca', secondCol: '#c5e8e9'
+        baseHex: '#1f4f5a', faceAccent: '#397882', edgeHex: '#6ba8ac', inkHex: '#ecfeff',
+        emissiveHex: '#2e7078', emissiveInt: 0.16, metalness: 0.06, roughness: 0.38, clearcoat: 0.52,
+        pattern: 'frosted_seaglass', fontStyle: 'serif', particleCol: '#5eead4', secondCol: '#99f6e4'
       };
     }
     if (id === 'dc_rar_frost_rune') {
       return {
         element: 'ice', inspectFx: 'frost_crystals', impactDecal: 'frost_rime',
-        elemTitle: '❄️ Светлый лёд со светящимися северными рунами', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#437791', faceAccent: '#86bcd2', edgeHex: '#cfeff6', inkHex: '#ffffff',
-        emissiveHex: '#7dd3fc', emissiveInt: 0.44, metalness: 0.12, roughness: 0.14, clearcoat: 0.98,
-        crystalCore: '#e0f2fe', pattern: 'frost_runes', fontStyle: 'rune', particleCol: '#aad9e8', secondCol: '#ffffff'
+        elemTitle: '❄️ Морозный кристалл с северными рунами', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#2c5a75', faceAccent: '#528ba8', edgeHex: '#84b8ce', inkHex: '#0b263b',
+        inkStroke: 'rgba(225,248,255,0.85)',
+        emissiveHex: '#4d9ec4', emissiveInt: 0.22, metalness: 0.10, roughness: 0.18, clearcoat: 0.72,
+        pattern: 'frost_runes', fontStyle: 'rune', particleCol: '#7dd3fc', secondCol: '#e0f2fe'
       };
     }
     if (id === 'dc_rar_steampunk_cube') {
       return {
         element: 'metal', inspectFx: 'chrono_clock', impactDecal: 'gear_imprint',
         elemTitle: '⚙️ Латунный куб стимпанка с эфирным ядром', sfxMat: 'metal', matWeight: 'heavy',
-        baseHex: '#353419', faceAccent: '#5e5736', edgeHex: '#d2bc8a', inkHex: '#fef9d8',
-        emissiveHex: '#4e8a62', emissiveInt: 0.42, metalness: 0.84, roughness: 0.28, clearcoat: 0.34,
-        crystalCore: '#4e8a62', pattern: 'steampunk_aether', fontStyle: 'steampunk', particleCol: '#4e8a62', secondCol: '#d2bc8a'
+        baseHex: '#312e11', faceAccent: '#4d502f', edgeHex: '#8a8658', inkHex: '#f5f0c8',
+        emissiveHex: '#4e8a62', emissiveInt: 0.30, metalness: 0.80, roughness: 0.30, clearcoat: 0.26,
+        pattern: 'steampunk_aether', fontStyle: 'steampunk', particleCol: '#4e8a62', secondCol: '#b8aa74'
       };
     }
     if (id === 'dc_rar_amethyst_cryst') {
       return {
         element: 'cosmic', inspectFx: 'gem_shimmer', impactDecal: 'crystal_ring',
         elemTitle: '🔮 Огранённый кристалл аметиста', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#3d2758', faceAccent: '#8965a4', edgeHex: '#dfd1e8', inkHex: '#ffffff',
-        emissiveHex: '#8965a4', emissiveInt: 0.36, metalness: 0.14, roughness: 0.10, clearcoat: 1.0,
-        crystalCore: '#c084fc', pattern: 'amethyst_facets', fontStyle: 'astral', particleCol: '#b19ac3', secondCol: '#dfd1e8'
+        baseHex: '#382052', faceAccent: '#633e85', edgeHex: '#9375ab', inkHex: '#f6edff',
+        emissiveHex: '#7546a3', emissiveInt: 0.24, metalness: 0.14, roughness: 0.14, clearcoat: 0.78,
+        pattern: 'amethyst_facets', fontStyle: 'astral', particleCol: '#c084fc', secondCol: '#e9d5ff'
       };
     }
     if (id === 'dc_rar_aqua_filigree') {
       return {
         element: 'ice', inspectFx: 'gem_shimmer', impactDecal: 'crystal_ring',
-        elemTitle: '🌊 Аквамариновый кристалл с белой филигранью', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#3a5a61', faceAccent: '#7ba5aa', edgeHex: '#d8e7e8', inkHex: '#ffffff',
-        emissiveHex: '#577e85', emissiveInt: 0.32, metalness: 0.16, roughness: 0.12, clearcoat: 0.96,
-        crystalCore: '#67e8f9', pattern: 'aqua_filigree', fontStyle: 'serif', particleCol: '#a5c9cc', secondCol: '#d8e7e8'
+        elemTitle: '🌊 Аквамариновый кристалл с серебряной филигранью', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#27464b', faceAccent: '#49737b', edgeHex: '#84b0b5', inkHex: '#0a262b',
+        inkStroke: 'rgba(225,250,252,0.82)',
+        emissiveHex: '#3a7078', emissiveInt: 0.16, metalness: 0.16, roughness: 0.16, clearcoat: 0.74,
+        pattern: 'aqua_filigree', fontStyle: 'serif', particleCol: '#67e8f9', secondCol: '#cffafe'
       };
     }
     if (id === 'dc_rar_midnight_saph') {
       return {
         element: 'cosmic', inspectFx: 'gem_shimmer', impactDecal: 'crystal_ring',
-        elemTitle: '🌌 Полуночный сапфир в серебряной оправе', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#272d3b', faceAccent: '#697283', edgeHex: '#cacfdb', inkHex: '#f8fafc',
-        emissiveHex: '#474f5d', emissiveInt: 0.26, metalness: 0.26, roughness: 0.10, clearcoat: 1.0,
-        crystalCore: '#60a5fa', pattern: 'midnight_sapphire', fontStyle: 'astral', particleCol: '#969ca9', secondCol: '#cacfdb'
+        elemTitle: '🌌 Полуночный сапфир в тёмном серебре', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#1a202d', faceAccent: '#363d4d', edgeHex: '#6c7382', inkHex: '#e6ecf5',
+        emissiveHex: '#3b4a6e', emissiveInt: 0.18, metalness: 0.26, roughness: 0.14, clearcoat: 0.78,
+        pattern: 'midnight_sapphire', fontStyle: 'astral', particleCol: '#7b93bd', secondCol: '#cbd5e1'
       };
     }
 
-    // === 9 СКИНОВ EPIC (ВЫРОВНЕНЫ ПО .WEBP — ГЛУБОКАЯ ПРОКАЧКА НА ЭТАПЕ 5) ===
+    // === 9 СКИНОВ EPIC — ЭТАП 5: УНИКАЛЬНЫЕ PBR + ЖИВЫЕ 3D-ЭФФЕКТЫ! ===
     if (id === 'dc_epi_amethyst') {
       return {
-        element: 'cosmic', inspectFx: 'gem_shimmer', impactDecal: 'crystal_ring',
-        elemTitle: '🔮 Тайный аметист в розовом золоте', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#5b314f', faceAccent: '#b063cc', edgeHex: '#eeb3d9', inkHex: '#ffffff',
-        emissiveHex: '#b063cc', emissiveInt: 0.48, metalness: 0.24, roughness: 0.12, clearcoat: 0.98,
-        crystalCore: '#d946ef', pattern: 'amethyst_facets', fontStyle: 'astral', particleCol: '#eeb3d9', secondCol: '#b063cc'
+        element: 'cosmic', inspectFx: 'gem_shimmer', impactDecal: 'crystal_ring', live3dFx: 'arcane_orbit',
+        elemTitle: '🔮 Тайный аметист в розовом золоте + аметистовые искры', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#461e49', faceAccent: '#74377e', edgeHex: '#a86b9d', inkHex: '#fdf2fa',
+        emissiveHex: '#a34db8', emissiveInt: 0.34, metalness: 0.22, roughness: 0.14, clearcoat: 0.80,
+        pattern: 'epic_amethyst', fontStyle: 'astral', particleCol: '#d977d4', secondCol: '#f5b8e3'
       };
     }
     if (id === 'dc_epi_storm') {
       return {
-        element: 'storm', inspectFx: 'storm_bolts', impactDecal: 'lightning_burn',
-        elemTitle: '⚡ Грозовая молния и стальные тучи', sfxMat: 'storm', matWeight: 'medium',
-        baseHex: '#2c3d54', faceAccent: '#5c7d9b', edgeHex: '#c0dfef', inkHex: '#f0f9ff',
-        emissiveHex: '#86a8c3', emissiveInt: 0.52, metalness: 0.42, roughness: 0.20, clearcoat: 0.72,
-        pattern: 'cracks_bolt', fontStyle: 'rune', particleCol: '#c0dfef', secondCol: '#ffffff'
+        element: 'storm', inspectFx: 'storm_bolts', impactDecal: 'lightning_burn', live3dFx: 'lightning_arcs',
+        elemTitle: '⚡ Грозовая молния + живые 3D-разряды вокруг куба', sfxMat: 'storm', matWeight: 'medium',
+        baseHex: '#1f2d40', faceAccent: '#3c526c', edgeHex: '#6887a6', inkHex: '#e8f7ff',
+        emissiveHex: '#5ca9e6', emissiveInt: 0.36, metalness: 0.38, roughness: 0.22, clearcoat: 0.62,
+        pattern: 'epic_storm', fontStyle: 'rune', particleCol: '#7dd3fc', secondCol: '#e0f2fe'
       };
     }
     if (id === 'dc_epi_lightning') {
       return {
-        element: 'storm', inspectFx: 'storm_bolts', impactDecal: 'lightning_burn',
-        elemTitle: '⚡ Сфера шторма и лазурные разряды', sfxMat: 'storm', matWeight: 'medium',
-        baseHex: '#335363', faceAccent: '#5d90a7', edgeHex: '#c0eff6', inkHex: '#ffffff',
-        emissiveHex: '#87c1d0', emissiveInt: 0.56, metalness: 0.35, roughness: 0.16, clearcoat: 0.85,
-        pattern: 'cracks_bolt', fontStyle: 'rune', particleCol: '#c0eff6', secondCol: '#ffffff'
+        element: 'storm', inspectFx: 'storm_bolts', impactDecal: 'lightning_burn', live3dFx: 'lightning_arcs',
+        elemTitle: '⚡ Сфера шторма + дуговые 3D-молнии', sfxMat: 'storm', matWeight: 'medium',
+        baseHex: '#254252', faceAccent: '#3d6375', edgeHex: '#6395ab', inkHex: '#eefcff',
+        emissiveHex: '#4fd1f5', emissiveInt: 0.38, metalness: 0.30, roughness: 0.18, clearcoat: 0.72,
+        pattern: 'epic_lightning', fontStyle: 'rune', particleCol: '#67e8f9', secondCol: '#ffffff'
       };
     }
     if (id === 'dc_epi_void') {
       return {
-        element: 'void', inspectFx: 'singularity_rift', impactDecal: 'void_vortex',
-        elemTitle: '🌀 Некротическая Бездна', sfxMat: 'arcane', matWeight: 'medium',
-        baseHex: '#202234', faceAccent: '#58507a', edgeHex: '#97aeba', inkHex: '#e2f1f8',
-        emissiveHex: '#65898a', emissiveInt: 0.50, metalness: 0.30, roughness: 0.22, clearcoat: 0.65,
-        pattern: 'cracks_void', fontStyle: 'rune', particleCol: '#97aeba', secondCol: '#a855f7'
+        element: 'void', inspectFx: 'singularity_rift', impactDecal: 'void_vortex', live3dFx: 'void_vortex',
+        elemTitle: '🌀 Некротическая Бездна + поднимающийся 3D-вихрь дыма', sfxMat: 'arcane', matWeight: 'medium',
+        baseHex: '#19192b', faceAccent: '#33334c', edgeHex: '#5e567d', inkHex: '#d8e8f2',
+        emissiveHex: '#6b65a8', emissiveInt: 0.36, metalness: 0.26, roughness: 0.24, clearcoat: 0.56,
+        pattern: 'epic_void', fontStyle: 'rune', particleCol: '#8b7dd6', secondCol: '#5ea8a7'
       };
     }
-    if (id === 'dc_epi_bramble' || id === 'dc_epi_forest_rune') {
-      const isRune = id === 'dc_epi_forest_rune';
+    if (id === 'dc_epi_bramble') {
       return {
-        element: 'nature', inspectFx: 'nature_spores', impactDecal: 'nature_vines',
-        elemTitle: isRune ? '🌲 Лесной рунный камень' : '🌿 Живой терновник', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: isRune ? '#2a4121' : '#294a26', faceAccent: isRune ? '#628e4f' : '#5b9759',
-        edgeHex: isRune ? '#dde287' : '#c1e5a4', inkHex: '#f7fee7',
-        emissiveHex: isRune ? '#8db669' : '#8dbe73', emissiveInt: 0.42, metalness: 0.16, roughness: 0.28, clearcoat: 0.55,
-        pattern: 'rune_ring', fontStyle: 'rune', particleCol: isRune ? '#dde287' : '#c1e5a4', secondCol: '#86efac'
+        element: 'nature', inspectFx: 'nature_spores', impactDecal: 'nature_vines', live3dFx: 'nature_spores',
+        elemTitle: '🌿 Живой терновник + резные шипастые лозы и 3D-споры', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#1e3c1b', faceAccent: '#356334', edgeHex: '#649a5d', inkHex: '#ecfccb',
+        emissiveHex: '#5fa853', emissiveInt: 0.28, metalness: 0.14, roughness: 0.34, clearcoat: 0.38,
+        pattern: 'epic_bramble', fontStyle: 'rune', particleCol: '#86efac', secondCol: '#d9f99d'
+      };
+    }
+    if (id === 'dc_epi_forest_rune') {
+      return {
+        element: 'nature', inspectFx: 'nature_spores', impactDecal: 'nature_vines', live3dFx: 'nature_spores',
+        elemTitle: '🌲 Лесной рунный камень + светящиеся друидские руны', sfxMat: 'stone', matWeight: 'heavy',
+        baseHex: '#23381c', faceAccent: '#406234', edgeHex: '#6d9452', inkHex: '#f5f8d0',
+        emissiveHex: '#84bd55', emissiveInt: 0.32, metalness: 0.10, roughness: 0.44, clearcoat: 0.28,
+        pattern: 'epic_forest_rune', fontStyle: 'rune', particleCol: '#bef264', secondCol: '#86efac'
       };
     }
     if (id === 'dc_epi_necrotic') {
       return {
-        element: 'nature', inspectFx: 'nature_spores', impactDecal: 'nature_vines',
-        elemTitle: '💀 Проклятый некротический изумруд', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#191e27', faceAccent: '#526067', edgeHex: '#7aba8f', inkHex: '#ecfdf5',
-        emissiveHex: '#7aba8f', emissiveInt: 0.52, metalness: 0.24, roughness: 0.22, clearcoat: 0.72,
-        pattern: 'cracks_void', fontStyle: 'gothic', particleCol: '#7aba8f', secondCol: '#866da8'
+        element: 'nature', inspectFx: 'nature_spores', impactDecal: 'nature_vines', live3dFx: 'necrotic_mist',
+        elemTitle: '💀 Проклятый некротический изумруд + туман душ', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#171b24', faceAccent: '#2f3540', edgeHex: '#4f6e62', inkHex: '#d1fae5',
+        emissiveHex: '#4db87e', emissiveInt: 0.36, metalness: 0.22, roughness: 0.24, clearcoat: 0.58,
+        pattern: 'epic_necrotic', fontStyle: 'gothic', particleCol: '#4ade80', secondCol: '#8b68b3'
       };
     }
     if (id === 'dc_epi_blood_ruby') {
       return {
-        element: 'blood', inspectFx: 'blood_pulse', impactDecal: 'blood_rune',
-        elemTitle: '🩸 Кровавый рубин в античном золоте', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#481a12', faceAccent: '#882026', edgeHex: '#dcb18f', inkHex: '#fff5eb',
-        emissiveHex: '#b53a32', emissiveInt: 0.46, metalness: 0.26, roughness: 0.12, clearcoat: 0.96,
-        crystalCore: '#ef4444', pattern: 'amethyst_facets', fontStyle: 'gothic', particleCol: '#ef4444', secondCol: '#dcb18f'
+        element: 'blood', inspectFx: 'blood_pulse', impactDecal: 'blood_rune', live3dFx: 'blood_pulse',
+        elemTitle: '🩸 Кровавый рубин в античном золоте + пульс сердца', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#3b100a', faceAccent: '#6b1c1a', edgeHex: '#9c6c4d', inkHex: '#fceee4',
+        emissiveHex: '#c42323', emissiveInt: 0.34, metalness: 0.24, roughness: 0.14, clearcoat: 0.80,
+        pattern: 'epic_blood_ruby', fontStyle: 'gothic', particleCol: '#ef4444', secondCol: '#d49a6a'
       };
     }
     if (id === 'dc_epi_starlight') {
       return {
-        element: 'cosmic', inspectFx: 'star_constellation', impactDecal: 'star_constellation',
-        elemTitle: '✨ Звёздное сияние', sfxMat: 'arcane', matWeight: 'medium',
-        baseHex: '#3f4c7a', faceAccent: '#718db6', edgeHex: '#cae7f7', inkHex: '#ffffff',
-        emissiveHex: '#99b7d8', emissiveInt: 0.48, metalness: 0.34, roughness: 0.16, clearcoat: 0.88,
-        pattern: 'stars', fontStyle: 'astral', particleCol: '#cae7f7', secondCol: '#fef08a'
+        element: 'cosmic', inspectFx: 'star_constellation', impactDecal: 'star_constellation', live3dFx: 'arcane_orbit',
+        elemTitle: '✨ Звёздное сияние + созвездия и орбитальные звёзды', sfxMat: 'arcane', matWeight: 'medium',
+        baseHex: '#2c3963', faceAccent: '#475f8c', edgeHex: '#7d9cbe', inkHex: '#f5fbff',
+        emissiveHex: '#6c9cd4', emissiveInt: 0.32, metalness: 0.30, roughness: 0.18, clearcoat: 0.72,
+        pattern: 'epic_starlight', fontStyle: 'astral', particleCol: '#bae6fd', secondCol: '#fef08a'
       };
     }
 
-    // === 9 СКИНОВ LEGENDARY (ТОЧНЫЕ ПАЛИТРЫ ИЗ .WEBP — 3D-ЭФФЕКТЫ НА ЭТАПАХ 6–7) ===
+    // === 9 СКИНОВ LEGENDARY (ТОЧНЫЕ ПАЛИТРЫ ИЗ .WEBP — ЭТАПЫ 6–7) ===
     if (id === 'dc_leg_hellfire' || id === 'dc_leg_demon_cube') {
       const isDemon = id === 'dc_leg_demon_cube';
       return {
-        element: 'hellfire', inspectFx: 'pentagram_fire', impactDecal: 'pentagram_fire',
+        element: 'hellfire', inspectFx: 'pentagram_fire', impactDecal: 'pentagram_fire', live3dFx: 'blood_pulse',
         elemTitle: '🔥 Адское пламя и огненная пентаграмма', sfxMat: 'fire', matWeight: 'heavy',
-        baseHex: isDemon ? '#3d1f1a' : '#321918', faceAccent: isDemon ? '#69362e' : '#56251e',
-        edgeHex: isDemon ? '#ee9e4e' : '#e19c71', inkHex: '#fef08a',
-        emissiveHex: isDemon ? '#b7492a' : '#ea580c', emissiveInt: 0.72, metalness: 0.46, roughness: 0.34, clearcoat: 0.26,
-        pattern: 'cracks_fire', fontStyle: 'gothic', particleCol: '#ee9e4e', secondCol: '#ef4444'
+        baseHex: isDemon ? '#351712' : '#351413', faceAccent: isDemon ? '#532a23' : '#522722',
+        edgeHex: isDemon ? '#884436' : '#704845', inkHex: '#fde047',
+        emissiveHex: '#ea580c', emissiveInt: 0.46, metalness: 0.44, roughness: 0.36, clearcoat: 0.22,
+        pattern: 'cracks_fire', fontStyle: 'gothic', particleCol: '#fb923c', secondCol: '#ef4444'
       };
     }
     if (id === 'dc_leg_dragon_magma' || id === 'dc_leg_dwarven' || id === 'dc_leg_forge_rune') {
       return {
-        element: 'fire', inspectFx: 'magma_forge', impactDecal: 'lava_scorch',
+        element: 'fire', inspectFx: 'magma_forge', impactDecal: 'lava_scorch', live3dFx: 'blood_pulse',
         elemTitle: '🌋 Раскалённая магма и жар кузницы', sfxMat: 'fire', matWeight: 'heavy',
-        baseHex: '#4e2810', faceAccent: '#9a5a36', edgeHex: '#f1cf8a', inkHex: '#fff9db',
-        emissiveHex: '#c98449', emissiveInt: 0.62, metalness: 0.56, roughness: 0.32, clearcoat: 0.24,
-        pattern: 'cracks_fire', fontStyle: 'rune', particleCol: '#efc279', secondCol: '#f97316'
+        baseHex: '#4e280f', faceAccent: '#7c3c1e', edgeHex: '#ad733d', inkHex: '#fef08a',
+        emissiveHex: '#ea580c', emissiveInt: 0.44, metalness: 0.52, roughness: 0.34, clearcoat: 0.20,
+        pattern: 'cracks_fire', fontStyle: 'rune', particleCol: '#f97316', secondCol: '#fde047'
       };
     }
     if (id === 'dc_leg_seraph') {
       return {
-        element: 'seraph', inspectFx: 'seraph_wings', impactDecal: 'wings_gold',
+        element: 'seraph', inspectFx: 'seraph_wings', impactDecal: 'wings_gold', live3dFx: 'arcane_orbit',
         elemTitle: '🕊️ Золотые крылья Серафима и небесный свет', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#81582f', faceAccent: '#d8aa57', edgeHex: '#fcf1b2', inkHex: '#ffffff',
-        emissiveHex: '#eecc7a', emissiveInt: 0.46, metalness: 0.84, roughness: 0.16, clearcoat: 0.88,
-        pattern: 'ornate_gold', fontStyle: 'serif', particleCol: '#fcf1b2', secondCol: '#ffffff'
+        baseHex: '#7d5628', faceAccent: '#b8883e', edgeHex: '#dfb55c', inkHex: '#fffbeb',
+        emissiveHex: '#e0b34c', emissiveInt: 0.28, metalness: 0.80, roughness: 0.20, clearcoat: 0.72,
+        pattern: 'ornate_gold', fontStyle: 'serif', particleCol: '#fde047', secondCol: '#ffffff'
       };
     }
     if (id === 'dc_leg_phoenix') {
       return {
-        element: 'phoenix', inspectFx: 'phoenix_wings', impactDecal: 'wings_fire',
+        element: 'phoenix', inspectFx: 'phoenix_wings', impactDecal: 'wings_fire', live3dFx: 'blood_pulse',
         elemTitle: '🔥 Крылья Феникса и перья огня', sfxMat: 'fire', matWeight: 'medium',
-        baseHex: '#62291b', faceAccent: '#bd593c', edgeHex: '#f6d383', inkHex: '#fffbeb',
-        emissiveHex: '#de995c', emissiveInt: 0.62, metalness: 0.58, roughness: 0.22, clearcoat: 0.68,
-        pattern: 'ornate_gold', fontStyle: 'serif', particleCol: '#f6d383', secondCol: '#fb923c'
+        baseHex: '#631a11', faceAccent: '#913024', edgeHex: '#c4724a', inkHex: '#fef3c7',
+        emissiveHex: '#ea580c', emissiveInt: 0.42, metalness: 0.54, roughness: 0.24, clearcoat: 0.54,
+        pattern: 'ornate_gold', fontStyle: 'serif', particleCol: '#fb923c', secondCol: '#fde047'
       };
     }
     if (id === 'dc_leg_solar') {
       return {
-        element: 'solar', inspectFx: 'solar_halo', impactDecal: 'solar_flare',
+        element: 'solar', inspectFx: 'solar_halo', impactDecal: 'solar_flare', live3dFx: 'arcane_orbit',
         elemTitle: '☀️ Ангельский солнечный свет', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#93642e', faceAccent: '#e7a951', edgeHex: '#fceda3', inkHex: '#ffffff',
-        emissiveHex: '#f5d272', emissiveInt: 0.54, metalness: 0.78, roughness: 0.16, clearcoat: 0.90,
-        pattern: 'stars', fontStyle: 'serif', particleCol: '#fceda3', secondCol: '#fbbf24'
+        baseHex: '#964e1e', faceAccent: '#c97b32', edgeHex: '#e8b658', inkHex: '#fffbeb',
+        emissiveHex: '#f59e0b', emissiveInt: 0.34, metalness: 0.74, roughness: 0.20, clearcoat: 0.72,
+        pattern: 'epic_starlight', fontStyle: 'serif', particleCol: '#fde047', secondCol: '#fbbf24'
       };
     }
     if (id === 'dc_leg_emerald_dragon') {
       return {
-        element: 'jade_dragon', inspectFx: 'jade_dragon', impactDecal: 'jade_vortex',
+        element: 'jade_dragon', inspectFx: 'jade_dragon', impactDecal: 'jade_vortex', live3dFx: 'nature_spores',
         elemTitle: '🐉 Изумрудный вихрь Нефритового Дракона', sfxMat: 'crystal', matWeight: 'heavy',
-        baseHex: '#29494e', faceAccent: '#41898d', edgeHex: '#e0e2bd', inkHex: '#fefce8',
-        emissiveHex: '#41898d', emissiveInt: 0.44, metalness: 0.30, roughness: 0.18, clearcoat: 0.92,
-        pattern: 'scales', fontStyle: 'rune', particleCol: '#9fb29b', secondCol: '#e0e2bd'
+        baseHex: '#1b3842', faceAccent: '#32565a', edgeHex: '#739384', inkHex: '#f2f7d4',
+        emissiveHex: '#3b8c7c', emissiveInt: 0.30, metalness: 0.28, roughness: 0.20, clearcoat: 0.76,
+        pattern: 'scales', fontStyle: 'rune', particleCol: '#5eead4', secondCol: '#d9f99d'
       };
     }
 
-    // === 10 СКИНОВ MYTHIC (ТОЧНЫЕ ПАЛИТРЫ ИЗ .WEBP — ШЕЙДЕРЫ НА ЭТАПАХ 8–9) ===
+    // === 10 СКИНОВ MYTHIC (ТОЧНЫЕ ПАЛИТРЫ ИЗ .WEBP — ЭТАПЫ 8–9) ===
     if (id === 'dc_myt_celestial_halo' || id === 'dc_myt_starcore') {
       return {
-        element: 'solar', inspectFx: 'solar_halo', impactDecal: 'solar_flare',
+        element: 'solar', inspectFx: 'solar_halo', impactDecal: 'solar_flare', live3dFx: 'arcane_orbit',
         elemTitle: '☀️ Божественное сияние и солнечный нимб', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#776748', faceAccent: '#d7bc83', edgeHex: '#fcf5ce', inkHex: '#ffffff',
-        emissiveHex: '#eedba4', emissiveInt: 0.56, metalness: 0.80, roughness: 0.14, clearcoat: 0.94,
-        pattern: 'stars', fontStyle: 'serif', particleCol: '#fcf5ce', secondCol: '#fbbf24'
+        baseHex: '#7e6642', faceAccent: '#b59762', edgeHex: '#dec88e', inkHex: '#fffdf2',
+        emissiveHex: '#e0bc68', emissiveInt: 0.34, metalness: 0.76, roughness: 0.18, clearcoat: 0.78,
+        pattern: 'epic_starlight', fontStyle: 'serif', particleCol: '#fef08a', secondCol: '#fbbf24'
       };
     }
     if (id === 'dc_myt_star_prism') {
       return {
-        element: 'starprism', inspectFx: 'star_constellation', impactDecal: 'star_prism',
+        element: 'starprism', inspectFx: 'star_constellation', impactDecal: 'star_prism', live3dFx: 'arcane_orbit',
         elemTitle: '✦ Звёздная призма и небесные созвездия', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#34395c', faceAccent: '#7077ad', edgeHex: '#d7d9f1', inkHex: '#ffffff',
-        emissiveHex: '#a6a8d2', emissiveInt: 0.56, metalness: 0.36, roughness: 0.10, clearcoat: 1.0, iridescence: 0.85,
-        crystalCore: '#7dd3fc', pattern: 'stars', fontStyle: 'astral', particleCol: '#d7d9f1', secondCol: '#fef08a'
+        baseHex: '#282b50', faceAccent: '#424475', edgeHex: '#7c81b6', inkHex: '#ffffff',
+        emissiveHex: '#6380d6', emissiveInt: 0.36, metalness: 0.32, roughness: 0.14, clearcoat: 0.85, iridescence: 0.75,
+        pattern: 'epic_starlight', fontStyle: 'astral', particleCol: '#93c5fd', secondCol: '#fef08a'
       };
     }
     if (id === 'dc_myt_astral_orbit' || id === 'dc_myt_nebula') {
       const isNeb = id === 'dc_myt_nebula';
       return {
-        element: 'cosmic', inspectFx: 'astral_nebula', impactDecal: 'star_constellation',
+        element: 'cosmic', inspectFx: 'astral_nebula', impactDecal: 'star_constellation', live3dFx: 'arcane_orbit',
         elemTitle: '🌌 Астральная туманность и падающие звёзды', sfxMat: 'arcane', matWeight: 'medium',
-        baseHex: isNeb ? '#292c57' : '#3a3859', faceAccent: isNeb ? '#6068a2' : '#897c8c',
-        edgeHex: isNeb ? '#ccc8e9' : '#e6d9ce', inkHex: '#fef9c3',
-        emissiveHex: isNeb ? '#8c91c2' : '#b7a7ac', emissiveInt: 0.54, metalness: 0.42, roughness: 0.14, clearcoat: 0.96, iridescence: 0.55,
-        pattern: 'stars', fontStyle: 'astral', particleCol: glow, secondCol: '#e0f2fe'
+        baseHex: isNeb ? '#1e244a' : '#2d294a', faceAccent: isNeb ? '#3a3b70' : '#4c4569',
+        edgeHex: isNeb ? '#686ba6' : '#8f7f8d', inkHex: '#fef9c3',
+        emissiveHex: isNeb ? '#6366c4' : '#8c72a6', emissiveInt: 0.36, metalness: 0.36, roughness: 0.16, clearcoat: 0.82, iridescence: 0.45,
+        pattern: 'epic_starlight', fontStyle: 'astral', particleCol: glow, secondCol: '#e0f2fe'
       };
     }
     if (id === 'dc_myt_chrono' || id === 'dc_myt_astrolabe') {
       const isAst = id === 'dc_myt_astrolabe';
       return {
-        element: 'chrono', inspectFx: 'chrono_clock', impactDecal: 'chrono_dial',
+        element: 'chrono', inspectFx: 'chrono_clock', impactDecal: 'chrono_dial', live3dFx: 'arcane_orbit',
         elemTitle: '⏳ Потоки времени и рунический циферблат', sfxMat: 'metal', matWeight: 'heavy',
-        baseHex: isAst ? '#3d3629' : '#374252', faceAccent: isAst ? '#7a6a52' : '#758e9e',
-        edgeHex: isAst ? '#e6d1a5' : '#d4e3e0', inkHex: '#fef9e7',
-        emissiveHex: isAst ? '#af9b79' : '#a6b7b8', emissiveInt: 0.46, metalness: 0.80, roughness: 0.18, clearcoat: 0.72,
+        baseHex: isAst ? '#332f26' : '#324254', faceAccent: isAst ? '#524f46' : '#576d80',
+        edgeHex: isAst ? '#8d7f63' : '#8ba4af', inkHex: '#fef9e7',
+        emissiveHex: isAst ? '#a68d5e' : '#5ca8c4', emissiveInt: 0.30, metalness: 0.78, roughness: 0.22, clearcoat: 0.56,
         pattern: 'clockwork_gears', fontStyle: 'steampunk', particleCol: isAst ? '#e6d1a5' : '#7dd3fc', secondCol: '#fbbf24'
       };
     }
     if (id === 'dc_myt_void_cube' || id === 'dc_myt_eldritch') {
       const isEld = id === 'dc_myt_eldritch';
       return {
-        element: 'singularity', inspectFx: 'singularity_rift', impactDecal: 'void_vortex',
+        element: 'singularity', inspectFx: 'singularity_rift', impactDecal: 'void_vortex', live3dFx: 'void_vortex',
         elemTitle: '🌀 Гравитационная воронка и разлом Бездны', sfxMat: 'arcane', matWeight: 'heavy',
-        baseHex: isEld ? '#3c2e62' : '#21213e', faceAccent: isEld ? '#8378c1' : '#554f8b',
-        edgeHex: isEld ? '#d8def6' : '#c0bbe7', inkHex: '#f5f3ff',
-        emissiveHex: isEld ? '#a6acdd' : '#7e79b6', emissiveInt: 0.64, metalness: 0.40, roughness: 0.15, clearcoat: 0.92,
-        pattern: 'cracks_void', fontStyle: 'rune', particleCol: '#c084fc', secondCol: '#d8def6'
+        baseHex: isEld ? '#37265c' : '#181730', faceAccent: isEld ? '#574d99' : '#2d2c54',
+        edgeHex: isEld ? '#8f88cc' : '#534f8a', inkHex: '#f5f3ff',
+        emissiveHex: isEld ? '#8b75e0' : '#6c5ce7', emissiveInt: 0.42, metalness: 0.36, roughness: 0.18, clearcoat: 0.78,
+        pattern: 'epic_void', fontStyle: 'rune', particleCol: '#c084fc', secondCol: '#d8def6'
       };
     }
     if (id === 'dc_myt_rainbow_opal') {
       return {
-        element: 'opal', inspectFx: 'rainbow_prism', impactDecal: 'opal_burst',
+        element: 'opal', inspectFx: 'rainbow_prism', impactDecal: 'opal_burst', live3dFx: 'arcane_orbit',
         elemTitle: '🌈 Переливы радужного опала и призмы', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#4b525f', faceAccent: '#b59bc8', edgeHex: '#ded7df', inkHex: '#ffffff',
-        emissiveHex: '#83c3bf', emissiveInt: 0.42, metalness: 0.28, roughness: 0.08, clearcoat: 1.0, iridescence: 1.0,
-        crystalCore: '#f472b6', pattern: 'opal', fontStyle: 'astral', particleCol: '#b59bc8', secondCol: '#83c3bf', prism: true
+        baseHex: '#3f4463', faceAccent: '#6b729c', edgeHex: '#94a8b8', inkHex: '#ffffff',
+        emissiveHex: '#8d80c4', emissiveInt: 0.28, metalness: 0.24, roughness: 0.12, clearcoat: 0.88, iridescence: 0.92,
+        pattern: 'opal', fontStyle: 'astral', particleCol: '#b59bc8', secondCol: '#83c3bf', prism: true
       };
     }
 
     return {
       element: 'none', inspectFx: 'none', impactDecal: 'dust',
       elemTitle: '🪨 Резной камень', sfxMat: 'stone', matWeight: 'heavy',
-      baseHex: '#372d23', faceAccent: '#706659', edgeHex: glow, inkHex: '#f1f5f9',
-      emissiveHex: '#000000', emissiveInt: 0, metalness: 0.1, roughness: 0.82, clearcoat: 0.05,
+      baseHex: '#30271d', faceAccent: '#5c5041', edgeHex: '#7f776b', inkHex: '#f1ebe0',
+      emissiveHex: '#000000', emissiveInt: 0, metalness: 0.08, roughness: 0.84, clearcoat: 0.04,
       pattern: 'cracked_stone', fontStyle: 'serif', particleCol: glow, secondCol: '#cbd5e1'
     };
   }
@@ -678,17 +688,17 @@
     const d4 = DEFINE_POLY_DATA('d4',
       [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
       [[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 3, 2]],
-      0.88, { cols: 2, rows: 2, w: 512, h: 512 }
+      0.915, { cols: 2, rows: 2, w: 384, h: 384 }
     );
     const d6 = DEFINE_POLY_DATA('d6',
       [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
       [[4, 5, 6, 7], [0, 3, 2, 1], [0, 1, 5, 4], [2, 3, 7, 6], [0, 4, 7, 3], [1, 2, 6, 5]],
-      0.855, { cols: 3, rows: 2, w: 768, h: 512 }
+      0.895, { cols: 3, rows: 2, w: 576, h: 384 }
     );
     const d8 = DEFINE_POLY_DATA('d8',
       [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]],
       [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]],
-      0.88, { cols: 4, rows: 2, w: 1024, h: 512 }
+      0.922, { cols: 4, rows: 2, w: 768, h: 384 }
     );
     const v10 = [[0, 1, 0], [0, -1, 0]];
     for (let k = 0; k < 5; k++) { const a = k * 2 * Math.PI / 5; v10.push([0.96 * Math.cos(a), 0.105, 0.96 * Math.sin(a)]); }
@@ -699,7 +709,7 @@
       f10.push([0, u0, l0, u1]);
       f10.push([1, l0, u0, lp]);
     }
-    const d10 = DEFINE_POLY_DATA('d10', v10, f10, 0.88, { cols: 4, rows: 3, w: 1024, h: 768 });
+    const d10 = DEFINE_POLY_DATA('d10', v10, f10, 0.922, { cols: 4, rows: 3, w: 768, h: 576 });
 
     const v20Raw = [
       [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
@@ -712,7 +722,7 @@
       [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
       [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
     ];
-    const d20 = DEFINE_POLY_DATA('d20', v20Raw, f20Raw, 0.885, { cols: 5, rows: 4, w: 1024, h: 1024 });
+    const d20 = DEFINE_POLY_DATA('d20', v20Raw, f20Raw, 0.928, { cols: 5, rows: 4, w: 768, h: 640 });
 
     const v20n = v20Raw.map(v3Norm);
     const v12Raw = f20Raw.map(f => v3Norm([
@@ -731,7 +741,7 @@
       inc.sort((a, b) => Math.atan2(v3Dot(v12Raw[a], w), v3Dot(v12Raw[a], u)) - Math.atan2(v3Dot(v12Raw[b], w), v3Dot(v12Raw[b], u)));
       f12Raw.push(inc);
     }
-    const d12 = DEFINE_POLY_DATA('d12', v12Raw, f12Raw, 0.885, { cols: 4, rows: 3, w: 1024, h: 768 });
+    const d12 = DEFINE_POLY_DATA('d12', v12Raw, f12Raw, 0.926, { cols: 4, rows: 3, w: 768, h: 576 });
 
     return { 4: d4, 6: d6, 8: d8, 10: d10, 12: d12, 20: d20 };
   })();
@@ -845,10 +855,10 @@
     const def = POLY_DEFS[sidesKey] || POLY_DEFS[20];
     const prof = RESOLVE_SKIN_PROFILE(skin);
     const { w: W, h: H } = def.atlasGrid;
-    // Вспомогательные карты (bump / rough / emissive) в 0.5× масштабе: в 4× быстрее генерация и загрузка в GPU!
-    const auxScale = 0.5;
-    const AW = Math.max(256, Math.round(W * auxScale));
-    const AH = Math.max(256, Math.round(H * auxScale));
+    // Вспомогательные карты (bump / rough / emissive) в 0.35× без генерации mipmaps — 0 мс фриз на GPU!
+    const auxScale = 0.35;
+    const AW = Math.max(192, Math.round(W * auxScale));
+    const AH = Math.max(192, Math.round(H * auxScale));
 
     const cMap = document.createElement('canvas'); cMap.width = W; cMap.height = H;
     const cm = cMap.getContext('2d');
@@ -859,7 +869,7 @@
     const cEm = document.createElement('canvas'); cEm.width = AW; cEm.height = AH;
     const ce = cEm.getContext('2d'); ce.scale(auxScale, auxScale);
 
-    const baseRoughByte = Math.round(Math.max(0.06, Math.min(0.98, prof.roughness ?? 0.5)) * 255);
+    const baseRoughByte = Math.round(Math.max(0.08, Math.min(0.98, prof.roughness ?? 0.5)) * 255);
     const roughFill = (val01) => {
       const b = Math.round(Math.max(0, Math.min(1, val01)) * 255);
       return `rgb(${b},${b},${b})`;
@@ -884,7 +894,6 @@
     for (let k = 0; k < skinIdStr.length; k++) seed = (seed * 31 + skinIdStr.charCodeAt(k)) % 2147483647;
     const srnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-    // Хелпер: рисует зубчатую латунную шестерёнку (для стимпанка и часовых кубов)
     const drawGear = (gx, gy, rOut, teeth, colHex, bumpVal, emCol) => {
       const rIn = rOut * 0.78, rHole = rOut * 0.32;
       const traceG = (ctx2) => {
@@ -897,7 +906,7 @@
         }
         ctx2.closePath();
       };
-      traceG(cm); cm.strokeStyle = colHex; cm.lineWidth = 2.0; cm.stroke();
+      traceG(cm); cm.strokeStyle = colHex; cm.lineWidth = 1.8; cm.stroke();
       cm.beginPath(); cm.arc(gx, gy, rHole, 0, Math.PI * 2); cm.stroke();
       for (let s = 0; s < 4; s++) {
         const sa = (Math.PI * s) / 2;
@@ -906,53 +915,49 @@
         cm.lineTo(gx + Math.cos(sa) * rIn, gy + Math.sin(sa) * rIn);
         cm.stroke();
       }
-      traceG(cb); cb.strokeStyle = bumpVal; cb.lineWidth = 2.6; cb.stroke();
+      traceG(cb); cb.strokeStyle = bumpVal; cb.lineWidth = 2.4; cb.stroke();
       if (emCol) { traceG(ce); ce.strokeStyle = emCol; ce.lineWidth = 1.6; ce.stroke(); }
     };
 
-    // Хелпер: внутренние кристальные грани (эффект огранки самоцвета / льда!)
     const drawCrystalFacets = (cx, cy, rad, cLight, cDark, emHex) => {
       const nSub = 6;
-      const ox = cx + (srnd() - 0.5) * rad * 0.25, oy = cy + (srnd() - 0.5) * rad * 0.25;
+      const ox = cx + (srnd() - 0.5) * rad * 0.24, oy = cy + (srnd() - 0.5) * rad * 0.24;
       for (let k = 0; k < nSub; k++) {
         const a0 = (Math.PI * 2 * k) / nSub + srnd() * 0.22;
         const a1 = (Math.PI * 2 * (k + 1)) / nSub + srnd() * 0.22;
         cm.fillStyle = (k % 2 === 0) ? cLight : cDark;
         cm.beginPath();
         cm.moveTo(ox, oy);
-        cm.lineTo(cx + Math.cos(a0) * rad * 1.05, cy + Math.sin(a0) * rad * 1.05);
-        cm.lineTo(cx + Math.cos(a1) * rad * 1.05, cy + Math.sin(a1) * rad * 1.05);
+        cm.lineTo(cx + Math.cos(a0) * rad * 1.08, cy + Math.sin(a0) * rad * 1.08);
+        cm.lineTo(cx + Math.cos(a1) * rad * 1.08, cy + Math.sin(a1) * rad * 1.08);
         cm.closePath(); cm.fill();
-        cm.strokeStyle = 'rgba(255,255,255,0.16)'; cm.lineWidth = 1.1; cm.stroke();
-        cb.strokeStyle = 'rgba(215,215,215,0.28)'; cb.lineWidth = 1.4;
+        cm.strokeStyle = 'rgba(255,255,255,0.11)'; cm.lineWidth = 0.9; cm.stroke();
+        cb.strokeStyle = 'rgba(200,200,200,0.24)'; cb.lineWidth = 1.2;
         cb.beginPath(); cb.moveTo(ox, oy); cb.lineTo(cx + Math.cos(a0) * rad, cy + Math.sin(a0) * rad); cb.stroke();
       }
       if (emHex) {
-        const eg = ce.createRadialGradient(ox, oy, 2, cx, cy, rad * 0.78);
-        eg.addColorStop(0, HEX_RGBA(emHex, 0.72));
-        eg.addColorStop(0.55, HEX_RGBA(emHex, 0.25));
+        const eg = ce.createRadialGradient(ox, oy, 2, cx, cy, rad * 0.72);
+        eg.addColorStop(0, HEX_RGBA(emHex, 0.52));
+        eg.addColorStop(0.55, HEX_RGBA(emHex, 0.16));
         eg.addColorStop(1, 'rgba(0,0,0,0)');
-        ce.fillStyle = eg; ce.beginPath(); ce.arc(cx, cy, rad * 0.82, 0, Math.PI * 2); ce.fill();
+        ce.fillStyle = eg; ce.beginPath(); ce.arc(cx, cy, rad * 0.76, 0, Math.PI * 2); ce.fill();
       }
     };
 
-    // Хелпер: ажурная ювелирная филигрань по углам (для сапфира и аквамарина)
     const drawCornerFiligree = (cx, cy, poly, colHex) => {
       poly.forEach((p, idx) => {
         const pPrev = poly[(idx + poly.length - 1) % poly.length];
         const pNext = poly[(idx + 1) % poly.length];
-        const vx = cx + (p[0] - cx) * 0.80, vy = cy + (p[1] - cy) * 0.80;
-        const m1x = cx + ((p[0] + pPrev[0]) * 0.5 - cx) * 0.78;
-        const m1y = cy + ((p[1] + pPrev[1]) * 0.5 - cy) * 0.78;
-        const m2x = cx + ((p[0] + pNext[0]) * 0.5 - cx) * 0.78;
-        const m2y = cy + ((p[1] + pNext[1]) * 0.5 - cy) * 0.78;
-        const ix = cx + (p[0] - cx) * 0.58, iy = cy + (p[1] - cy) * 0.58;
-        cm.strokeStyle = HEX_RGBA(colHex, 0.86); cm.lineWidth = 1.8;
+        const vx = cx + (p[0] - cx) * 0.83, vy = cy + (p[1] - cy) * 0.83;
+        const m1x = cx + ((p[0] + pPrev[0]) * 0.5 - cx) * 0.81;
+        const m1y = cy + ((p[1] + pPrev[1]) * 0.5 - cy) * 0.81;
+        const m2x = cx + ((p[0] + pNext[0]) * 0.5 - cx) * 0.81;
+        const m2y = cy + ((p[1] + pNext[1]) * 0.5 - cy) * 0.81;
+        const ix = cx + (p[0] - cx) * 0.62, iy = cy + (p[1] - cy) * 0.62;
+        cm.strokeStyle = HEX_RGBA(colHex, 0.72); cm.lineWidth = 1.5;
         cm.beginPath(); cm.moveTo(m1x, m1y); cm.quadraticCurveTo(vx, vy, ix, iy); cm.quadraticCurveTo(vx, vy, m2x, m2y); cm.stroke();
-        cb.strokeStyle = '#ececec'; cb.lineWidth = 2.2;
+        cb.strokeStyle = '#e4e4e4'; cb.lineWidth = 2.0;
         cb.beginPath(); cb.moveTo(m1x, m1y); cb.quadraticCurveTo(vx, vy, ix, iy); cb.quadraticCurveTo(vx, vy, m2x, m2y); cb.stroke();
-        cr.strokeStyle = roughFill(0.18); cr.lineWidth = 2.4;
-        cr.beginPath(); cr.moveTo(m1x, m1y); cr.quadraticCurveTo(vx, vy, ix, iy); cr.quadraticCurveTo(vx, vy, m2x, m2y); cr.stroke();
       });
     };
 
@@ -961,7 +966,7 @@
       const cellR = radPx * 1.12;
 
       cm.save(); cb.save(); cr.save(); ce.save();
-      const gBg = cm.createRadialGradient(cxPx - radPx * 0.14, cyPx - radPx * 0.18, radPx * 0.08, cxPx, cyPx, cellR);
+      const gBg = cm.createRadialGradient(cxPx - radPx * 0.14, cyPx - radPx * 0.18, radPx * 0.06, cxPx, cyPx, cellR);
       gBg.addColorStop(0, prof.faceAccent);
       gBg.addColorStop(1, prof.baseHex);
       cm.fillStyle = gBg;
@@ -981,55 +986,47 @@
 
       // --- 18 COMMON + UNCOMMON ---
       if (pat === 'cracked_stone') {
-        for (let i = 0; i < 110; i++) {
+        for (let i = 0; i < 80; i++) {
           const x = cxPx + (srnd() - 0.5) * cellR * 1.9, y = cyPx + (srnd() - 0.5) * cellR * 1.9;
-          const sz = 1.2 + srnd() * 3.4;
-          cm.fillStyle = i % 3 === 0 ? 'rgba(220,214,204,0.09)' : 'rgba(18,14,10,0.18)';
+          const sz = 1.2 + srnd() * 3.0;
+          cm.fillStyle = i % 3 === 0 ? 'rgba(220,214,204,0.08)' : 'rgba(14,10,7,0.20)';
           cm.fillRect(x, y, sz, sz);
           cb.fillStyle = i % 2 === 0 ? 'rgba(218,218,218,0.34)' : 'rgba(42,42,42,0.34)';
           cb.fillRect(x, y, sz, sz);
-          cr.fillStyle = roughFill(0.84 + srnd() * 0.14); cr.fillRect(x, y, sz + 2, sz + 2);
         }
         for (let k = 0; k < 3; k++) {
-          let px = cxPx + (srnd() - 0.5) * radPx * 1.35, py = cyPx + (srnd() - 0.5) * radPx * 1.35;
-          cm.strokeStyle = 'rgba(18,14,10,0.72)'; cm.lineWidth = 1.9;
-          cb.strokeStyle = '#141414'; cb.lineWidth = 3.4;
-          cr.strokeStyle = roughFill(0.98); cr.lineWidth = 4;
-          cm.beginPath(); cb.beginPath(); cr.beginPath();
-          cm.moveTo(px, py); cb.moveTo(px, py); cr.moveTo(px, py);
-          for (let s = 0; s < 4; s++) { px += (srnd() - 0.5) * radPx * 0.58; py += (srnd() - 0.5) * radPx * 0.58; cm.lineTo(px, py); cb.lineTo(px, py); cr.lineTo(px, py); }
-          cm.stroke(); cb.stroke(); cr.stroke();
+          let px = cxPx + (srnd() - 0.5) * radPx * 1.3, py = cyPx + (srnd() - 0.5) * radPx * 1.3;
+          cm.strokeStyle = 'rgba(14,10,7,0.74)'; cm.lineWidth = 1.8;
+          cb.strokeStyle = '#141414'; cb.lineWidth = 3.2;
+          cm.beginPath(); cb.beginPath(); cm.moveTo(px, py); cb.moveTo(px, py);
+          for (let s = 0; s < 4; s++) { px += (srnd() - 0.5) * radPx * 0.55; py += (srnd() - 0.5) * radPx * 0.55; cm.lineTo(px, py); cb.lineTo(px, py); }
+          cm.stroke(); cb.stroke();
         }
       } else if (pat === 'old_oak' || pat === 'oak_timber') {
         const isTimber = pat === 'oak_timber';
-        for (let k = -15; k <= 15; k++) {
-          const y0 = cyPx + k * (cellR * 0.068), dark = (k % 3 === 0);
-          cm.strokeStyle = dark ? 'rgba(22,11,4,0.34)' : 'rgba(176,140,100,0.17)';
-          cm.lineWidth = dark ? 2.1 : 1.2;
-          cb.strokeStyle = dark ? 'rgba(48,48,48,0.42)' : 'rgba(195,195,195,0.22)'; cb.lineWidth = 1.5;
-          cr.strokeStyle = roughFill(dark ? 0.84 : 0.54); cr.lineWidth = 2;
-          const bend = isTimber ? (srnd() - 0.5) * 4 : Math.sin(k * 0.45) * 9;
-          cm.beginPath(); cb.beginPath(); cr.beginPath();
-          cm.moveTo(cxPx - cellR, y0); cb.moveTo(cxPx - cellR, y0); cr.moveTo(cxPx - cellR, y0);
+        for (let k = -13; k <= 13; k++) {
+          const y0 = cyPx + k * (cellR * 0.078), dark = (k % 3 === 0);
+          cm.strokeStyle = dark ? 'rgba(18,9,3,0.36)' : 'rgba(166,130,90,0.16)';
+          cm.lineWidth = dark ? 2.0 : 1.1;
+          cb.strokeStyle = dark ? 'rgba(48,48,48,0.40)' : 'rgba(195,195,195,0.20)'; cb.lineWidth = 1.4;
+          const bend = isTimber ? (srnd() - 0.5) * 3 : Math.sin(k * 0.45) * 8;
+          cm.beginPath(); cb.beginPath(); cm.moveTo(cxPx - cellR, y0); cb.moveTo(cxPx - cellR, y0);
           cm.bezierCurveTo(cxPx - cellR * 0.35, y0 + bend, cxPx + cellR * 0.35, y0 - bend * 0.7, cxPx + cellR, y0);
           cb.bezierCurveTo(cxPx - cellR * 0.35, y0 + bend, cxPx + cellR * 0.35, y0 - bend * 0.7, cxPx + cellR, y0);
-          cr.bezierCurveTo(cxPx - cellR * 0.35, y0 + bend, cxPx + cellR * 0.35, y0 - bend * 0.7, cxPx + cellR, y0);
-          cm.stroke(); cb.stroke(); cr.stroke();
+          cm.stroke(); cb.stroke();
         }
       } else if (pat === 'rusted_iron') {
-        cr.fillStyle = roughFill(0.30); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
-        for (let i = 0; i < 38; i++) {
-          const x = cxPx + (srnd() - 0.5) * cellR * 1.7, y = cyPx + (srnd() - 0.5) * cellR * 1.7, r = 3 + srnd() * 7;
-          cm.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.16)';
+        cr.fillStyle = roughFill(0.32); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        for (let i = 0; i < 32; i++) {
+          const x = cxPx + (srnd() - 0.5) * cellR * 1.7, y = cyPx + (srnd() - 0.5) * cellR * 1.7, r = 3 + srnd() * 6;
+          cm.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.18)';
           cm.beginPath(); cm.arc(x, y, r, 0, Math.PI * 2); cm.fill();
-          cb.fillStyle = i % 2 === 0 ? 'rgba(195,195,195,0.22)' : 'rgba(85,85,85,0.25)';
-          cb.beginPath(); cb.arc(x, y, r, 0, Math.PI * 2); cb.fill();
         }
-        for (let i = 0; i < 15; i++) {
-          const ang = srnd() * Math.PI * 2, dist = radPx * (0.35 + srnd() * 0.55);
-          const rx = cxPx + Math.cos(ang) * dist, ry = cyPx + Math.sin(ang) * dist, rr = 6 + srnd() * 14;
+        for (let i = 0; i < 12; i++) {
+          const ang = srnd() * Math.PI * 2, dist = radPx * (0.35 + srnd() * 0.52);
+          const rx = cxPx + Math.cos(ang) * dist, ry = cyPx + Math.sin(ang) * dist, rr = 5 + srnd() * 12;
           const rg = cm.createRadialGradient(rx, ry, 1, rx, ry, rr);
-          rg.addColorStop(0, i % 2 === 0 ? 'rgba(138,76,44,0.75)' : 'rgba(98,48,26,0.68)');
+          rg.addColorStop(0, i % 2 === 0 ? 'rgba(128,68,38,0.75)' : 'rgba(90,42,22,0.68)');
           rg.addColorStop(1, 'rgba(120,50,20,0)');
           cm.fillStyle = rg; cm.beginPath(); cm.arc(rx, ry, rr, 0, Math.PI * 2); cm.fill();
           cr.fillStyle = roughFill(0.95); cr.beginPath(); cr.arc(rx, ry, rr * 0.85, 0, Math.PI * 2); cr.fill();
@@ -1037,285 +1034,334 @@
       } else if (pat === 'carved_bone' || pat === 'rune_bone' || pat === 'polished_ivory') {
         const isIvory = pat === 'polished_ivory', isRune = pat === 'rune_bone';
         if (isIvory) {
-          cm.strokeStyle = 'rgba(130,105,75,0.14)'; cm.lineWidth = 1;
-          for (let k = -10; k <= 10; k++) {
-            const off = k * (cellR * 0.12);
-            cm.beginPath(); cm.moveTo(cxPx - cellR, cyPx + off); cm.lineTo(cxPx + cellR, cyPx + off - cellR * 0.35); cm.stroke();
-            cm.beginPath(); cm.moveTo(cxPx - cellR, cyPx + off); cm.lineTo(cxPx + cellR, cyPx + off + cellR * 0.35); cm.stroke();
+          cm.strokeStyle = 'rgba(110,85,55,0.14)'; cm.lineWidth = 0.9;
+          for (let k = -9; k <= 9; k++) {
+            const off = k * (cellR * 0.13);
+            cm.beginPath(); cm.moveTo(cxPx - cellR, cyPx + off); cm.lineTo(cxPx + cellR, cyPx + off - cellR * 0.32); cm.stroke();
           }
         } else {
-          for (let i = 0; i < 80; i++) {
+          for (let i = 0; i < 65; i++) {
             const x = cxPx + (srnd() - 0.5) * cellR * 1.8, y = cyPx + (srnd() - 0.5) * cellR * 1.8;
-            cm.fillStyle = i % 3 === 0 ? 'rgba(72,48,24,0.18)' : 'rgba(255,248,235,0.10)';
-            cm.fillRect(x, y, 1.5 + srnd() * 2.5, 1.1);
-            cb.fillStyle = 'rgba(70,70,70,0.30)'; cb.fillRect(x, y, 1.8, 1.2);
+            cm.fillStyle = i % 3 === 0 ? 'rgba(62,40,18,0.20)' : 'rgba(255,248,235,0.08)';
+            cm.fillRect(x, y, 1.5 + srnd() * 2.2, 1.0);
           }
         }
         if (isRune) {
           const m = polyPx.length;
-          cm.strokeStyle = 'rgba(78,44,24,0.75)'; cm.lineWidth = 1.6;
-          cb.strokeStyle = '#242424'; cb.lineWidth = 2.4;
+          cm.strokeStyle = 'rgba(68,36,18,0.78)'; cm.lineWidth = 1.5;
           for (let j = 0; j < m; j++) {
             const p0 = polyPx[j], p1 = polyPx[(j + 1) % m];
-            for (const t of [0.35, 0.5, 0.65]) {
-              const ex = cxPx + ((p0[0] + (p1[0] - p0[0]) * t) - cxPx) * 0.80;
-              const ey = cyPx + ((p0[1] + (p1[1] - p0[1]) * t) - cyPx) * 0.80;
-              const ix = cxPx + (ex - cxPx) * 0.86, iy = cyPx + (ey - cyPx) * 0.86;
-              cm.beginPath(); cm.moveTo(ex, ey); cm.lineTo(ix, iy); cm.stroke();
-              cb.beginPath(); cb.moveTo(ex, ey); cb.lineTo(ix, iy); cb.stroke();
+            for (const t of [0.36, 0.5, 0.64]) {
+              const ex = cxPx + ((p0[0] + (p1[0] - p0[0]) * t) - cxPx) * 0.82;
+              const ey = cyPx + ((p0[1] + (p1[1] - p0[1]) * t) - cyPx) * 0.82;
+              cm.beginPath(); cm.moveTo(ex, ey); cm.lineTo(cxPx + (ex - cxPx) * 0.86, cyPx + (ey - cyPx) * 0.86); cm.stroke();
             }
           }
         }
       } else if (pat === 'layered_slate' || pat === 'slate_bronze') {
-        for (let k = -12; k <= 12; k++) {
-          const d = k * (cellR * 0.09);
-          cm.strokeStyle = k % 2 === 0 ? 'rgba(210,206,200,0.09)' : 'rgba(14,12,10,0.28)'; cm.lineWidth = 2.2;
-          cb.strokeStyle = k % 2 === 0 ? 'rgba(210,210,210,0.32)' : 'rgba(55,55,55,0.38)'; cb.lineWidth = 2.4;
-          cm.beginPath(); cm.moveTo(cxPx - cellR, cyPx + d - 16); cm.lineTo(cxPx + cellR, cyPx + d + 16); cm.stroke();
-          cb.beginPath(); cb.moveTo(cxPx - cellR, cyPx + d - 16); cb.lineTo(cxPx + cellR, cyPx + d + 16); cb.stroke();
+        for (let k = -10; k <= 10; k++) {
+          const d = k * (cellR * 0.10);
+          cm.strokeStyle = k % 2 === 0 ? 'rgba(195,190,185,0.08)' : 'rgba(10,8,7,0.30)'; cm.lineWidth = 2.0;
+          cb.strokeStyle = k % 2 === 0 ? 'rgba(205,205,205,0.30)' : 'rgba(55,55,55,0.36)'; cb.lineWidth = 2.2;
+          cm.beginPath(); cm.moveTo(cxPx - cellR, cyPx + d - 14); cm.lineTo(cxPx + cellR, cyPx + d + 14); cm.stroke();
+          cb.beginPath(); cb.moveTo(cxPx - cellR, cyPx + d - 14); cb.lineTo(cxPx + cellR, cyPx + d + 14); cb.stroke();
         }
       } else if (pat === 'terracotta_clay') {
-        for (let i = 0; i < 140; i++) {
+        for (let i = 0; i < 100; i++) {
           const x = cxPx + (srnd() - 0.5) * cellR * 1.9, y = cyPx + (srnd() - 0.5) * cellR * 1.9;
-          cm.fillStyle = i % 2 === 0 ? 'rgba(245,204,165,0.09)' : 'rgba(54,20,8,0.16)'; cm.fillRect(x, y, 1.8, 1.8);
-          cb.fillStyle = i % 2 === 0 ? 'rgba(205,205,205,0.28)' : 'rgba(70,70,70,0.28)'; cb.fillRect(x, y, 2, 2);
+          cm.fillStyle = i % 2 === 0 ? 'rgba(235,194,155,0.08)' : 'rgba(54,20,8,0.18)'; cm.fillRect(x, y, 1.6, 1.6);
         }
-        traceShrink(cm, 0.76); cm.strokeStyle = 'rgba(235,186,145,0.40)'; cm.lineWidth = 1.4; cm.stroke();
+        traceShrink(cm, 0.78); cm.strokeStyle = 'rgba(225,176,135,0.35)'; cm.lineWidth = 1.2; cm.stroke();
       } else if (pat === 'copper_ore') {
         cr.fillStyle = roughFill(0.88); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
         for (let v = 0; v < 4; v++) {
           let px = cxPx + (srnd() - 0.5) * radPx * 1.2, py = cyPx + (srnd() - 0.5) * radPx * 1.2;
-          cm.strokeStyle = '#dfaf90'; cm.lineWidth = 3.0;
-          cb.strokeStyle = '#e5e5e5'; cb.lineWidth = 3.4;
-          cr.strokeStyle = roughFill(0.20); cr.lineWidth = 4.2;
-          cm.beginPath(); cb.beginPath(); cr.beginPath();
-          cm.moveTo(px, py); cb.moveTo(px, py); cr.moveTo(px, py);
-          for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.65; py += (srnd() - 0.5) * radPx * 0.65; cm.lineTo(px, py); cb.lineTo(px, py); cr.lineTo(px, py); }
-          cm.stroke(); cb.stroke(); cr.stroke();
+          cm.strokeStyle = '#b87a56'; cm.lineWidth = 2.6;
+          cr.strokeStyle = roughFill(0.22); cr.lineWidth = 3.8;
+          cm.beginPath(); cr.beginPath(); cm.moveTo(px, py); cr.moveTo(px, py);
+          for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.62; py += (srnd() - 0.5) * radPx * 0.62; cm.lineTo(px, py); cr.lineTo(px, py); }
+          cm.stroke(); cr.stroke();
         }
       } else if (pat === 'imperial_jade') {
-        for (let i = 0; i < 9; i++) {
-          const x = cxPx + (srnd() - 0.5) * radPx * 1.1, y = cyPx + (srnd() - 0.5) * radPx * 1.1, r = radPx * (0.28 + srnd() * 0.35);
+        for (let i = 0; i < 8; i++) {
+          const x = cxPx + (srnd() - 0.5) * radPx * 1.1, y = cyPx + (srnd() - 0.5) * radPx * 1.1, r = radPx * (0.28 + srnd() * 0.34);
           const jg = cm.createRadialGradient(x, y, 2, x, y, r);
-          jg.addColorStop(0, i % 2 === 0 ? 'rgba(139,145,108,0.28)' : 'rgba(22,28,18,0.42)');
+          jg.addColorStop(0, i % 2 === 0 ? 'rgba(115,126,90,0.28)' : 'rgba(18,24,14,0.44)');
           jg.addColorStop(1, 'rgba(0,0,0,0)');
           cm.fillStyle = jg; cm.beginPath(); cm.arc(x, y, r, 0, Math.PI * 2); cm.fill();
         }
         drawCornerFiligree(cxPx, cyPx, polyPx, prof.edgeHex);
       } else if (pat === 'patina_copper' || pat === 'heavy_patina') {
         const heavy = pat === 'heavy_patina';
-        cr.fillStyle = roughFill(heavy ? 0.74 : 0.28); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
-        traceShrink(cm, 0.88);
-        cm.strokeStyle = heavy ? 'rgba(193,185,151,0.72)' : 'rgba(137,143,114,0.78)'; cm.lineWidth = heavy ? 5.5 : 8.0; cm.stroke();
-        traceShrink(cr, 0.88); cr.strokeStyle = roughFill(heavy ? 0.26 : 0.92); cr.lineWidth = 8.5; cr.stroke();
-        for (let i = 0; i < 12; i++) {
-          const ang = srnd() * Math.PI * 2, d = radPx * (heavy ? 0.28 : 0.44) + srnd() * radPx * 0.45;
-          const x = cxPx + Math.cos(ang) * d, y = cyPx + Math.sin(ang) * d, r = 5 + srnd() * 12;
+        cr.fillStyle = roughFill(heavy ? 0.74 : 0.30); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        traceShrink(cm, 0.90);
+        cm.strokeStyle = heavy ? 'rgba(168,158,125,0.62)' : 'rgba(116,128,100,0.68)'; cm.lineWidth = heavy ? 4.5 : 6.5; cm.stroke();
+        for (let i = 0; i < 10; i++) {
+          const ang = srnd() * Math.PI * 2, d = radPx * (heavy ? 0.28 : 0.44) + srnd() * radPx * 0.42;
+          const x = cxPx + Math.cos(ang) * d, y = cyPx + Math.sin(ang) * d, r = 4 + srnd() * 10;
           const pg = cm.createRadialGradient(x, y, 1, x, y, r);
-          pg.addColorStop(0, heavy ? 'rgba(121,158,127,0.52)' : 'rgba(137,143,114,0.55)');
+          pg.addColorStop(0, heavy ? 'rgba(108,142,114,0.48)' : 'rgba(120,132,102,0.48)');
           pg.addColorStop(1, 'rgba(0,0,0,0)');
           cm.fillStyle = pg; cm.beginPath(); cm.arc(x, y, r, 0, Math.PI * 2); cm.fill();
           cr.fillStyle = roughFill(0.92); cr.beginPath(); cr.arc(x, y, r * 0.75, 0, Math.PI * 2); cr.fill();
         }
       } else if (pat === 'volcanic_obsidian') {
-        cr.fillStyle = roughFill(0.07); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        cr.fillStyle = roughFill(0.12); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
         for (let k = 0; k < 5; k++) {
-          const r = radPx * (0.3 + k * 0.18);
-          cm.strokeStyle = 'rgba(169,149,140,0.16)'; cm.lineWidth = 1.6;
-          cb.strokeStyle = 'rgba(195,195,195,0.22)'; cb.lineWidth = 1.8;
-          cm.beginPath(); cm.arc(cxPx - radPx * 0.45, cyPx - radPx * 0.45, r, 0.1, 1.35); cm.stroke();
-          cb.beginPath(); cb.arc(cxPx - radPx * 0.45, cyPx - radPx * 0.45, r, 0.1, 1.35); cb.stroke();
+          const r = radPx * (0.28 + k * 0.17);
+          cm.strokeStyle = 'rgba(120,112,110,0.16)'; cm.lineWidth = 1.4;
+          cb.strokeStyle = 'rgba(185,185,185,0.20)'; cb.lineWidth = 1.6;
+          cm.beginPath(); cm.arc(cxPx - radPx * 0.42, cyPx - radPx * 0.42, r, 0.12, 1.32); cm.stroke();
+          cb.beginPath(); cb.arc(cxPx - radPx * 0.42, cyPx - radPx * 0.42, r, 0.12, 1.32); cb.stroke();
         }
       } else if (pat === 'stitched_leather') {
-        for (let i = 0; i < 150; i++) {
-          const x = cxPx + (srnd() - 0.5) * cellR * 1.85, y = cyPx + (srnd() - 0.5) * cellR * 1.85, r = 1.4 + srnd() * 2.2;
-          cm.fillStyle = i % 2 === 0 ? 'rgba(215,175,140,0.07)' : 'rgba(16,7,3,0.18)';
+        for (let i = 0; i < 100; i++) {
+          const x = cxPx + (srnd() - 0.5) * cellR * 1.85, y = cyPx + (srnd() - 0.5) * cellR * 1.85, r = 1.3 + srnd() * 2.0;
+          cm.fillStyle = i % 2 === 0 ? 'rgba(195,155,120,0.06)' : 'rgba(14,6,2,0.20)';
           cm.beginPath(); cm.arc(x, y, r, 0, Math.PI * 2); cm.fill();
-          cb.fillStyle = i % 2 === 0 ? 'rgba(210,210,210,0.34)' : 'rgba(65,65,65,0.32)';
-          cb.beginPath(); cb.arc(x, y, r, 0, Math.PI * 2); cb.fill();
         }
-        cm.save(); cb.save(); cm.setLineDash([6, 5]); cb.setLineDash([6, 5]);
-        traceShrink(cm, 0.80); cm.strokeStyle = '#c6a686'; cm.lineWidth = 2.0; cm.stroke();
-        traceShrink(cb, 0.80); cb.strokeStyle = '#ffffff'; cb.lineWidth = 2.8; cb.stroke();
+        cm.save(); cb.save(); cm.setLineDash([5, 4]); cb.setLineDash([5, 4]);
+        traceShrink(cm, 0.82); cm.strokeStyle = '#b89674'; cm.lineWidth = 1.7; cm.stroke();
+        traceShrink(cb, 0.82); cb.strokeStyle = '#ffffff'; cb.lineWidth = 2.4; cb.stroke();
         cm.restore(); cb.restore();
       } else if (pat === 'aged_brass') {
-        cr.fillStyle = roughFill(0.24); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
-        for (let r = 8; r < cellR; r += 4) {
-          cm.strokeStyle = r % 8 === 0 ? 'rgba(240,216,160,0.13)' : 'rgba(40,28,8,0.12)'; cm.lineWidth = 1.1;
-          cb.strokeStyle = r % 8 === 0 ? 'rgba(185,185,185,0.22)' : 'rgba(120,120,120,0.22)'; cb.lineWidth = 1;
+        cr.fillStyle = roughFill(0.28); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        for (let r = 8; r < cellR; r += 5) {
+          cm.strokeStyle = r % 10 === 0 ? 'rgba(225,200,145,0.11)' : 'rgba(35,24,6,0.14)'; cm.lineWidth = 1.0;
           cm.beginPath(); cm.arc(cxPx, cyPx, r, 0, Math.PI * 2); cm.stroke();
-          cb.beginPath(); cb.arc(cxPx, cyPx, r, 0, Math.PI * 2); cb.stroke();
         }
       } else if (pat === 'banded_malachite') {
-        const ox = cxPx + (srnd() - 0.5) * radPx * 0.65, oy = cyPx + (srnd() - 0.5) * radPx * 0.65;
-        const bands = ['#0f2926', '#294846', '#456962', '#1b3b37', '#648c82', '#13312e', '#355f54'];
-        for (let b = 12; b >= 1; b--) {
-          const r = (b / 12) * cellR * 1.45;
+        const ox = cxPx + (srnd() - 0.5) * radPx * 0.62, oy = cyPx + (srnd() - 0.5) * radPx * 0.62;
+        const bands = ['#0c2723', '#1e3c3a', '#355c55', '#15312e', '#496f67', '#102926', '#2a4d47'];
+        for (let b = 11; b >= 1; b--) {
+          const r = (b / 11) * cellR * 1.42;
           cm.fillStyle = bands[b % bands.length];
           cm.beginPath(); cm.ellipse(ox, oy, r, r * (0.72 + (b % 3) * 0.08), 0.35 + fi * 0.2, 0, Math.PI * 2); cm.fill();
         }
-        cr.fillStyle = roughFill(0.12); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
 
-      // --- 9 СКИНОВ RARE (ЭТАП 4: КРИСТАЛЛЫ, ЛЁД, ФИЛИГРАНЬ И СТИМПАНК!) ---
+      // --- 9 СКИНОВ RARE (ГЛУБОКИЕ РЕАЛЬНЫЕ КРИСТАЛЛЫ БЕЗ ПЕРЕСВЕТА!) ---
       } else if (pat === 'sapphire_filigree' || pat === 'aqua_filigree') {
         const isAq = pat === 'aqua_filigree';
-        cr.fillStyle = roughFill(0.09); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
         drawCrystalFacets(
           cxPx, cyPx, radPx,
-          isAq ? 'rgba(165,201,204,0.34)' : 'rgba(138,169,192,0.32)',
-          isAq ? 'rgba(35,62,68,0.42)' : 'rgba(20,36,72,0.46)',
+          isAq ? 'rgba(116,166,172,0.34)' : 'rgba(72,118,176,0.36)',
+          isAq ? 'rgba(26,52,58,0.48)' : 'rgba(14,26,58,0.54)',
           prof.emissiveHex
         );
         drawCornerFiligree(cxPx, cyPx, polyPx, prof.edgeHex);
       } else if (pat === 'glacial_ice' || pat === 'frost_runes') {
         const isRune = pat === 'frost_runes';
-        cr.fillStyle = roughFill(0.11); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
-        drawCrystalFacets(cxPx, cyPx, radPx, 'rgba(215,244,252,0.42)', 'rgba(55,112,142,0.35)', '#9be3fa');
-        // Ледяные внутренние трещины и морозный иней по краям
+        drawCrystalFacets(cxPx, cyPx, radPx, 'rgba(138,196,220,0.38)', 'rgba(28,74,104,0.44)', '#5aa6cc');
         for (let k = 0; k < 3; k++) {
-          let px = cxPx + (srnd() - 0.5) * radPx * 1.2, py = cyPx + (srnd() - 0.5) * radPx * 1.2;
-          cm.strokeStyle = 'rgba(235,250,255,0.75)'; cm.lineWidth = 1.4;
-          cb.strokeStyle = '#242424'; cb.lineWidth = 2.2;
-          ce.strokeStyle = '#bae6fd'; ce.lineWidth = 1.6;
+          let px = cxPx + (srnd() - 0.5) * radPx * 1.15, py = cyPx + (srnd() - 0.5) * radPx * 1.15;
+          cm.strokeStyle = 'rgba(205,240,252,0.62)'; cm.lineWidth = 1.2;
+          cb.strokeStyle = '#242424'; cb.lineWidth = 2.0;
+          ce.strokeStyle = '#7dd3fc'; ce.lineWidth = 1.4;
           cm.beginPath(); cb.beginPath(); ce.beginPath();
           cm.moveTo(px, py); cb.moveTo(px, py); ce.moveTo(px, py);
-          for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.6; py += (srnd() - 0.5) * radPx * 0.6; cm.lineTo(px, py); cb.lineTo(px, py); ce.lineTo(px, py); }
+          for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.55; py += (srnd() - 0.5) * radPx * 0.55; cm.lineTo(px, py); cb.lineTo(px, py); ce.lineTo(px, py); }
           cm.stroke(); cb.stroke(); ce.stroke();
         }
         if (isRune) {
-          // Светящиеся северные руны по периметру каждой грани!
           const m = polyPx.length;
-          cm.strokeStyle = '#e0f7ff'; cm.lineWidth = 1.8;
-          ce.strokeStyle = '#7dd3fc'; ce.lineWidth = 2.4;
-          cb.strokeStyle = '#181818'; cb.lineWidth = 2.6;
+          cm.strokeStyle = '#dff6ff'; cm.lineWidth = 1.6;
+          ce.strokeStyle = '#7dd3fc'; ce.lineWidth = 2.0;
           for (let j = 0; j < m; j++) {
             const p0 = polyPx[j], p1 = polyPx[(j + 1) % m];
-            const mx = cxPx + ((p0[0] + p1[0]) * 0.5 - cxPx) * 0.76;
-            const my = cyPx + ((p0[1] + p1[1]) * 0.5 - cyPx) * 0.76;
-            const dx = (p1[0] - p0[0]) * 0.08, dy = (p1[1] - p0[1]) * 0.08;
-            const nx = (cxPx - mx) * 0.14, ny = (cyPx - my) * 0.14;
-            for (const ctx2 of [cm, ce, cb]) {
+            const mx = cxPx + ((p0[0] + p1[0]) * 0.5 - cxPx) * 0.78;
+            const my = cyPx + ((p0[1] + p1[1]) * 0.5 - cyPx) * 0.78;
+            const dx = (p1[0] - p0[0]) * 0.075, dy = (p1[1] - p0[1]) * 0.075;
+            const nx = (cxPx - mx) * 0.13, ny = (cyPx - my) * 0.13;
+            for (const ctx2 of [cm, ce]) {
               ctx2.beginPath();
               ctx2.moveTo(mx - dx, my - dy); ctx2.lineTo(mx + nx, my + ny); ctx2.lineTo(mx + dx, my + dy);
-              ctx2.moveTo(mx, my); ctx2.lineTo(mx + nx * 1.15, my + ny * 1.15);
+              ctx2.moveTo(mx, my); ctx2.lineTo(mx + nx * 1.1, my + ny * 1.1);
               ctx2.stroke();
             }
           }
         }
       } else if (pat === 'frosted_seaglass') {
-        // Матовое обточенное волнами морское стекло + пузырьки воздуха внутри!
-        cr.fillStyle = roughFill(0.38); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
-        for (let i = 0; i < 65; i++) {
+        for (let i = 0; i < 55; i++) {
           const x = cxPx + (srnd() - 0.5) * cellR * 1.8, y = cyPx + (srnd() - 0.5) * cellR * 1.8;
-          cm.fillStyle = i % 2 === 0 ? 'rgba(215,248,248,0.08)' : 'rgba(20,75,85,0.10)';
-          cm.fillRect(x, y, 2.2, 2.2);
-          cr.fillStyle = roughFill(0.30 + srnd() * 0.24); cr.fillRect(x, y, 3, 3);
+          cm.fillStyle = i % 2 === 0 ? 'rgba(185,235,235,0.08)' : 'rgba(16,60,70,0.14)'; cm.fillRect(x, y, 2.0, 2.0);
         }
-        // Нежные пузырьки внутри стекла
-        for (let b = 0; b < 9; b++) {
-          const bx = cxPx + (srnd() - 0.5) * radPx * 1.1, by = cyPx + (srnd() - 0.5) * radPx * 1.1, br = 2 + srnd() * 4.5;
-          cm.strokeStyle = 'rgba(210,248,248,0.52)'; cm.lineWidth = 1.2;
+        for (let b = 0; b < 8; b++) {
+          const bx = cxPx + (srnd() - 0.5) * radPx * 1.05, by = cyPx + (srnd() - 0.5) * radPx * 1.05, br = 1.8 + srnd() * 3.8;
+          cm.strokeStyle = 'rgba(190,238,240,0.46)'; cm.lineWidth = 1.1;
           cm.beginPath(); cm.arc(bx, by, br, 0, Math.PI * 2); cm.stroke();
-          cm.fillStyle = 'rgba(255,255,255,0.38)'; cm.beginPath(); cm.arc(bx - br * 0.3, by - br * 0.3, br * 0.28, 0, Math.PI * 2); cm.fill();
         }
-        const sg = ce.createRadialGradient(cxPx, cyPx, 4, cxPx, cyPx, radPx * 0.8);
-        sg.addColorStop(0, 'rgba(94,234,212,0.55)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
-        ce.fillStyle = sg; ce.beginPath(); ce.arc(cxPx, cyPx, radPx * 0.85, 0, Math.PI * 2); ce.fill();
       } else if (pat === 'amethyst_facets' || pat === 'midnight_sapphire') {
         const isMid = pat === 'midnight_sapphire';
-        cr.fillStyle = roughFill(0.08); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
         drawCrystalFacets(
           cxPx, cyPx, radPx,
-          isMid ? 'rgba(165,178,205,0.28)' : 'rgba(218,184,238,0.36)',
-          isMid ? 'rgba(22,26,38,0.54)' : 'rgba(46,24,72,0.48)',
+          isMid ? 'rgba(92,106,136,0.34)' : 'rgba(162,120,198,0.34)',
+          isMid ? 'rgba(14,18,28,0.58)' : 'rgba(34,16,54,0.54)',
           prof.emissiveHex
         );
         if (isMid) {
-          for (let s = 0; s < 14; s++) {
-            const sx = cxPx + (srnd() - 0.5) * radPx * 1.3, sy = cyPx + (srnd() - 0.5) * radPx * 1.3;
-            cm.fillStyle = '#e2e8f0'; cm.beginPath(); cm.arc(sx, sy, 1.1 + srnd() * 1.1, 0, Math.PI * 2); cm.fill();
-            ce.fillStyle = '#bae6fd'; ce.beginPath(); ce.arc(sx, sy, 1.4, 0, Math.PI * 2); ce.fill();
+          for (let s = 0; s < 10; s++) {
+            const sx = cxPx + (srnd() - 0.5) * radPx * 1.2, sy = cyPx + (srnd() - 0.5) * radPx * 1.2;
+            cm.fillStyle = 'rgba(220,232,248,0.75)'; cm.beginPath(); cm.arc(sx, sy, 0.9 + srnd() * 1.0, 0, Math.PI * 2); cm.fill();
+            ce.fillStyle = '#93c5fd'; ce.beginPath(); ce.arc(sx, sy, 1.2, 0, Math.PI * 2); ce.fill();
           }
         }
       } else if (pat === 'clockwork_gears' || pat === 'steampunk_aether') {
         const isAether = pat === 'steampunk_aether';
-        cr.fillStyle = roughFill(0.24); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
         if (isAether) {
-          // Изумрудно-эфирное ядро #4e8a62 за шестерёнками — прямо как на .webp арте Куба Стимпанка!
-          const ag = cm.createRadialGradient(cxPx, cyPx, 2, cxPx, cyPx, radPx * 0.72);
-          ag.addColorStop(0, 'rgba(92,186,128,0.82)');
-          ag.addColorStop(0.52, 'rgba(78,138,98,0.45)');
-          ag.addColorStop(1, 'rgba(53,52,25,0)');
-          cm.fillStyle = ag; cm.beginPath(); cm.arc(cxPx, cyPx, radPx * 0.78, 0, Math.PI * 2); cm.fill();
-          const eg = ce.createRadialGradient(cxPx, cyPx, 2, cxPx, cyPx, radPx * 0.68);
-          eg.addColorStop(0, '#6ee7b7'); eg.addColorStop(0.55, '#4e8a62'); eg.addColorStop(1, 'rgba(0,0,0,0)');
-          ce.fillStyle = eg; ce.beginPath(); ce.arc(cxPx, cyPx, radPx * 0.72, 0, Math.PI * 2); ce.fill();
+          const ag = cm.createRadialGradient(cxPx, cyPx, 2, cxPx, cyPx, radPx * 0.68);
+          ag.addColorStop(0, 'rgba(84,168,116,0.75)'); ag.addColorStop(0.55, 'rgba(60,112,78,0.38)'); ag.addColorStop(1, 'rgba(49,46,17,0)');
+          cm.fillStyle = ag; cm.beginPath(); cm.arc(cxPx, cyPx, radPx * 0.72, 0, Math.PI * 2); cm.fill();
+          const eg = ce.createRadialGradient(cxPx, cyPx, 2, cxPx, cyPx, radPx * 0.62);
+          eg.addColorStop(0, '#5cd69a'); eg.addColorStop(0.55, '#3b7a52'); eg.addColorStop(1, 'rgba(0,0,0,0)');
+          ce.fillStyle = eg; ce.beginPath(); ce.arc(cxPx, cyPx, radPx * 0.66, 0, Math.PI * 2); ce.fill();
         }
-        // Главная шестерёнка + 2 боковые мини-шестерни!
-        drawGear(cxPx, cyPx, radPx * 0.62, 12, HEX_RGBA(prof.edgeHex, 0.52), '#e5e5e5', isAether ? '#4e8a62' : null);
-        drawGear(cxPx - radPx * 0.42, cyPx - radPx * 0.34, radPx * 0.24, 8, HEX_RGBA(prof.edgeHex, 0.42), '#d8d8d8', null);
-        drawGear(cxPx + radPx * 0.42, cyPx + radPx * 0.34, radPx * 0.22, 8, HEX_RGBA(prof.edgeHex, 0.42), '#d8d8d8', null);
+        drawGear(cxPx, cyPx, radPx * 0.60, 12, HEX_RGBA(prof.edgeHex, 0.48), '#e0e0e0', isAether ? '#4e8a62' : null);
+        drawGear(cxPx - radPx * 0.40, cyPx - radPx * 0.32, radPx * 0.22, 8, HEX_RGBA(prof.edgeHex, 0.38), '#d0d0d0', null);
+        drawGear(cxPx + radPx * 0.40, cyPx + radPx * 0.32, radPx * 0.20, 8, HEX_RGBA(prof.edgeHex, 0.38), '#d0d0d0', null);
 
-      // --- EPIC / LEGENDARY / MYTHIC (БАЗОВЫЕ ПАТТЕРНЫ — ДАЛЬШЕ УСИЛИМ НА ЭТАПАХ 5-9) ---
-      } else if (pat === 'cracks_fire' || pat === 'cracks_void' || pat === 'cracks_bolt') {
-        const crCol = pat === 'cracks_fire' ? '#fb923c' : (pat === 'cracks_void' ? prof.edgeHex : '#c0eff6');
-        for (let k = 0; k < 3; k++) {
-          let px = cxPx + (srnd() - 0.5) * radPx * 1.1, py = cyPx + (srnd() - 0.5) * radPx * 1.1;
-          cm.strokeStyle = HEX_RGBA(crCol, 0.76); cm.lineWidth = 2;
-          cb.strokeStyle = '#181818'; cb.lineWidth = 3.5;
-          ce.strokeStyle = crCol; ce.lineWidth = 2.4;
+      // --- 9 СКИНОВ EPIC (ЭТАП 5: КАСТОМНЫЕ ДЕТАЛЬНЫЕ ПОВЕРХНОСТИ!) ---
+      } else if (pat === 'epic_amethyst') {
+        drawCrystalFacets(cxPx, cyPx, radPx, 'rgba(186,104,200,0.40)', 'rgba(54,18,64,0.56)', '#b855cc');
+        drawCornerFiligree(cxPx, cyPx, polyPx, '#d49ab8');
+      } else if (pat === 'epic_blood_ruby') {
+        drawCrystalFacets(cxPx, cyPx, radPx, 'rgba(168,36,38,0.44)', 'rgba(38,7,6,0.62)', '#dc2626');
+        drawCornerFiligree(cxPx, cyPx, polyPx, '#c29268');
+      } else if (pat === 'epic_storm' || pat === 'epic_lightning') {
+        const isOrb = pat === 'epic_lightning';
+        // Грозовая облачность + яркие ветвящиеся молнии-трещины
+        const cg = cm.createRadialGradient(cxPx, cyPx, 2, cxPx, cyPx, radPx * 0.85);
+        cg.addColorStop(0, isOrb ? 'rgba(92,180,210,0.34)' : 'rgba(104,148,188,0.28)');
+        cg.addColorStop(1, 'rgba(16,24,36,0.25)');
+        cm.fillStyle = cg; cm.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        for (let k = 0; k < 4; k++) {
+          let px = cxPx + (srnd() - 0.5) * radPx * 1.15, py = cyPx + (srnd() - 0.5) * radPx * 1.15;
+          cm.strokeStyle = isOrb ? 'rgba(175,242,255,0.85)' : 'rgba(168,218,248,0.78)'; cm.lineWidth = 1.7;
+          cb.strokeStyle = '#141414'; cb.lineWidth = 2.8;
+          ce.strokeStyle = isOrb ? '#67e8f9' : '#7dd3fc'; ce.lineWidth = 2.2;
           cm.beginPath(); cb.beginPath(); ce.beginPath();
           cm.moveTo(px, py); cb.moveTo(px, py); ce.moveTo(px, py);
-          for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.72; py += (srnd() - 0.5) * radPx * 0.72; cm.lineTo(px, py); cb.lineTo(px, py); ce.lineTo(px, py); }
+          for (let s = 0; s < 4; s++) {
+            px += (srnd() - 0.5) * radPx * 0.58; py += (srnd() - 0.5) * radPx * 0.58;
+            cm.lineTo(px, py); cb.lineTo(px, py); ce.lineTo(px, py);
+          }
           cm.stroke(); cb.stroke(); ce.stroke();
         }
-      } else if (pat === 'stars' || pat === 'opal') {
-        for (let i = 0; i < 18; i++) {
-          const x = cxPx + (srnd() - 0.5) * radPx * 1.4, y = cyPx + (srnd() - 0.5) * radPx * 1.4, r = 0.8 + srnd() * 1.9;
-          const sc = pat === 'opal' ? ['#f9a8d4', '#fde047', '#83c3bf', '#7dd3fc', '#b59bc8'][i % 5] : (i % 3 === 0 ? '#fef08a' : '#e0f2fe');
+      } else if (pat === 'epic_bramble' || pat === 'epic_forest_rune') {
+        const isRune = pat === 'epic_forest_rune';
+        // Лесная каменная крошка + живые шипастые лозы / светящиеся руны
+        for (let i = 0; i < 60; i++) {
+          const x = cxPx + (srnd() - 0.5) * cellR * 1.8, y = cyPx + (srnd() - 0.5) * cellR * 1.8;
+          cm.fillStyle = i % 2 === 0 ? 'rgba(148,196,112,0.08)' : 'rgba(10,24,10,0.20)'; cm.fillRect(x, y, 2.0, 2.0);
+        }
+        if (!isRune) {
+          // Переплетённые терновые лозы по краям грани + шипы!
+          const m = polyPx.length;
+          cm.strokeStyle = '#7bbf65'; cm.lineWidth = 2.0;
+          cb.strokeStyle = '#e6e6e6'; cb.lineWidth = 2.6;
+          ce.strokeStyle = '#4ade80'; ce.lineWidth = 1.4;
+          for (let j = 0; j < m; j++) {
+            const p0 = polyPx[j], p1 = polyPx[(j + 1) % m];
+            const x0 = cxPx + (p0[0] - cxPx) * 0.84, y0 = cyPx + (p0[1] - cyPx) * 0.84;
+            const x1 = cxPx + (p1[0] - cxPx) * 0.84, y1 = cyPx + (p1[1] - cyPx) * 0.84;
+            const mx = (x0 + x1) * 0.5 + (cxPx - (x0 + x1) * 0.5) * 0.14;
+            const my = (y0 + y1) * 0.5 + (cyPx - (y0 + y1) * 0.5) * 0.14;
+            for (const ctx2 of [cm, cb, ce]) {
+              ctx2.beginPath(); ctx2.moveTo(x0, y0); ctx2.quadraticCurveTo(mx, my, x1, y1); ctx2.stroke();
+            }
+            // Маленький шип внутрь
+            cm.beginPath(); cm.moveTo(mx, my); cm.lineTo(mx + (cxPx - mx) * 0.22, my + (cyPx - my) * 0.22); cm.stroke();
+          }
+        } else {
+          // Светящееся рунное кольцо друида + вырезанные символы по краям
+          cm.strokeStyle = 'rgba(180,220,104,0.68)'; cm.lineWidth = 1.6;
+          ce.strokeStyle = '#a3e635'; ce.lineWidth = 2.0;
+          cm.beginPath(); cm.arc(cxPx, cyPx, radPx * 0.58, 0, Math.PI * 2); cm.stroke();
+          ce.beginPath(); ce.arc(cxPx, cyPx, radPx * 0.58, 0, Math.PI * 2); ce.stroke();
+          for (let k = 0; k < 6; k++) {
+            const a = (Math.PI * 2 * k) / 6;
+            const rx = cxPx + Math.cos(a) * radPx * 0.66, ry = cyPx + Math.sin(a) * radPx * 0.66;
+            cm.fillStyle = '#d9f99d'; cm.beginPath(); cm.arc(rx, ry, 2.0, 0, Math.PI * 2); cm.fill();
+            ce.fillStyle = '#bef264'; ce.beginPath(); ce.arc(rx, ry, 2.4, 0, Math.PI * 2); ce.fill();
+          }
+        }
+      } else if (pat === 'epic_necrotic' || pat === 'epic_void') {
+        const isNec = pat === 'epic_necrotic';
+        const cMain = isNec ? '#52c48c' : '#8b7ad6';
+        const cSec  = isNec ? '#866da8' : '#58a3a3';
+        // Тёмный кристально-каменный фон + светящиеся трещины и вихревое ядро
+        const ng = ce.createRadialGradient(cxPx, cyPx, 2, cxPx, cyPx, radPx * 0.65);
+        ng.addColorStop(0, HEX_RGBA(cSec, 0.55)); ng.addColorStop(1, 'rgba(0,0,0,0)');
+        ce.fillStyle = ng; ce.beginPath(); ce.arc(cxPx, cyPx, radPx * 0.68, 0, Math.PI * 2); ce.fill();
+        for (let k = 0; k < 4; k++) {
+          let px = cxPx + (srnd() - 0.5) * radPx * 1.1, py = cyPx + (srnd() - 0.5) * radPx * 1.1;
+          cm.strokeStyle = HEX_RGBA(cMain, 0.78); cm.lineWidth = 1.8;
+          cb.strokeStyle = '#141414'; cb.lineWidth = 3.0;
+          ce.strokeStyle = cMain; ce.lineWidth = 2.2;
+          cm.beginPath(); cb.beginPath(); ce.beginPath();
+          cm.moveTo(px, py); cb.moveTo(px, py); ce.moveTo(px, py);
+          for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.62; py += (srnd() - 0.5) * radPx * 0.62; cm.lineTo(px, py); cb.lineTo(px, py); ce.lineTo(px, py); }
+          cm.stroke(); cb.stroke(); ce.stroke();
+        }
+      } else if (pat === 'epic_starlight' || pat === 'opal') {
+        const isOpal = pat === 'opal';
+        const pts = [];
+        for (let i = 0; i < 14; i++) {
+          const x = cxPx + (srnd() - 0.5) * radPx * 1.32, y = cyPx + (srnd() - 0.5) * radPx * 1.32, r = 0.8 + srnd() * 1.7;
+          pts.push([x, y]);
+          const sc = isOpal ? ['#f9a8d4', '#fde047', '#83c3bf', '#7dd3fc', '#b59bc8'][i % 5] : (i % 3 === 0 ? '#fef08a' : '#dbeafe');
           cm.fillStyle = sc; cm.beginPath(); cm.arc(x, y, r, 0, Math.PI * 2); cm.fill();
-          ce.fillStyle = sc; ce.beginPath(); ce.arc(x, y, r * 1.2, 0, Math.PI * 2); ce.fill();
+          ce.fillStyle = sc; ce.beginPath(); ce.arc(x, y, r * 1.25, 0, Math.PI * 2); ce.fill();
+        }
+        if (!isOpal) {
+          // Тонкие линии созвездий между ближайшими звёздочками
+          cm.strokeStyle = 'rgba(186,230,253,0.28)'; cm.lineWidth = 0.9;
+          for (let i = 0; i < 5; i++) {
+            cm.beginPath(); cm.moveTo(pts[i][0], pts[i][1]); cm.lineTo(pts[i + 1][0], pts[i + 1][1]); cm.stroke();
+          }
+        }
+      } else if (pat === 'cracks_fire') {
+        for (let k = 0; k < 3; k++) {
+          let px = cxPx + (srnd() - 0.5) * radPx * 1.1, py = cyPx + (srnd() - 0.5) * radPx * 1.1;
+          cm.strokeStyle = 'rgba(249,115,22,0.78)'; cm.lineWidth = 1.9;
+          cb.strokeStyle = '#181818'; cb.lineWidth = 3.2;
+          ce.strokeStyle = '#fb923c'; ce.lineWidth = 2.4;
+          cm.beginPath(); cb.beginPath(); ce.beginPath();
+          cm.moveTo(px, py); cb.moveTo(px, py); ce.moveTo(px, py);
+          for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.68; py += (srnd() - 0.5) * radPx * 0.68; cm.lineTo(px, py); cb.lineTo(px, py); ce.lineTo(px, py); }
+          cm.stroke(); cb.stroke(); ce.stroke();
         }
       } else if (pat === 'scales') {
-        cm.strokeStyle = HEX_RGBA(prof.edgeHex, 0.26); cm.lineWidth = 1.4;
+        cm.strokeStyle = HEX_RGBA(prof.edgeHex, 0.28); cm.lineWidth = 1.3;
         for (let a = 0; a < 6; a++) {
           const ang = (Math.PI * 2 * a) / 6;
-          cm.beginPath(); cm.arc(cxPx + Math.cos(ang) * radPx * 0.45, cyPx + Math.sin(ang) * radPx * 0.45, radPx * 0.28, 0, Math.PI); cm.stroke();
+          cm.beginPath(); cm.arc(cxPx + Math.cos(ang) * radPx * 0.45, cyPx + Math.sin(ang) * radPx * 0.45, radPx * 0.26, 0, Math.PI); cm.stroke();
         }
       }
 
-      // 2.5. Объёмная внутренняя тень по краю грани (делает куб скульптурным, как на .webp артах!)
-      traceShrink(cm, 0.94);
-      cm.strokeStyle = 'rgba(0,0,0,0.34)'; cm.lineWidth = 6.5; cm.stroke();
+      // 2.5. Глубокая скульптурная фаска по краю (БЕЗ толстой белой рамки-клетки!)
+      traceShrink(cm, 0.96);
+      cm.strokeStyle = 'rgba(0,0,0,0.48)'; cm.lineWidth = 5.5; cm.stroke();
 
-      // 3. Рельефная окантовка грани + уголковые заклёпки
-      const borderWidth = (pat === 'slate_bronze' || pat === 'clockwork_gears' || pat === 'steampunk_aether') ? 4.2 : 2.8;
-      traceShrink(cm, 0.87);
-      cm.strokeStyle = HEX_RGBA(prof.edgeHex, pat === 'stitched_leather' ? 0.38 : 0.84);
-      cm.lineWidth = borderWidth; cm.stroke();
-      traceShrink(cb, 0.87);
-      cb.strokeStyle = (pat === 'slate_bronze' || pat === 'clockwork_gears' || pat === 'steampunk_aether') ? '#e8e8e8' : '#2a2a2a';
-      cb.lineWidth = borderWidth + 1.2; cb.stroke();
-      if (pat === 'slate_bronze' || pat === 'clockwork_gears' || pat === 'steampunk_aether') {
-        traceShrink(cr, 0.87); cr.strokeStyle = roughFill(0.24); cr.lineWidth = 5; cr.stroke();
-      }
-      if (prof.emissiveInt > 0.14) {
-        traceShrink(ce, 0.87); ce.strokeStyle = prof.emissiveHex; ce.lineWidth = 2.4; ce.stroke();
-      }
+      // Тонкая деликатная внутренняя канавка (вместо толстой белой линии!)
+      const ornateFrame = ['slate_bronze', 'clockwork_gears', 'steampunk_aether', 'ornate_gold', 'sapphire_filigree', 'aqua_filigree', 'epic_amethyst', 'epic_blood_ruby'].includes(pat);
+      traceShrink(cm, 0.90);
+      cm.strokeStyle = ornateFrame ? HEX_RGBA(prof.edgeHex, 0.62) : 'rgba(0,0,0,0.34)';
+      cm.lineWidth = ornateFrame ? 1.8 : 1.4; cm.stroke();
+      traceShrink(cb, 0.90);
+      cb.strokeStyle = ornateFrame ? '#dedede' : '#323232';
+      cb.lineWidth = 2.2; cb.stroke();
 
-      if (prof.fontStyle === 'steampunk' || prof.fontStyle === 'gothic' || prof.pattern === 'ornate_gold' || pat === 'oak_timber' || pat === 'slate_bronze') {
+      if (prof.fontStyle === 'steampunk' || pat === 'oak_timber' || pat === 'slate_bronze') {
         polyPx.forEach(p => {
-          const dx = cxPx + (p[0] - cxPx) * 0.77, dy = cyPx + (p[1] - cyPx) * 0.77;
-          cm.fillStyle = HEX_RGBA(prof.edgeHex, 0.90);
-          cm.beginPath(); cm.arc(dx, dy, 2.6, 0, Math.PI * 2); cm.fill();
+          const dx = cxPx + (p[0] - cxPx) * 0.80, dy = cyPx + (p[1] - cyPx) * 0.80;
+          cm.fillStyle = HEX_RGBA(prof.edgeHex, 0.82);
+          cm.beginPath(); cm.arc(dx, dy, 2.2, 0, Math.PI * 2); cm.fill();
           cb.fillStyle = '#ffffff';
-          cb.beginPath(); cb.arc(dx, dy, 2.8, 0, Math.PI * 2); cb.fill();
-          cr.fillStyle = roughFill(0.22);
-          cr.beginPath(); cr.arc(dx, dy, 2.8, 0, Math.PI * 2); cr.fill();
+          cb.beginPath(); cb.arc(dx, dy, 2.4, 0, Math.PI * 2); cb.fill();
         });
       }
 
-      // 4. Гравированная ЦИФРА (вдавленная на bumpMap + контраст под материал!)
+      // 4. Гравированная ЦИФРА (высокий контраст даже на светлом льду и при повышенной яркости!)
       let labelVal = f.value;
       if (labelMode === 'tens') labelVal = String(((f.value - 1) % 10) * 10).padStart(2, '0');
       else if (labelMode === 'ones') labelVal = String((f.value - 1) % 10);
@@ -1325,49 +1371,60 @@
       const fontPx = Math.round(radPx * sizeMul * (txt.length >= 2 ? 0.82 : 1.0));
       const weight = prof.fontStyle === 'rune' ? '900' : '800';
       const yOff = cyPx + (sidesKey === 4 ? radPx * 0.08 : radPx * 0.03);
-      const isDarkInk = ['#3d2814', '#3c2712', '#382012', '#241707'].includes(prof.inkHex);
+      const isDarkInk = ['#2b1b0c', '#2c1c0b', '#2b160b', '#1f1305', '#0a2538', '#0b263b', '#0a262b'].includes(prof.inkHex);
 
       cb.font = `${weight} ${fontPx}px ${fontFam}`;
       cb.textAlign = 'center'; cb.textBaseline = 'middle';
-      cb.strokeStyle = '#efefef'; cb.lineWidth = Math.max(4, fontPx * 0.09); cb.strokeText(txt, cxPx, yOff);
+      cb.strokeStyle = '#efefef'; cb.lineWidth = Math.max(3.5, fontPx * 0.085); cb.strokeText(txt, cxPx, yOff);
       cb.fillStyle = '#0c0c0c'; cb.fillText(txt, cxPx, yOff);
 
       cm.font = `${weight} ${fontPx}px ${fontFam}`;
       cm.textAlign = 'center'; cm.textBaseline = 'middle';
-      cm.strokeStyle = isDarkInk ? 'rgba(255,248,230,0.48)' : 'rgba(0,0,0,0.70)';
-      cm.lineWidth = Math.max(3.5, fontPx * 0.09); cm.strokeText(txt, cxPx, yOff);
+      cm.strokeStyle = prof.inkStroke || (isDarkInk ? 'rgba(255,248,230,0.52)' : 'rgba(0,0,0,0.78)');
+      cm.lineWidth = Math.max(3.2, fontPx * 0.095); cm.strokeText(txt, cxPx, yOff);
       cm.fillStyle = prof.inkHex; cm.fillText(txt, cxPx, yOff);
 
       cr.font = `${weight} ${fontPx}px ${fontFam}`;
       cr.textAlign = 'center'; cr.textBaseline = 'middle';
-      cr.fillStyle = roughFill(0.66); cr.fillText(txt, cxPx, yOff);
+      cr.fillStyle = roughFill(0.68); cr.fillText(txt, cxPx, yOff);
 
-      if (prof.emissiveInt > 0.16) {
+      if (prof.emissiveInt > 0.24 && !isDarkInk) {
         ce.font = `${weight} ${fontPx}px ${fontFam}`;
         ce.textAlign = 'center'; ce.textBaseline = 'middle';
         ce.fillStyle = prof.inkHex; ce.fillText(txt, cxPx, yOff);
       }
 
       if (txt === '6' || txt === '9') {
-        const bw = fontPx * 0.44, bh = Math.max(3.5, fontPx * 0.08), by = yOff + fontPx * 0.47;
+        const bw = fontPx * 0.44, bh = Math.max(3.0, fontPx * 0.08), by = yOff + fontPx * 0.47;
         cm.fillStyle = prof.inkHex; cm.fillRect(cxPx - bw / 2, by, bw, bh);
         cb.fillStyle = '#0c0c0c'; cb.fillRect(cxPx - bw / 2, by, bw, bh);
-        if (prof.emissiveInt > 0.16) { ce.fillStyle = prof.inkHex; ce.fillRect(cxPx - bw / 2, by, bw, bh); }
+        if (prof.emissiveInt > 0.24 && !isDarkInk) { ce.fillStyle = prof.inkHex; ce.fillRect(cxPx - bw / 2, by, bw, bh); }
       }
 
       cm.restore(); cb.restore(); cr.restore(); ce.restore();
     });
 
-    const mapTex = new THREE.CanvasTexture(cMap); mapTex.encoding = THREE.sRGBEncoding; mapTex.anisotropy = 4;
-    const bumpTex = new THREE.CanvasTexture(cBump); bumpTex.anisotropy = 2;
-    const roughTex = new THREE.CanvasTexture(cRough); roughTex.anisotropy = 2;
-    const emTex = new THREE.CanvasTexture(cEm); emTex.encoding = THREE.sRGBEncoding;
+    const mapTex = new THREE.CanvasTexture(cMap);
+    mapTex.encoding = THREE.sRGBEncoding;
+    mapTex.generateMipmaps = false;
+    mapTex.minFilter = THREE.LinearFilter;
+    mapTex.magFilter = THREE.LinearFilter;
 
-    // ЕДИНАЯ сигнатура шейдера для ВСЕХ 55 скинов (0 мс перекомпиляции WebGL при смене скина!)
+    const bumpTex = new THREE.CanvasTexture(cBump);
+    bumpTex.generateMipmaps = false; bumpTex.minFilter = THREE.LinearFilter;
+
+    const roughTex = new THREE.CanvasTexture(cRough);
+    roughTex.generateMipmaps = false; roughTex.minFilter = THREE.LinearFilter;
+
+    const emTex = new THREE.CanvasTexture(cEm);
+    emTex.encoding = THREE.sRGBEncoding;
+    emTex.generateMipmaps = false; emTex.minFilter = THREE.LinearFilter;
+
+    // ЕДИНАЯ сигнатура шейдера для ВСЕХ 55 скинов (0 мс перекомпиляции WebGL!)
     const faceMat = new THREE.MeshPhysicalMaterial({
       map: mapTex,
       bumpMap: bumpTex,
-      bumpScale: 0.052,
+      bumpScale: 0.045,
       roughnessMap: roughTex,
       roughness: 1.0,
       emissive: new THREE.Color('#ffffff'),
@@ -1375,39 +1432,34 @@
       emissiveIntensity: prof.emissiveInt || 0,
       metalness: prof.metalness,
       clearcoat: Math.max(0.01, prof.clearcoat || 0),
-      clearcoatRoughness: 0.14,
+      clearcoatRoughness: 0.18,
       iridescence: prof.iridescence || 0.001,
       iridescenceIOR: 1.48
     });
 
+    // Сдержанная реалистичная фаска в тон куба (никогда не выжигается в белый!)
     const bevelMat = new THREE.MeshPhysicalMaterial({
       color: new THREE.Color(prof.edgeHex),
-      emissive: new THREE.Color(prof.emissiveInt > 0.25 ? prof.emissiveHex : '#000000'),
-      emissiveIntensity: prof.emissiveInt * 0.55,
-      metalness: Math.max(0.22, prof.metalness),
-      roughness: Math.min(0.65, Math.max(0.14, prof.roughness * 0.80)),
-      clearcoat: Math.max(0.12, prof.clearcoat || 0),
+      emissive: new THREE.Color(prof.emissiveInt > 0.34 ? prof.emissiveHex : '#000000'),
+      emissiveIntensity: prof.emissiveInt * 0.28,
+      metalness: Math.min(0.75, Math.max(0.18, prof.metalness)),
+      roughness: Math.min(0.72, Math.max(0.24, prof.roughness * 0.88)),
+      clearcoat: Math.min(0.55, Math.max(0.08, prof.clearcoat || 0)),
       iridescence: prof.iridescence || 0.001,
       iridescenceIOR: 1.48
     });
 
-    // Кэшированный затемнённый вариант для Помехи/Преимущества — тот же шейдер, без transparent=true (0 мс фриз!)
     const dimmedFaceMat = faceMat.clone();
     dimmedFaceMat.color.setHex(0x4b4c54);
     dimmedFaceMat.emissiveIntensity = 0;
-    dimmedFaceMat.clearcoat = 0.05;
+    dimmedFaceMat.clearcoat = 0.04;
 
     const dimmedBevelMat = bevelMat.clone();
-    dimmedBevelMat.color.multiplyScalar(0.36);
+    dimmedBevelMat.color.multiplyScalar(0.38);
     dimmedBevelMat.emissiveIntensity = 0;
-    dimmedBevelMat.clearcoat = 0.05;
+    dimmedBevelMat.clearcoat = 0.04;
 
-    const coreMat = prof.crystalCore ? new THREE.MeshBasicMaterial({
-      color: new THREE.Color(prof.crystalCore),
-      transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending
-    }) : null;
-
-    const entry = { faceMat, bevelMat, dimmedFaceMat, dimmedBevelMat, coreMat, textures: [mapTex, bumpTex, roughTex, emTex] };
+    const entry = { faceMat, bevelMat, dimmedFaceMat, dimmedBevelMat, textures: [mapTex, bumpTex, roughTex, emTex] };
     if (ATLAS_CACHE.size >= ATLAS_CACHE_MAX) {
       const oldestKey = ATLAS_CACHE.keys().next().value;
       const old = ATLAS_CACHE.get(oldestKey);
@@ -1415,7 +1467,6 @@
         old.textures.forEach(t => t.dispose());
         old.faceMat.dispose(); old.bevelMat.dispose();
         old.dimmedFaceMat.dispose(); old.dimmedBevelMat.dispose();
-        if (old.coreMat) old.coreMat.dispose();
       }
       ATLAS_CACHE.delete(oldestKey);
     }
@@ -1441,11 +1492,11 @@
       c.fillStyle = g; c.beginPath(); c.arc(0, 0, Math.max(rx, ry), 0, Math.PI * 2); c.fill();
       c.restore();
     };
-    soft(140, 54, 115, 50, '#fff4dc', 0.98);
-    soft(385, 68, 95, 44, '#c7e3ff', 0.88);
-    soft(256, 24, 155, 22, '#ffffff', 0.70);
-    soft(90, 140, 75, 32, '#f59e0b', 0.35);
-    soft(420, 145, 75, 32, '#818cf8', 0.32);
+    soft(140, 54, 115, 50, '#ffe8c2', 0.56);
+    soft(385, 68, 95, 44, '#a6ccf2', 0.48);
+    soft(256, 24, 155, 22, '#e8e4dc', 0.36);
+    soft(90, 140, 75, 32, '#d97706', 0.24);
+    soft(420, 145, 75, 32, '#6366f1', 0.22);
 
     const tex = new THREE.CanvasTexture(cv);
     tex.mapping = THREE.EquirectangularReflectionMapping;
@@ -1602,7 +1653,7 @@
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
+    renderer.toneMappingExposure = 0.96;
     renderer.outputEncoding = THREE.sRGBEncoding;
 
     const scene = new THREE.Scene();
@@ -1611,11 +1662,11 @@
 
     const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 60);
 
-    const hemi = new THREE.HemisphereLight(0xfff5e4, 0x16121c, 0.62);
+    const hemi = new THREE.HemisphereLight(0xfff2dc, 0x14101a, 0.46);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff0d6, 1.58);
-    keyLight.position.set(-4.4, 9.2, 4.6);
+    const keyLight = new THREE.DirectionalLight(0xffecc8, 1.18);
+    keyLight.position.set(-4.6, 8.8, 4.8);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.width = 1024;
     keyLight.shadow.mapSize.height = 1024;
@@ -1627,12 +1678,12 @@
     keyLight.shadow.bias = -0.0012;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.74);
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.48);
     rimLight.position.set(5.4, 4.6, -4.8);
     scene.add(rimLight);
 
-    const elemPointLight = new THREE.PointLight(0xd2b278, 0.5, 10);
-    elemPointLight.position.set(0, 1.8, 0);
+    const elemPointLight = new THREE.PointLight(0xd2b278, 0.35, 9);
+    elemPointLight.position.set(0, 2.3, 0.4);
     scene.add(elemPointLight);
 
     const trayGroup = BUILD_WOOD_VELVET_TRAY(THREE, 3.55);
@@ -1643,6 +1694,9 @@
 
     const decalGroup = new THREE.Group();
     scene.add(decalGroup);
+
+    const liveFxGroup = new THREE.Group();
+    scene.add(liveFxGroup);
 
     const maxPts = 160;
     const pPos = new Float32Array(maxPts * 3);
@@ -1662,7 +1716,7 @@
 
     ENGINE = {
       THREE, renderer, scene, envMap, camera, elemPointLight,
-      trayGroup, diceGroup, decalGroup, decalGeom,
+      trayGroup, diceGroup, decalGroup, liveFxGroup, decalGeom,
       pointsMesh, pGeom, pPos, pCol, maxPts,
       rafId: 0
     };
@@ -1856,16 +1910,15 @@
   function SIMULATE_DICE_PHYSICS(THREE, diceSpecs, dieScale, matWeight = 'heavy', throwPower = 'normal') {
     const dt = 1 / 120;
     const pwCfg = throwPower === 'strong'
-      ? { maxSteps: 276, minSteps: 170, vMul: 1.72, spinMul: 1.55, rollDrag: 0.962, wallBAdd: 0.18, floorBAdd: 0.07, hAdd: 0.55 }
+      ? { maxSteps: 390, minSteps: 250, vMul: 2.65, spinMul: 2.25, rollDrag: 0.986, wallBAdd: 0.34, floorBAdd: 0.14, floorKeep: 0.88, hAdd: 1.15, throwDist: 1.95 }
       : (throwPower === 'light'
-      ? { maxSteps: 132, minSteps: 72,  vMul: 0.95, spinMul: 0.95, rollDrag: 0.905, wallBAdd: 0.00, floorBAdd: 0.00, hAdd: 0.00 }
-      : { maxSteps: 204, minSteps: 118, vMul: 1.32, spinMul: 1.24, rollDrag: 0.946, wallBAdd: 0.10, floorBAdd: 0.03, hAdd: 0.25 });
+      ? { maxSteps: 110, minSteps: 65,  vMul: 0.55, spinMul: 0.75, rollDrag: 0.925, wallBAdd: -0.10, floorBAdd: -0.04, floorKeep: 0.72, hAdd: -0.45, throwDist: 0.92 }
+      : { maxSteps: 230, minSteps: 140, vMul: 1.55, spinMul: 1.35, rollDrag: 0.968, wallBAdd: 0.18, floorBAdd: 0.05, floorKeep: 0.82, hAdd: 0.35, throwDist: 1.78 });
 
     const maxSteps = pwCfg.maxSteps;
-    // Тяжёлая гравитация сохраняется на всех режимах — меняется именно сила толчка и длина качения!
     const gravity = matWeight === 'heavy' ? -49.0 : (matWeight === 'light' ? -40.5 : -45.0);
-    const floorBounce = (matWeight === 'heavy' ? 0.24 : (matWeight === 'light' ? 0.34 : 0.28)) + pwCfg.floorBAdd;
-    const wallBounce = (matWeight === 'heavy' ? 0.44 : 0.50) + pwCfg.wallBAdd;
+    const floorBounce = Math.max(0.14, (matWeight === 'heavy' ? 0.24 : (matWeight === 'light' ? 0.32 : 0.28)) + pwCfg.floorBAdd);
+    const wallBounce = Math.max(0.28, (matWeight === 'heavy' ? 0.46 : 0.50) + pwCfg.wallBAdd);
     const innerApothem = 3.55 * Math.cos(Math.PI / 8) - 0.30;
 
     const walls = [];
@@ -1880,18 +1933,18 @@
     const bodies = diceSpecs.map((sp, i) => {
       const rad = dieScale * 0.90;
       const spread = (i - (n - 1) / 2) * (dieScale * 1.58);
-      let x = throwSide * (1.76 + Math.random() * 0.26) + spread * 0.42;
-      let z = 1.40 + Math.random() * 0.30 + spread * 0.22;
+      let x = throwSide * (pwCfg.throwDist + Math.random() * 0.22) + spread * 0.42;
+      let z = pwCfg.throwDist * 0.75 + Math.random() * 0.24 + spread * 0.22;
       const lenXZ = Math.hypot(x, z);
       if (lenXZ > innerApothem - rad - 0.08) {
         const sc = (innerApothem - rad - 0.10) / lenXZ;
         x *= sc; z *= sc;
       }
-      const y = sp.restY + 1.48 + pwCfg.hAdd + (i % 3) * 0.16 + Math.random() * 0.22;
+      const y = sp.restY + Math.max(0.70, 1.48 + pwCfg.hAdd) + (i % 3) * 0.16 + Math.random() * 0.18;
 
-      const vx = (-throwSide * (4.5 + Math.random() * 1.8) + (Math.random() - 0.5) * 1.25) * pwCfg.vMul;
-      const vz = (-(3.2 + Math.random() * 1.9) + (Math.random() - 0.5) * 1.1) * pwCfg.vMul;
-      const vy = -(1.1 + Math.random() * 1.2) * (throwPower === 'strong' ? 1.25 : 1.0);
+      const vx = (-throwSide * (4.4 + Math.random() * 1.4) + (Math.random() - 0.5) * 1.0) * pwCfg.vMul;
+      const vz = (-(3.4 + Math.random() * 1.5) + (Math.random() - 0.5) * 1.0) * pwCfg.vMul;
+      const vy = -(1.2 + Math.random() * 1.0) * (throwPower === 'strong' ? 1.32 : 1.0);
 
       return {
         x, y, z, vx, vy, vz,
@@ -1927,7 +1980,7 @@
           const impactV = -b.vy;
           if (impactV > 1.75) {
             b.vy = impactV * floorBounce;
-            b.vx *= 0.76; b.vz *= 0.76;
+            b.vx *= pwCfg.floorKeep; b.vz *= pwCfg.floorKeep;
             b.wx = b.vz * 2.4 + (Math.random() - 0.5) * 3.0;
             b.wz = -b.vx * 2.4 + (Math.random() - 0.5) * 3.0;
             b.wy *= 0.62;
@@ -2016,7 +2069,7 @@
       if (allCalm) { finalStep = step; break; }
     }
 
-    const durSec = Math.max(0.74, finalStep * dt);
+    const durSec = Math.max(0.48, finalStep * dt);
     const tracks = bodies.map((b, i) => {
       const qEndInv = b.frames[finalStep].q.clone().invert();
       const qOffset = qEndInv.multiply(diceSpecs[i].qTarget);
@@ -2729,6 +2782,12 @@
       eng.decalGroup.remove(ch);
       if (ch.material) ch.material.dispose();
     }
+    while (eng.liveFxGroup.children.length) {
+      const ch = eng.liveFxGroup.children[0];
+      eng.liveFxGroup.remove(ch);
+      if (ch.geometry) ch.geometry.dispose();
+      if (ch.material) ch.material.dispose();
+    }
 
     eng.elemPointLight.color.set(isNat20 ? '#fde047' : (isNat1 ? '#ef4444' : prof.particleCol));
 
@@ -2763,12 +2822,7 @@
       mesh.castShadow = true;
       mesh.receiveShadow = true;
 
-      // Для хрустальных/самоцветных кубов — деликатный внутренний 3D-отблеск глубины
-      if (atlas.coreMat && !sp.dimmed) {
-        const core = new THREE.Mesh(geom, atlas.coreMat);
-        core.scale.setScalar(1.012);
-        mesh.add(core);
-      }
+
       eng.diceGroup.add(mesh);
 
       // Находим индекс грани с нужным числом sp.targetVal
@@ -2851,10 +2905,76 @@
       eng.pGeom.attributes.color.needsUpdate = true;
     };
 
+    // === ЭТАП 5: ЖИВЫЕ 3D-ЭФФЕКТЫ ДЛЯ ЭПИКОВ (МОЛНИИ, ВИХРЬ, СПОРЫ, ПУЛЬС РУБИНА, ОРБИТЫ) ===
+    const liveFx = prof.live3dFx || 'none';
+    const boltLines = [];
+    if (liveFx === 'lightning_arcs') {
+      for (let b = 0; b < 3; b++) {
+        const bPos = new Float32Array(7 * 3);
+        const bGeom = new THREE.BufferGeometry();
+        bGeom.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+        const bMat = new THREE.LineBasicMaterial({
+          color: b === 0 ? 0xffffff : new THREE.Color(prof.particleCol),
+          transparent: true, opacity: 0, blending: THREE.AdditiveBlending
+        });
+        const line = new THREE.Line(bGeom, bMat);
+        eng.liveFxGroup.add(line);
+        boltLines.push({ line, geom: bGeom, mat: bMat, pos: bPos, nextT: 0.08 + b * 0.14, life: 0 });
+      }
+    }
+
+    const spawnAmbientEpicMote = (x, y, z) => {
+      for (let i = 0; i < eng.maxPts; i++) {
+        if (pData[i].active) continue;
+        const ang = Math.random() * Math.PI * 2;
+        if (liveFx === 'void_vortex' || liveFx === 'necrotic_mist') {
+          const r = dieScale * (0.45 + Math.random() * 0.65);
+          pData[i] = {
+            active: true, mode: 'vortex', cx: x, cz: z, ang, rad: r,
+            x: x + Math.cos(ang) * r, y: 0.06 + Math.random() * 0.12, z: z + Math.sin(ang) * r,
+            vx: 0, vy: 0.016 + Math.random() * 0.016, vz: 0, life: 1.0
+          };
+        } else if (liveFx === 'nature_spores') {
+          pData[i] = {
+            active: true, mode: 'float', cx: x, cz: z, ang, rad: 0,
+            x: x + (Math.random() - 0.5) * dieScale * 1.4, y: 0.08 + Math.random() * 0.25, z: z + (Math.random() - 0.5) * dieScale * 1.4,
+            vx: (Math.random() - 0.5) * 0.012, vy: 0.012 + Math.random() * 0.014, vz: (Math.random() - 0.5) * 0.012, life: 1.0
+          };
+        } else if (liveFx === 'arcane_orbit') {
+          const r = dieScale * (0.85 + Math.random() * 0.45);
+          pData[i] = {
+            active: true, mode: 'orbit', cx: x, cz: z, ang, rad: r,
+            x: x + Math.cos(ang) * r, y: y + (Math.random() - 0.5) * 0.35, z: z + Math.sin(ang) * r,
+            vx: 0, vy: 0.004, vz: 0, life: 1.0
+          };
+        } else {
+          return;
+        }
+        const tc = new THREE.Color(Math.random() < 0.65 ? prof.particleCol : prof.secondCol);
+        eng.pCol[i * 3] = tc.r; eng.pCol[i * 3 + 1] = tc.g; eng.pCol[i * 3 + 2] = tc.b;
+        eng.pGeom.attributes.color.needsUpdate = true;
+        return;
+      }
+    };
+
     // Точка обзора, при которой весь восьмиугольный лоток целиком выше карточки результата и НЕ обрезается!
     const camBase = new THREE.Vector3(0, 10.3, 6.7);
     const camLook = new THREE.Vector3(0, -0.35, 0.78);
-    const t0 = performance.now();
+
+    // Ставим кубы в стартовую позу и делаем 1 прогревочный render, чтобы загрузка текстур в GPU
+    // НЕ съедала ни единого кадра анимации броска!
+    diceRuntime.forEach((d, idx) => {
+      const f0 = sim.tracks[idx].frames[0];
+      d.mesh.position.set(f0.x, f0.y, f0.z);
+      d.mesh.quaternion.copy(f0.q);
+    });
+    eng.camera.position.copy(camBase);
+    eng.camera.lookAt(camLook);
+    eng.renderer.render(eng.scene, eng.camera);
+
+    let rawSec = 0;
+    let lastNow = 0;
+    let nextEpicSpawn = 0.05;
     let settled = false;
     let shake = 0;
     let alive = true;
@@ -2864,6 +2984,12 @@
       cancelAnimationFrame(eng.rafId);
       window.removeEventListener('resize', updateViewport);
       activeDecals.forEach(d => { eng.decalGroup.remove(d.mesh); d.mat.dispose(); });
+      while (eng.liveFxGroup.children.length) {
+        const ch = eng.liveFxGroup.children[0];
+        eng.liveFxGroup.remove(ch);
+        if (ch.geometry) ch.geometry.dispose();
+        if (ch.material) ch.material.dispose();
+      }
       while (eng.diceGroup.children.length) eng.diceGroup.remove(eng.diceGroup.children[0]);
       if (eng.renderer.domElement.parentElement === box) box.removeChild(eng.renderer.domElement);
     };
@@ -2871,7 +2997,11 @@
     const animate = (now) => {
       if (!alive || !ov.isConnected) return;
       eng.rafId = requestAnimationFrame(animate);
-      const rawSec = (now - t0) * 0.001;
+      if (!lastNow) { lastNow = now; return; }
+      // Ограничиваем шаг времени 33 мс: даже при первом кадре нового скина анимация идёт 100% плавно!
+      const frameDt = Math.min(0.033, Math.max(0.001, (now - lastNow) * 0.001));
+      lastNow = now;
+      rawSec += frameDt;
 
       // Bullet-time замедление прямо перед остановкой на Нат 20!
       const effDur = isNat20 ? sim.durSec * 1.18 : sim.durSec;
@@ -2935,15 +3065,65 @@
         if (dc.spin) dc.mesh.rotation.z += dc.spin * 0.016;
       }
 
-      // Анимация 3D-частиц
+      // Живые 3D-эффекты Эпиков (дуги молний, вихрь дыма, споры, орбиты, пульс рубина)
+      const heroDie = diceRuntime.find(d => !d.dimmed) || diceRuntime[0];
+      const hx = heroDie.mesh.position.x, hy = heroDie.mesh.position.y, hz = heroDie.mesh.position.z;
+
+      if (liveFx === 'lightning_arcs' && boltLines.length) {
+        boltLines.forEach((bl) => {
+          if (rawSec >= bl.nextT) {
+            bl.life = 1.0;
+            bl.nextT = rawSec + (settled ? 0.34 + Math.random() * 0.55 : 0.14 + Math.random() * 0.24);
+            const ang1 = Math.random() * Math.PI * 2;
+            const ang2 = ang1 + (Math.random() - 0.5) * 2.4;
+            const r1 = dieScale * 0.72, r2 = dieScale * (1.2 + Math.random() * 0.75);
+            const sx = hx + Math.cos(ang1) * r1, sy = hy + (Math.random() - 0.3) * dieScale * 0.6, sz = hz + Math.sin(ang1) * r1;
+            const ex = hx + Math.cos(ang2) * r2, ey = Math.random() < 0.55 ? 0.04 : hy + 0.45, ez = hz + Math.sin(ang2) * r2;
+            for (let s = 0; s < 7; s++) {
+              const t = s / 6, j = (s === 0 || s === 6) ? 0 : dieScale * 0.24;
+              bl.pos[s * 3]     = sx + (ex - sx) * t + (Math.random() - 0.5) * j;
+              bl.pos[s * 3 + 1] = Math.max(0.03, sy + (ey - sy) * t + (Math.random() - 0.5) * j);
+              bl.pos[s * 3 + 2] = sz + (ez - sz) * t + (Math.random() - 0.5) * j;
+            }
+            bl.geom.attributes.position.needsUpdate = true;
+          }
+          bl.life = Math.max(0, bl.life - frameDt * 6.5);
+          bl.mat.opacity = bl.life;
+        });
+      }
+
+      if (liveFx !== 'none' && liveFx !== 'lightning_arcs' && liveFx !== 'blood_pulse' && rawSec >= nextEpicSpawn) {
+        nextEpicSpawn = rawSec + (settled ? 0.07 : 0.045);
+        spawnAmbientEpicMote(hx, hy, hz);
+      }
+
+      // Анимация 3D-частиц (искры удара + живые 3D-режимы Эпиков)
       let anyP = false;
       for (let i = 0; i < eng.maxPts; i++) {
         const pt = pData[i];
         if (!pt.active) { eng.pPos[i * 3 + 1] = -50; continue; }
         anyP = true;
-        pt.x += pt.vx; pt.y += pt.vy; pt.z += pt.vz;
-        pt.vy -= 0.0038; pt.vx *= 0.985; pt.vz *= 0.985; pt.life -= 0.018;
-        if (pt.y < 0.03) { pt.y = 0.03; pt.vy *= -0.35; }
+        if (pt.mode === 'vortex') {
+          pt.ang += 0.085; pt.rad *= 0.992; pt.y += pt.vy;
+          pt.x = pt.cx + Math.cos(pt.ang) * pt.rad;
+          pt.z = pt.cz + Math.sin(pt.ang) * pt.rad;
+          pt.life -= 0.015;
+        } else if (pt.mode === 'orbit') {
+          pt.ang += 0.055;
+          pt.x = hx + Math.cos(pt.ang) * pt.rad;
+          pt.z = hz + Math.sin(pt.ang) * pt.rad;
+          pt.y += Math.sin(pt.ang * 2) * 0.006;
+          pt.life -= 0.012;
+        } else if (pt.mode === 'float') {
+          pt.x += pt.vx + Math.sin(rawSec * 3 + i) * 0.004;
+          pt.y += pt.vy;
+          pt.z += pt.vz + Math.cos(rawSec * 2.5 + i) * 0.004;
+          pt.life -= 0.014;
+        } else {
+          pt.x += pt.vx; pt.y += pt.vy; pt.z += pt.vz;
+          pt.vy -= 0.0038; pt.vx *= 0.985; pt.vz *= 0.985; pt.life -= 0.018;
+          if (pt.y < 0.03) { pt.y = 0.03; pt.vy *= -0.35; }
+        }
         if (pt.life <= 0) { pt.active = false; eng.pPos[i * 3 + 1] = -50; }
         else { eng.pPos[i * 3] = pt.x; eng.pPos[i * 3 + 1] = pt.y; eng.pPos[i * 3 + 2] = pt.z; }
       }
@@ -2961,9 +3141,18 @@
       );
       eng.camera.lookAt(camLook);
 
-      eng.elemPointLight.intensity = settled
-        ? (isNat20 ? 2.5 + Math.sin(afterSec * 6) * 0.5 : (prof.element === 'none' ? 0.25 : 1.35 + Math.sin(afterSec * 3) * 0.25))
-        : (prof.element === 'none' ? 0.28 : 1.55);
+      // Сбалансированный стихийный свет (никогда не засвечивает куб!) + сердцебиение Кровавого Рубина!
+      eng.elemPointLight.position.set(hx, hy + 1.8, hz + 0.5);
+      let elemInt = prof.element === 'none' ? 0.16 : 0.68;
+      if (liveFx === 'blood_pulse') {
+        const beat = Math.pow(Math.max(0, Math.sin(rawSec * 4.4)), 6) + 0.55 * Math.pow(Math.max(0, Math.sin(rawSec * 4.4 - 0.85)), 8);
+        elemInt = 0.35 + beat * 1.15;
+      } else if (liveFx === 'lightning_arcs' && boltLines.some(b => b.life > 0.4)) {
+        elemInt = 1.25;
+      } else if (settled && isNat20) {
+        elemInt = 1.35 + Math.sin(afterSec * 6) * 0.25;
+      }
+      eng.elemPointLight.intensity = elemInt;
 
       if (!settled && uRaw >= 1) {
         settled = true;
@@ -3251,6 +3440,23 @@
         btnWrap.appendChild(btn);
       }
     }
+  }
+
+  const _origEquipCos = window.PP_EQUIP_COSMETIC;
+  if (typeof _origEquipCos === 'function') {
+    window.PP_EQUIP_COSMETIC = function() {
+      const r = _origEquipCos.apply(this, arguments);
+      setTimeout(() => {
+        if (window.THREE && ENGINE) {
+          try {
+            const sk = GET_EQUIPPED_SKIN();
+            const s = window._diceState.sides === 100 ? 10 : (window._diceState.sides || 20);
+            GET_DIE_ATLAS_MATERIALS(window.THREE, sk, s, 'normal');
+          } catch (e) {}
+        }
+      }, 30);
+      return r;
+    };
   }
 
   ['RENDER_LOBBY_HTML', 'RENDER_GM_LEFT_COLUMN', 'APPLY_ROLE_VIEW'].forEach(fnName => {
