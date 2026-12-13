@@ -1,14 +1,15 @@
 // ================================================================
-// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) + ДЕРЕВЯННО-БАРХАТНЫЙ ЛОТОК
-//    + СТИХИЙНЫЕ СЛЕДЫ ОТ УДАРА + ОКНО АНИМИРОВАННОГО ОСМОТРА (dice_fx.js v6.0 — Этап 1)
-// • Настоящий WebGL PBR-рендер (Three.js): студийный HDRI-свет, мягкие 3D-тени,
-//   рельефная гравировка цифр (bumpMap + emissiveMap), фасочные 3D-полиэдры d4–d20 + 2×d10 (d100)
-// • Восьмиугольный 3D-лоток стола: лакированный тёмный орех, латунные уголки и глубокий бархат
-// • Уникальные 3D-следы стихий на бархате при ударе (пентаграмма, крылья, звёзды, лёд, молнии, воронка, циферблат)
-// • Окно анимированного осмотра реликвии в Профиле с уникальной стихией для Легендарных и Мифических кубов
-// • Полная поддержка комнат ГМ и Игроков + скрытый бросок ГМ + смена скина прямо в комнате
+// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАП 2 (dice_fx.js v6.5)
+// • Мгновенный запуск без лагов: постоянный WebGL-движок (Singleton + фоновый прогрев)
+//   и единый PBR Texture Atlas (2 draw-call вместо 21, кэш атласов на скин+грань)
+// • Полноэкранная 3D-сцена без обрезки деревянно-бархатного лотка на любом мониторе/экране
+// • Настоящая 3D-физика броска: отскоки от 8 деревянных бортиков (со стуком дерева),
+//   упругие столкновения кубов друг с другом (2d20, 4d6, d100) и честное приземление
+//   на выпавшую грань с настоящей D&D-нумерацией (противоположные грани: 7 / 9 / 13 / 21)
+// • Устойчивая посадка d4 на плоское основание (выпавшая грань прямо к камере!)
+// • 5 рельефных типографик гравировки + Окно анимированного осмотра + полная поддержка ГМ
 // ================================================================
-(function INIT_DICE_FX_V6() {
+(function INIT_DICE_FX_V65() {
   if (window.__DICE_FX_LOADED) return;
   window.__DICE_FX_LOADED = true;
 
@@ -67,7 +68,6 @@
     return `rgba(${r},${g},${b},${alpha})`;
   }
 
-  // Резервная автоподгрузка Three.js, если CDN из index.html не успел
   let threeLoadPromise = null;
   function ENSURE_THREE_LOADED() {
     if (window.THREE && window.THREE.WebGLRenderer) return Promise.resolve(window.THREE);
@@ -92,14 +92,13 @@
   }
 
   // ================================================================
-  // 1. МАТЕРИАЛЬНЫЙ, СТИХИЙНЫЙ И ДЕКАЛЬНЫЙ ПРОФИЛЬ ДЛЯ КАЖДОГО ИЗ 55 СКИНОВ
+  // 1. МАТЕРИАЛЬНЫЙ, СТИХИЙНЫЙ И ДЕКАЛЬНЫЙ ПРОФИЛЬ ДЛЯ 55 СКИНОВ
   // ================================================================
   function RESOLVE_SKIN_PROFILE(skin) {
     const id = String((skin && skin.id) || '').toLowerCase();
     const rar = (skin && skin.rarity) || 'common';
     const glow = (skin && skin.glow) || '#d2b278';
 
-    // --- ИНДИВИДУАЛЬНЫЕ МИФИКИ И ЛЕГЕНДАРКИ (УНИКАЛЬНАЯ СТИХИЯ + СЛЕД) ---
     if (id === 'dc_leg_hellfire' || id === 'dc_leg_demon_cube') {
       return {
         element: 'hellfire', inspectFx: 'pentagram_fire', impactDecal: 'pentagram_fire',
@@ -178,7 +177,7 @@
         elemTitle: '⏳ Потоки времени и рунический циферблат', sfxMat: 'metal',
         baseHex: '#1b2842', faceAccent: '#2b4770', edgeHex: '#fbbf24', inkHex: '#fef08a',
         emissiveHex: '#38bdf8', emissiveInt: 0.45, metalness: 0.78, roughness: 0.2, clearcoat: 0.7,
-        pattern: 'clockwork', fontStyle: 'astral', particleCol: '#38bdf8', secondCol: '#fbbf24'
+        pattern: 'clockwork', fontStyle: 'steampunk', particleCol: '#38bdf8', secondCol: '#fbbf24'
       };
     }
     if (id === 'dc_myt_void_cube' || id === 'dc_myt_eldritch') {
@@ -199,8 +198,6 @@
         pattern: 'opal', fontStyle: 'astral', particleCol: '#f472b6', secondCol: '#38bdf8', prism: true
       };
     }
-
-    // --- ЭПИЧЕСКИЕ И РЕДКИЕ СТИХИЙНЫЕ СКИНЫ ---
     if (id.includes('storm') || id.includes('lightning')) {
       return {
         element: 'storm', inspectFx: 'storm_bolts', impactDecal: 'lightning_burn',
@@ -265,13 +262,14 @@
       };
     }
     if (id.includes('clockwork') || id.includes('steampunk') || id.includes('brass') || id.includes('copper') || id.includes('patina') || id.includes('iron') || id.includes('bronze') || id.includes('rustrock')) {
+      const isSteam = id.includes('clockwork') || id.includes('steampunk');
       return {
         element: 'metal', inspectFx: (rar === 'rare' ? 'chrono_clock' : 'none'), impactDecal: (rar === 'rare' ? 'gear_imprint' : 'dust'),
-        elemTitle: rar === 'rare' ? '⚙️ Латунные шестерни и пар' : '⚒️ Кованый металл', sfxMat: 'metal',
+        elemTitle: isSteam ? '⚙️ Латунные шестерни и пар' : '⚒️ Кованый металл', sfxMat: 'metal',
         baseHex: '#332b24', faceAccent: '#574736', edgeHex: glow, inkHex: '#fffbeb',
         emissiveHex: '#000000', emissiveInt: 0, metalness: 0.84, roughness: 0.32, clearcoat: 0.25,
-        pattern: (id.includes('clockwork') || id.includes('steampunk')) ? 'clockwork' : 'metal',
-        fontStyle: 'serif', particleCol: glow, secondCol: '#fef3c7'
+        pattern: isSteam ? 'clockwork' : 'metal',
+        fontStyle: isSteam ? 'steampunk' : 'serif', particleCol: glow, secondCol: '#fef3c7'
       };
     }
     if (id.includes('wood') || id.includes('bone') || id.includes('ivory') || id.includes('leather')) {
@@ -299,16 +297,21 @@
   }
 
   // ================================================================
-  // 2. МАТЕМАТИКА ЗАМКНУТЫХ 3D-ПОЛИЭДРОВ СО СКОШЕННЫМИ ФАСКАМИ (d4–d20)
+  // 2. ЗАМКНУТЫЕ ФАСОЧНЫЕ 3D-ПОЛИЭДРЫ + ЕДИНЫЙ ATLAS UV + D&D НУМЕРАЦИЯ
   // ================================================================
   function v3Norm(v) { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
   function v3Sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
   function v3Cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
   function v3Dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
 
-  function DEFINE_POLY_DATA(name, vertsRaw, facesRaw, inset = 0.875) {
+  function DEFINE_POLY_DATA(name, vertsRaw, facesRaw, inset, atlasGrid) {
     const verts = vertsRaw.map(v3Norm);
-    const faces = facesRaw.map(fRaw => {
+    const { cols, rows, w: atlasW, h: atlasH } = atlasGrid;
+    const cellW = atlasW / cols;
+    const cellH = atlasH / rows;
+    const radPx = Math.min(cellW, cellH) * 0.445;
+
+    const faces = facesRaw.map((fRaw, fi) => {
       const c = [0, 0, 0];
       fRaw.forEach(i => { c[0] += verts[i][0]; c[1] += verts[i][1]; c[2] += verts[i][2]; });
       c[0] /= fRaw.length; c[1] /= fRaw.length; c[2] /= fRaw.length;
@@ -328,49 +331,94 @@
       const fx = v3Norm(v3Cross(fy0, n));
       const fy = v3Norm(v3Cross(n, fx));
 
-      // Полигон грани в 2D для идеального UV и для рисования окантовки в текстуре!
+      // Нормализованные 2D-координаты полигона грани (для атласа без искажения пропорций!)
       const pts2 = idx.map(vi => [v3Dot(v3Sub(verts[vi], c), fx), v3Dot(v3Sub(verts[vi], c), fy)]);
       const maxR = Math.max(...pts2.map(p => Math.hypot(p[0], p[1]))) || 1;
-      const uvs = pts2.map(p => [0.5 + (p[0] / maxR) * 0.44, 0.5 + (p[1] / maxR) * 0.44]);
+      const col = fi % cols;
+      const row = Math.floor(fi / cols);
+      const cxPx = (col + 0.5) * cellW;
+      const cyPx = (row + 0.5) * cellH;
 
-      return { idx, center: c, normal: n, fx, fy, uvs };
+      const polyPx = pts2.map(p => [cxPx + (p[0] / maxR) * radPx, cyPx - (p[1] / maxR) * radPx]);
+      const atlasUvs = polyPx.map(p => [p[0] / atlasW, 1 - (p[1] / atlasH)]);
+
+      return { idx, center: c, normal: n, fx, fy, polyPx, atlasUvs, cxPx, cyPx, radPx };
     });
 
-    // Считаем матрицу поворота, которая ставит грань 0 ровно вверх (+Y), правый край -> +X, верх цифры -> -Z
-    const f0 = faces[0];
-    // R = M_target * M_local^T, где столбцы M_target = [(1,0,0), (0,0,-1), (0,1,0)], столбцы M_local = [f0.fx, f0.fy, f0.normal]
-    // Проверим: R * f0.fx = (1,0,0), R * f0.fy = (0,0,-1), R * f0.normal = (0,1,0)
-    const r00 = f0.fx[0], r01 = f0.fx[1], r02 = f0.fx[2];
-    const r10 = f0.normal[0], r11 = f0.normal[1], r12 = f0.normal[2];
-    const r20 = -f0.fy[0], r21 = -f0.fy[1], r22 = -f0.fy[2];
+    // Настоящая D&D нумерация (противоположные грани дают N+1 для d6/d8/d12/d20!)
+    const N = faces.length;
+    const faceValues = new Array(N).fill(0);
+    if (name === 'd4') {
+      for (let i = 0; i < 4; i++) faceValues[i] = i + 1;
+    } else if (name === 'd10') {
+      // Верхние 5 граней: нечётные (1,3,5,7,9), нижние 5 граней: чётные (2,4,6,8,10)
+      for (let k = 0; k < 5; k++) {
+        faceValues[k * 2] = k * 2 + 1;
+        faceValues[k * 2 + 1] = k * 2 + 2;
+      }
+    } else {
+      let nextV = 1;
+      for (let i = 0; i < N; i++) {
+        if (faceValues[i]) continue;
+        let opp = i, minD = 2;
+        for (let j = 0; j < N; j++) {
+          if (j === i || faceValues[j]) continue;
+          const d = v3Dot(faces[i].normal, faces[j].normal);
+          if (d < minD) { minD = d; opp = j; }
+        }
+        faceValues[i] = nextV;
+        if (opp !== i) faceValues[opp] = (N + 1) - nextV;
+        nextV++;
+      }
+    }
 
-    // Точный нижний уровень Y после поворота, чтобы куб стоял ровно на бархате (y = 0)
-    let minY = 1e9;
-    verts.forEach(v => {
-      const vy = r10 * v[0] + r11 * v[1] + r12 * v[2];
-      if (vy < minY) minY = vy;
+    // Точная матрица целевой ориентации и высота покоя restYUnit для КАЖДОЙ грани 0..(N-1)!
+    faces.forEach((f, fi) => {
+      let m;
+      if (name === 'd4') {
+        // Для d4 кладём тетраэдр ПЛОСКОЙ ГРАНЬЮ на стол (база = грань, не содержащая f.idx[0]),
+        // а выигрышную грань fi поворачиваем прямо к камере (+Z, +Y) вершиной вверх!
+        const apexVi = f.idx[0];
+        let baseFi = faces.findIndex((bf, bi) => bi !== fi && !bf.idx.includes(apexVi));
+        if (baseFi === -1) baseFi = (fi + 1) % 4;
+        const nBase = faces[baseFi].normal;
+        const row1 = [-nBase[0], -nBase[1], -nBase[2]]; // +Y вверх
+        const proj = [f.normal[0] - v3Dot(f.normal, row1) * row1[0], f.normal[1] - v3Dot(f.normal, row1) * row1[1], f.normal[2] - v3Dot(f.normal, row1) * row1[2]];
+        const row2 = v3Norm(proj);                      // +Z к камере
+        const row0 = v3Norm(v3Cross(row1, row2));       // +X вправо
+        m = [...row0, ...row1, ...row2];
+      } else {
+        m = [f.fx[0], f.fx[1], f.fx[2], f.normal[0], f.normal[1], f.normal[2], -f.fy[0], -f.fy[1], -f.fy[2]];
+      }
+      let minY = 1e9;
+      verts.forEach(v => {
+        const vy = m[3] * v[0] + m[4] * v[1] + m[5] * v[2];
+        if (vy < minY) minY = vy;
+      });
+      f.rotMat3 = m;
+      f.restYUnit = Math.max(0.32, -minY);
+      f.value = faceValues[fi];
     });
 
-    return {
-      name, verts, faces, inset,
-      rotMat3: [r00, r01, r02, r10, r11, r12, r20, r21, r22],
-      restYUnit: Math.max(0.55, -minY)
-    };
+    return { name, verts, faces, inset, atlasGrid, faceValues };
   }
 
   const POLY_DEFS = (function() {
     const phi = (1 + Math.sqrt(5)) / 2;
     const d4 = DEFINE_POLY_DATA('d4',
       [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
-      [[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 3, 2]], 0.88
+      [[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 3, 2]],
+      0.88, { cols: 2, rows: 2, w: 512, h: 512 }
     );
     const d6 = DEFINE_POLY_DATA('d6',
       [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
-      [[4, 5, 6, 7], [0, 3, 2, 1], [0, 1, 5, 4], [2, 3, 7, 6], [0, 4, 7, 3], [1, 2, 6, 5]], 0.86
+      [[4, 5, 6, 7], [0, 3, 2, 1], [0, 1, 5, 4], [2, 3, 7, 6], [0, 4, 7, 3], [1, 2, 6, 5]],
+      0.855, { cols: 3, rows: 2, w: 768, h: 512 }
     );
     const d8 = DEFINE_POLY_DATA('d8',
       [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]],
-      [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]], 0.88
+      [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]],
+      0.88, { cols: 4, rows: 2, w: 1024, h: 512 }
     );
     const v10 = [[0, 1, 0], [0, -1, 0]];
     for (let k = 0; k < 5; k++) { const a = k * 2 * Math.PI / 5; v10.push([0.96 * Math.cos(a), 0.105, 0.96 * Math.sin(a)]); }
@@ -381,7 +429,7 @@
       f10.push([0, u0, l0, u1]);
       f10.push([1, l0, u0, lp]);
     }
-    const d10 = DEFINE_POLY_DATA('d10', v10, f10, 0.88);
+    const d10 = DEFINE_POLY_DATA('d10', v10, f10, 0.88, { cols: 4, rows: 3, w: 1024, h: 768 });
 
     const v20Raw = [
       [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
@@ -394,7 +442,7 @@
       [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
       [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
     ];
-    const d20 = DEFINE_POLY_DATA('d20', v20Raw, f20Raw, 0.885);
+    const d20 = DEFINE_POLY_DATA('d20', v20Raw, f20Raw, 0.885, { cols: 5, rows: 4, w: 1024, h: 1024 });
 
     const v20n = v20Raw.map(v3Norm);
     const v12Raw = f20Raw.map(f => v3Norm([
@@ -413,7 +461,7 @@
       inc.sort((a, b) => Math.atan2(v3Dot(v12Raw[a], w), v3Dot(v12Raw[a], u)) - Math.atan2(v3Dot(v12Raw[b], w), v3Dot(v12Raw[b], u)));
       f12Raw.push(inc);
     }
-    const d12 = DEFINE_POLY_DATA('d12', v12Raw, f12Raw, 0.885);
+    const d12 = DEFINE_POLY_DATA('d12', v12Raw, f12Raw, 0.885, { cols: 4, rows: 3, w: 1024, h: 768 });
 
     return { 4: d4, 6: d6, 8: d8, 10: d10, 12: d12, 20: d20 };
   })();
@@ -424,12 +472,9 @@
     const def = POLY_DEFS[sidesKey] || POLY_DEFS[20];
     const { verts, faces, inset } = def;
 
-    const positions = [];
-    const normals = [];
-    const uvs = [];
+    const positions = [], normals = [], uvs = [];
     const geom = new THREE.BufferGeometry();
 
-    // Inset-вершины для каждой грани
     const insetPos = {};
     faces.forEach((f, fi) => {
       f.idx.forEach(vi => {
@@ -447,51 +492,43 @@
       uvs.push(...uv0, ...uv1, ...uv2);
     };
 
-    // Группы материалов 0..(N-1) — сами грани с цифрами!
+    // Группа 0: ВСЕ грани куба в одном едином UV-атласе! (1 draw call!)
     let cursor = 0;
     faces.forEach((f, fi) => {
-      const start = cursor;
       const m = f.idx.length;
       const p0 = insetPos[`${fi}_${f.idx[0]}`];
-      const uv0 = f.uvs[0];
+      const uv0 = f.atlasUvs[0];
       for (let j = 1; j < m - 1; j++) {
         const p1 = insetPos[`${fi}_${f.idx[j]}`];
         const p2 = insetPos[`${fi}_${f.idx[j + 1]}`];
-        pushTri(p0, p1, p2, f.normal, f.normal, f.normal, uv0, f.uvs[j], f.uvs[j + 1]);
+        pushTri(p0, p1, p2, f.normal, f.normal, f.normal, uv0, f.atlasUvs[j], f.atlasUvs[j + 1]);
         cursor += 3;
       }
-      geom.addGroup(start, cursor - start, fi);
     });
+    geom.addGroup(0, cursor, 0);
 
-    // Группа материала N — ВСЕ скошенные рёбра-фаски и углы (ловят студийный блик металла/магмы/хрусталя!)
+    // Группа 1: ВСЕ скошенные фаски (рёбра + углы) — 2-й draw call!
     const bevelStart = cursor;
     const edgeToFace = {};
     faces.forEach((f, fi) => {
       const m = f.idx.length;
-      for (let j = 0; j < m; j++) {
-        edgeToFace[`${f.idx[j]}_${f.idx[(j + 1) % m]}`] = fi;
-      }
+      for (let j = 0; j < m; j++) edgeToFace[`${f.idx[j]}_${f.idx[(j + 1) % m]}`] = fi;
     });
 
-    // Фаски по рёбрам
     Object.keys(edgeToFace).forEach(ek => {
       const [uS, vS] = ek.split('_');
       const u = parseInt(uS, 10), v = parseInt(vS, 10);
       if (u >= v) return;
-      const fi1 = edgeToFace[ek];
-      const fi2 = edgeToFace[`${v}_${u}`];
+      const fi1 = edgeToFace[ek], fi2 = edgeToFace[`${v}_${u}`];
       if (fi2 === undefined) return;
-      const p1u = insetPos[`${fi1}_${u}`];
-      const p1v = insetPos[`${fi1}_${v}`];
-      const p2u = insetPos[`${fi2}_${u}`];
-      const p2v = insetPos[`${fi2}_${v}`];
+      const p1u = insetPos[`${fi1}_${u}`], p1v = insetPos[`${fi1}_${v}`];
+      const p2u = insetPos[`${fi2}_${u}`], p2v = insetPos[`${fi2}_${v}`];
       const nB = v3Norm(v3Cross(v3Sub(p1u, p1v), v3Sub(p2u, p1v)));
       pushTri(p1v, p1u, p2u, nB, nB, nB, [0, 0], [1, 0], [1, 1]);
       pushTri(p1v, p2u, p2v, nB, nB, nB, [0, 0], [1, 1], [0, 1]);
       cursor += 6;
     });
 
-    // Фаски на углах (вершинах)
     verts.forEach((axis, vi) => {
       const inc = [];
       faces.forEach((f, fi) => { if (f.idx.includes(vi)) inc.push(fi); });
@@ -511,7 +548,7 @@
       }
     });
 
-    geom.addGroup(bevelStart, cursor - bevelStart, faces.length);
+    geom.addGroup(bevelStart, cursor - bevelStart, 1);
     geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geom.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
     geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
@@ -521,75 +558,291 @@
   }
 
   // ================================================================
-  // 3. ПРОЦЕДУРНЫЕ PBR-ТЕКСТУРЫ: HDRI СТУДИЯ, ОРЕХОВО-БАРХАТНЫЙ ЛОТОК,
-  //    РЕЛЬЕФНЫЕ ГРАНИ КУБА И СТИХИЙНЫЕ ДЕКАЛИ НА БАРХАТЕ
+  // 3. ЕДИНЫЙ КЭШИРУЕМЫЙ PBR TEXTURE ATLAS (3 ТЕКСТУРЫ ВМЕСТО 60!)
   // ================================================================
+  const ATLAS_CACHE = new Map();
+  const ATLAS_CACHE_MAX = 18;
+
+  function GET_DIE_ATLAS_MATERIALS(THREE, skin, sidesKey, labelMode = 'normal') {
+    // labelMode: 'normal' (1..N) | 'tens' (00..90) | 'ones' (0..9)
+    const cacheKey = `${skin.id || 'def'}_${sidesKey}_${labelMode}`;
+    if (ATLAS_CACHE.has(cacheKey)) {
+      const hit = ATLAS_CACHE.get(cacheKey);
+      ATLAS_CACHE.delete(cacheKey);
+      ATLAS_CACHE.set(cacheKey, hit);
+      return hit;
+    }
+
+    const def = POLY_DEFS[sidesKey] || POLY_DEFS[20];
+    const prof = RESOLVE_SKIN_PROFILE(skin);
+    const { w: W, h: H } = def.atlasGrid;
+
+    const cMap = document.createElement('canvas'); cMap.width = W; cMap.height = H;
+    const cm = cMap.getContext('2d');
+    const cBump = document.createElement('canvas'); cBump.width = W; cBump.height = H;
+    const cb = cBump.getContext('2d');
+    const cEm = document.createElement('canvas'); cEm.width = W; cEm.height = H;
+    const ce = cEm.getContext('2d');
+
+    cm.fillStyle = prof.baseHex; cm.fillRect(0, 0, W, H);
+    cb.fillStyle = '#a8a8a8'; cb.fillRect(0, 0, W, H);
+    ce.fillStyle = '#000000'; ce.fillRect(0, 0, W, H);
+
+    const fontMap = {
+      serif:     'Georgia, "Times New Roman", serif',
+      gothic:    '"Palatino Linotype", "Book Antiqua", Georgia, serif',
+      rune:      '"Trebuchet MS", "Arial Black", sans-serif',
+      astral:    '"Segoe UI", "Trebuchet MS", sans-serif',
+      steampunk: '"Courier New", Georgia, serif'
+    };
+    const fontFam = fontMap[prof.fontStyle] || fontMap.serif;
+
+    // Псевдослучайный детерминированный генератор, чтобы фактура была стабильной и красивой
+    let seed = 1337;
+    const srnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+    def.faces.forEach((f, fi) => {
+      const { cxPx, cyPx, radPx, polyPx } = f;
+      const cellR = radPx * 1.12;
+
+      // 1. Фон грани + клип по чуть расширенному полигону клетки
+      cm.save(); cb.save(); ce.save();
+      const gBg = cm.createRadialGradient(cxPx - radPx * 0.16, cyPx - radPx * 0.22, radPx * 0.08, cxPx, cyPx, cellR);
+      gBg.addColorStop(0, prof.faceAccent);
+      gBg.addColorStop(1, prof.baseHex);
+      cm.fillStyle = gBg;
+      cm.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+
+      // 2. Фактура материала внутри клетки
+      const pat = prof.pattern || 'stone';
+      if (pat === 'wood' || pat === 'bone') {
+        for (let k = -10; k <= 10; k++) {
+          const y = cyPx + k * (cellR * 0.1);
+          cm.strokeStyle = pat === 'bone' ? 'rgba(60,45,30,0.08)' : 'rgba(18,8,3,0.22)';
+          cm.lineWidth = 1.4;
+          cm.beginPath(); cm.moveTo(cxPx - cellR, y); cm.quadraticCurveTo(cxPx, y + (srnd() - 0.5) * 10, cxPx + cellR, y); cm.stroke();
+          cb.strokeStyle = 'rgba(68,68,68,0.25)'; cb.lineWidth = 1.2;
+          cb.beginPath(); cb.moveTo(cxPx - cellR, y); cb.lineTo(cxPx + cellR, y); cb.stroke();
+        }
+      } else if (pat === 'stone' || pat === 'metal') {
+        for (let i = 0; i < 65; i++) {
+          const x = cxPx + (srnd() - 0.5) * cellR * 1.9, y = cyPx + (srnd() - 0.5) * cellR * 1.9;
+          const sz = 1.5 + srnd() * 2.5;
+          cm.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.13)';
+          cm.fillRect(x, y, sz, sz);
+          cb.fillStyle = i % 2 === 0 ? 'rgba(205,205,205,0.28)' : 'rgba(60,60,60,0.28)';
+          cb.fillRect(x, y, sz, sz);
+        }
+      } else if (pat === 'cracks_fire' || pat === 'cracks_void' || pat === 'cracks_bolt') {
+        const crCol = pat === 'cracks_fire' ? '#fb923c' : (pat === 'cracks_void' ? '#c084fc' : '#7dd3fc');
+        for (let k = 0; k < 3; k++) {
+          let px = cxPx + (srnd() - 0.5) * radPx * 1.1, py = cyPx + (srnd() - 0.5) * radPx * 1.1;
+          cm.strokeStyle = HEX_RGBA(crCol, 0.72); cm.lineWidth = 2;
+          cb.strokeStyle = '#181818'; cb.lineWidth = 3.5;
+          ce.strokeStyle = crCol; ce.lineWidth = 2.4;
+          cm.beginPath(); cb.beginPath(); ce.beginPath();
+          cm.moveTo(px, py); cb.moveTo(px, py); ce.moveTo(px, py);
+          for (let s = 0; s < 3; s++) {
+            px += (srnd() - 0.5) * radPx * 0.72; py += (srnd() - 0.5) * radPx * 0.72;
+            cm.lineTo(px, py); cb.lineTo(px, py); ce.lineTo(px, py);
+          }
+          cm.stroke(); cb.stroke(); ce.stroke();
+        }
+      } else if (pat === 'stars' || pat === 'opal') {
+        for (let i = 0; i < 18; i++) {
+          const x = cxPx + (srnd() - 0.5) * radPx * 1.4, y = cyPx + (srnd() - 0.5) * radPx * 1.4;
+          const r = 0.8 + srnd() * 1.9;
+          const sc = pat === 'opal' ? ['#f9a8d4', '#fde047', '#34d399', '#7dd3fc', '#c084fc'][i % 5] : (i % 3 === 0 ? '#fef08a' : '#e0f2fe');
+          cm.fillStyle = sc; cm.beginPath(); cm.arc(x, y, r, 0, Math.PI * 2); cm.fill();
+          ce.fillStyle = sc; ce.beginPath(); ce.arc(x, y, r * 1.2, 0, Math.PI * 2); ce.fill();
+        }
+      } else if (pat === 'clockwork') {
+        cm.strokeStyle = HEX_RGBA(prof.edgeHex, 0.34); cm.lineWidth = 1.8;
+        cb.strokeStyle = '#555555'; cb.lineWidth = 2.6;
+        cm.beginPath(); cm.arc(cxPx, cyPx, radPx * 0.56, 0, Math.PI * 2); cm.stroke();
+        cb.beginPath(); cb.arc(cxPx, cyPx, radPx * 0.56, 0, Math.PI * 2); cb.stroke();
+      } else if (pat === 'scales') {
+        cm.strokeStyle = 'rgba(134,239,172,0.22)'; cm.lineWidth = 1.4;
+        for (let a = 0; a < 6; a++) {
+          const ang = (Math.PI * 2 * a) / 6;
+          cm.beginPath(); cm.arc(cxPx + Math.cos(ang) * radPx * 0.45, cyPx + Math.sin(ang) * radPx * 0.45, radPx * 0.28, 0, Math.PI); cm.stroke();
+        }
+      }
+
+      // 3. Рельефная окантовка грани + уголковые акценты (филигрань)
+      const traceShrink = (ctx2, shrink) => {
+        ctx2.beginPath();
+        polyPx.forEach((p, idx) => {
+          const x = cxPx + (p[0] - cxPx) * shrink;
+          const y = cyPx + (p[1] - cyPx) * shrink;
+          if (idx === 0) ctx2.moveTo(x, y); else ctx2.lineTo(x, y);
+        });
+        ctx2.closePath();
+      };
+      traceShrink(cm, 0.87);
+      cm.strokeStyle = HEX_RGBA(prof.edgeHex, 0.78); cm.lineWidth = 2.6; cm.stroke();
+      traceShrink(cb, 0.87);
+      cb.strokeStyle = '#2a2a2a'; cb.lineWidth = 3.8; cb.stroke();
+      if (prof.emissiveInt > 0.12) {
+        traceShrink(ce, 0.87);
+        ce.strokeStyle = prof.emissiveHex; ce.lineWidth = 2.4; ce.stroke();
+      }
+
+      // Угловые декоративные точки / заклёпки на фаске
+      if (prof.fontStyle === 'steampunk' || prof.fontStyle === 'gothic' || prof.pattern === 'ornate_gold') {
+        polyPx.forEach(p => {
+          const dx = cxPx + (p[0] - cxPx) * 0.77;
+          const dy = cyPx + (p[1] - cyPx) * 0.77;
+          cm.fillStyle = HEX_RGBA(prof.edgeHex, 0.85);
+          cm.beginPath(); cm.arc(dx, dy, 2.4, 0, Math.PI * 2); cm.fill();
+          cb.fillStyle = '#ffffff';
+          cb.beginPath(); cb.arc(dx, dy, 2.6, 0, Math.PI * 2); cb.fill();
+        });
+      }
+
+      // 4. Гравированная ЦИФРА (с вдавленной фаской на bumpMap!)
+      let labelVal = f.value;
+      if (labelMode === 'tens') labelVal = String(((f.value - 1) % 10) * 10).padStart(2, '0');
+      else if (labelMode === 'ones') labelVal = String((f.value - 1) % 10);
+      const txt = String(labelVal);
+
+      const sizeMul = sidesKey >= 20 ? 0.68 : (sidesKey >= 12 ? 0.72 : (sidesKey === 10 ? 0.66 : 0.84));
+      const fontPx = Math.round(radPx * sizeMul * (txt.length >= 2 ? 0.82 : 1.0));
+      const weight = prof.fontStyle === 'rune' ? '900' : '800';
+      const yOff = cyPx + (sidesKey === 4 ? radPx * 0.08 : radPx * 0.03);
+
+      // Вдавленная гравировка на bumpMap: светлый край фаски + чёрная глубина внутри
+      cb.font = `${weight} ${fontPx}px ${fontFam}`;
+      cb.textAlign = 'center'; cb.textBaseline = 'middle';
+      cb.strokeStyle = '#efefef'; cb.lineWidth = Math.max(4, fontPx * 0.09); cb.strokeText(txt, cxPx, yOff);
+      cb.fillStyle = '#0c0c0c'; cb.fillText(txt, cxPx, yOff);
+
+      // Albedo цифры с тёмным контуром глубины
+      cm.font = `${weight} ${fontPx}px ${fontFam}`;
+      cm.textAlign = 'center'; cm.textBaseline = 'middle';
+      cm.strokeStyle = 'rgba(0,0,0,0.68)'; cm.lineWidth = Math.max(4, fontPx * 0.095); cm.strokeText(txt, cxPx, yOff);
+      cm.fillStyle = prof.inkHex; cm.fillText(txt, cxPx, yOff);
+
+      // Свечение цифры для магических скинов
+      if (prof.emissiveInt > 0.14) {
+        ce.font = `${weight} ${fontPx}px ${fontFam}`;
+        ce.textAlign = 'center'; ce.textBaseline = 'middle';
+        ce.fillStyle = prof.inkHex; ce.fillText(txt, cxPx, yOff);
+      }
+
+      // Подчёркивание для 6 и 9
+      if (txt === '6' || txt === '9') {
+        const bw = fontPx * 0.44, bh = Math.max(3.5, fontPx * 0.08), by = yOff + fontPx * 0.47;
+        cm.fillStyle = prof.inkHex; cm.fillRect(cxPx - bw / 2, by, bw, bh);
+        cb.fillStyle = '#0c0c0c'; cb.fillRect(cxPx - bw / 2, by, bw, bh);
+        if (prof.emissiveInt > 0.14) {
+          ce.fillStyle = prof.inkHex; ce.fillRect(cxPx - bw / 2, by, bw, bh);
+        }
+      }
+
+      cm.restore(); cb.restore(); ce.restore();
+    });
+
+    const mapTex = new THREE.CanvasTexture(cMap); mapTex.encoding = THREE.sRGBEncoding; mapTex.anisotropy = 4;
+    const bumpTex = new THREE.CanvasTexture(cBump); bumpTex.anisotropy = 4;
+    const emTex = new THREE.CanvasTexture(cEm); emTex.encoding = THREE.sRGBEncoding;
+
+    const faceOpts = {
+      map: mapTex,
+      bumpMap: bumpTex,
+      bumpScale: 0.048,
+      emissive: new THREE.Color(prof.emissiveInt > 0 ? '#ffffff' : '#000000'),
+      emissiveMap: emTex,
+      emissiveIntensity: prof.emissiveInt || 0,
+      metalness: prof.metalness,
+      roughness: prof.roughness,
+      clearcoat: prof.clearcoat || 0,
+      clearcoatRoughness: 0.15
+    };
+    if (prof.iridescence) {
+      faceOpts.iridescence = prof.iridescence;
+      faceOpts.iridescenceIOR = 1.48;
+    }
+    const faceMat = new THREE.MeshPhysicalMaterial(faceOpts);
+
+    const bevelMat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(prof.edgeHex),
+      emissive: new THREE.Color(prof.emissiveInt > 0.25 ? prof.emissiveHex : '#000000'),
+      emissiveIntensity: prof.emissiveInt * 0.55,
+      metalness: Math.max(0.55, prof.metalness),
+      roughness: Math.min(0.26, prof.roughness),
+      clearcoat: 0.78
+    });
+
+    const entry = { faceMat, bevelMat, textures: [mapTex, bumpTex, emTex] };
+    if (ATLAS_CACHE.size >= ATLAS_CACHE_MAX) {
+      const oldestKey = ATLAS_CACHE.keys().next().value;
+      const old = ATLAS_CACHE.get(oldestKey);
+      if (old) {
+        old.textures.forEach(t => t.dispose());
+        old.faceMat.dispose();
+        old.bevelMat.dispose();
+      }
+      ATLAS_CACHE.delete(oldestKey);
+    }
+    ATLAS_CACHE.set(cacheKey, entry);
+    return entry;
+  }
+
+  // ================================================================
+  // 4. ПОСТОЯННЫЙ WEBGL-ДВИЖОК (SINGLETON — 0 МС ЗАПУСК + БЕЗ ОБРЕЗКИ ЛОТКА!)
+  // ================================================================
+  let ENGINE = null;
+
   function CREATE_STUDIO_ENVMAP(THREE, renderer) {
-    const cv = document.createElement('canvas');
-    cv.width = 512; cv.height = 256;
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256;
     const c = cv.getContext('2d');
     const bg = c.createLinearGradient(0, 0, 0, 256);
-    bg.addColorStop(0, '#2a2438');
-    bg.addColorStop(0.45, '#19151d');
-    bg.addColorStop(0.65, '#141115');
-    bg.addColorStop(1, '#09070a');
-    c.fillStyle = bg;
-    c.fillRect(0, 0, 512, 256);
-
-    const addSoftbox = (x, y, rx, ry, col, a) => {
+    bg.addColorStop(0, '#2c253b'); bg.addColorStop(0.5, '#19151d'); bg.addColorStop(1, '#08070a');
+    c.fillStyle = bg; c.fillRect(0, 0, 512, 256);
+    const soft = (x, y, rx, ry, col, a) => {
       const g = c.createRadialGradient(x, y, 2, x, y, Math.max(rx, ry));
-      g.addColorStop(0, HEX_RGBA(col, a));
-      g.addColorStop(0.45, HEX_RGBA(col, a * 0.42));
-      g.addColorStop(1, 'rgba(0,0,0,0)');
+      g.addColorStop(0, HEX_RGBA(col, a)); g.addColorStop(0.45, HEX_RGBA(col, a * 0.42)); g.addColorStop(1, 'rgba(0,0,0,0)');
       c.save(); c.translate(x, y); c.scale(rx / Math.max(rx, ry), ry / Math.max(rx, ry));
       c.fillStyle = g; c.beginPath(); c.arc(0, 0, Math.max(rx, ry), 0, Math.PI * 2); c.fill();
       c.restore();
     };
-    // Тёплый главный софтбокс таверны + холодный контровой блик + яркие студийные полосы для отражений металла
-    addSoftbox(140, 54, 110, 48, '#fff4dc', 0.98);
-    addSoftbox(385, 68, 92, 42, '#c7e3ff', 0.85);
-    addSoftbox(256, 26, 150, 22, '#ffffff', 0.65);
-    addSoftbox(90, 140, 70, 30, '#f59e0b', 0.35);
-    addSoftbox(420, 145, 70, 30, '#818cf8', 0.3);
+    soft(140, 54, 115, 50, '#fff4dc', 0.98);
+    soft(385, 68, 95, 44, '#c7e3ff', 0.88);
+    soft(256, 24, 155, 22, '#ffffff', 0.70);
+    soft(90, 140, 75, 32, '#f59e0b', 0.35);
+    soft(420, 145, 75, 32, '#818cf8', 0.32);
 
     const tex = new THREE.CanvasTexture(cv);
     tex.mapping = THREE.EquirectangularReflectionMapping;
     tex.encoding = THREE.sRGBEncoding;
     const pmrem = new THREE.PMREMGenerator(renderer);
     pmrem.compileEquirectangularShader();
-    const envRT = pmrem.fromEquirectangular(tex);
-    tex.dispose();
-    pmrem.dispose();
-    return envRT.texture;
+    const rt = pmrem.fromEquirectangular(tex);
+    tex.dispose(); pmrem.dispose();
+    return rt.texture;
   }
 
   let TRAY_TEX_CACHE = null;
   function GET_TRAY_TEXTURES(THREE) {
     if (TRAY_TEX_CACHE) return TRAY_TEX_CACHE;
-
-    // 1. Глубокий бархат таверны (цвет + ворсистый bump)
     const vCv = document.createElement('canvas'); vCv.width = 512; vCv.height = 512;
     const vc = vCv.getContext('2d');
     const vg = vc.createRadialGradient(256, 256, 20, 256, 256, 320);
-    vg.addColorStop(0, '#1e352b');   // благородный глубокий изумрудно-таверновый бархат
-    vg.addColorStop(0.55, '#13241d');
-    vg.addColorStop(1, '#09120f');
+    vg.addColorStop(0, '#1e362b'); vg.addColorStop(0.55, '#13241d'); vg.addColorStop(1, '#09120f');
     vc.fillStyle = vg; vc.fillRect(0, 0, 512, 512);
 
     const vbCv = document.createElement('canvas'); vbCv.width = 512; vbCv.height = 512;
     const vbc = vbCv.getContext('2d');
     vbc.fillStyle = '#808080'; vbc.fillRect(0, 0, 512, 512);
-
-    // Микро-ворс бархата
-    for (let i = 0; i < 16000; i++) {
+    for (let i = 0; i < 14000; i++) {
       const x = Math.random() * 512, y = Math.random() * 512;
-      const b = Math.random() > 0.5 ? 1 : 0;
-      vc.fillStyle = b ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.06)';
+      const b = i & 1;
+      vc.fillStyle = b ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.058)';
       vc.fillRect(x, y, 2, 1.5);
-      vbc.fillStyle = b ? 'rgba(215,215,215,0.22)' : 'rgba(45,45,45,0.22)';
+      vbc.fillStyle = b ? 'rgba(210,210,210,0.22)' : 'rgba(50,50,50,0.22)';
       vbc.fillRect(x, y, 2, 2);
     }
-    // Золотая тисненая восьмиугольная кайма на сукне
     const drawOct = (ctx2, r, col, lw) => {
       ctx2.strokeStyle = col; ctx2.lineWidth = lw;
       ctx2.beginPath();
@@ -600,28 +853,25 @@
       }
       ctx2.closePath(); ctx2.stroke();
     };
-    drawOct(vc, 224, 'rgba(210,178,120,0.34)', 3);
+    drawOct(vc, 224, 'rgba(210,178,120,0.36)', 3);
     drawOct(vc, 212, 'rgba(210,178,120,0.16)', 1.5);
     drawOct(vbc, 224, '#303030', 4);
 
-    const velvetMap = new THREE.CanvasTexture(vCv);
-    velvetMap.encoding = THREE.sRGBEncoding;
+    const velvetMap = new THREE.CanvasTexture(vCv); velvetMap.encoding = THREE.sRGBEncoding;
     const velvetBump = new THREE.CanvasTexture(vbCv);
 
-    // 2. Лакированное тёмное дерево (орех) для бортиков лотка
     const wCv = document.createElement('canvas'); wCv.width = 512; wCv.height = 256;
     const wc = wCv.getContext('2d');
     const wg = wc.createLinearGradient(0, 0, 0, 256);
-    wg.addColorStop(0, '#3a2214'); wg.addColorStop(0.5, '#2b170c'); wg.addColorStop(1, '#1e0f07');
+    wg.addColorStop(0, '#3e2415'); wg.addColorStop(0.5, '#2b170c'); wg.addColorStop(1, '#1c0e06');
     wc.fillStyle = wg; wc.fillRect(0, 0, 512, 256);
 
     const wbCv = document.createElement('canvas'); wbCv.width = 512; wbCv.height = 256;
     const wbc = wbCv.getContext('2d');
     wbc.fillStyle = '#808080'; wbc.fillRect(0, 0, 512, 256);
-
     for (let y = 0; y < 256; y += 2) {
       const wave = Math.sin(y * 0.14) * 0.5 + Math.sin(y * 0.043) * 0.5;
-      wc.strokeStyle = wave > 0 ? `rgba(110,66,36,${0.12 + wave * 0.12})` : `rgba(14,7,3,${0.18 - wave * 0.14})`;
+      wc.strokeStyle = wave > 0 ? `rgba(116,68,38,${0.12 + wave * 0.12})` : `rgba(14,7,3,${0.18 - wave * 0.14})`;
       wc.lineWidth = 1.6;
       wc.beginPath();
       for (let x = 0; x <= 512; x += 24) {
@@ -633,11 +883,9 @@
       wbc.lineWidth = 1.5;
       wbc.beginPath(); wbc.moveTo(0, y); wbc.lineTo(512, y); wbc.stroke();
     }
-    const woodMap = new THREE.CanvasTexture(wCv);
-    woodMap.encoding = THREE.sRGBEncoding;
+    const woodMap = new THREE.CanvasTexture(wCv); woodMap.encoding = THREE.sRGBEncoding;
     woodMap.wrapS = woodMap.wrapT = THREE.RepeatWrapping;
-    const woodBump = new THREE.CanvasTexture(wbCv);
-    woodBump.wrapS = woodBump.wrapT = THREE.RepeatWrapping;
+    const woodBump = new THREE.CanvasTexture(wbCv); woodBump.wrapS = woodBump.wrapT = THREE.RepeatWrapping;
 
     TRAY_TEX_CACHE = { velvetMap, velvetBump, woodMap, woodBump };
     return TRAY_TEX_CACHE;
@@ -647,36 +895,32 @@
     const group = new THREE.Group();
     const { velvetMap, velvetBump, woodMap, woodBump } = GET_TRAY_TEXTURES(THREE);
 
-    // Восьмиугольное бархатное дно (повернуто на Math.PI/8 чтобы грани были ровными сверху/снизу/слева/справа)
-    const floorGeom = new THREE.CylinderGeometry(trayRadius, trayRadius, 0.16, 8);
+    const floorGeom = new THREE.CylinderGeometry(trayRadius, trayRadius, 0.18, 8);
     const floorMat = new THREE.MeshStandardMaterial({
-      map: velvetMap, bumpMap: velvetBump, bumpScale: 0.035,
-      roughness: 0.92, metalness: 0.04
+      map: velvetMap, bumpMap: velvetBump, bumpScale: 0.035, roughness: 0.92, metalness: 0.04
     });
     const floor = new THREE.Mesh(floorGeom, floorMat);
-    floor.position.y = -0.08;
+    floor.position.y = -0.09;
     floor.rotation.y = Math.PI / 8;
     floor.receiveShadow = true;
     group.add(floor);
 
-    // 8 массивных деревянных бортиков + 8 латунных угловых накладок с клёпками
     const woodMat = new THREE.MeshPhysicalMaterial({
       map: woodMap, bumpMap: woodBump, bumpScale: 0.025,
-      roughness: 0.34, metalness: 0.08, clearcoat: 0.58, clearcoatRoughness: 0.24
+      roughness: 0.32, metalness: 0.08, clearcoat: 0.62, clearcoatRoughness: 0.22
     });
-    const brassMat = new THREE.MeshStandardMaterial({
-      color: 0xd8b26a, metalness: 0.9, roughness: 0.24
-    });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xdab46c, metalness: 0.92, roughness: 0.22 });
 
-    const sideLen = 2 * trayRadius * Math.sin(Math.PI / 8) + 0.32;
-    const apothem = trayRadius * Math.cos(Math.PI / 8) + 0.16;
-    const wallH = 0.62;
-    const wallT = 0.38;
+    const sideLen = 2 * trayRadius * Math.sin(Math.PI / 8) + 0.34;
+    const apothem = trayRadius * Math.cos(Math.PI / 8) + 0.17;
+    const wallH = 0.66;
+    const wallT = 0.40;
 
     const wallGeom = new THREE.BoxGeometry(sideLen, wallH, wallT);
-    const lipGeom = new THREE.BoxGeometry(sideLen + 0.06, 0.09, wallT + 0.08);
-    const cornerGeom = new THREE.CylinderGeometry(0.24, 0.27, wallH + 0.06, 6);
-    const rivetGeom = new THREE.SphereGeometry(0.065, 10, 8);
+    const lipGeom = new THREE.BoxGeometry(sideLen + 0.06, 0.10, wallT + 0.08);
+    const trimGeom = new THREE.BoxGeometry(sideLen - 0.18, 0.045, 0.045);
+    const cornerGeom = new THREE.CylinderGeometry(0.25, 0.28, wallH + 0.08, 6);
+    const rivetGeom = new THREE.SphereGeometry(0.068, 10, 8);
 
     for (let k = 0; k < 8; k++) {
       const ang = k * (Math.PI / 4);
@@ -686,200 +930,126 @@
       wall.castShadow = true; wall.receiveShadow = true;
       group.add(wall);
 
-      // Верхняя лакированная фаска-поручень
       const lip = new THREE.Mesh(lipGeom, woodMat);
       lip.position.set(Math.sin(ang) * apothem, wallH * 0.92, Math.cos(ang) * apothem);
       lip.rotation.y = ang;
       lip.castShadow = true; lip.receiveShadow = true;
       group.add(lip);
 
-      // Латунный уголок на стыке бортиков
+      // Тонкая латунная инкрустация вдоль внутреннего края бортика
+      const trim = new THREE.Mesh(trimGeom, brassMat);
+      trim.position.set(Math.sin(ang) * (apothem - wallT * 0.48), 0.04, Math.cos(ang) * (apothem - wallT * 0.48));
+      trim.rotation.y = ang;
+      group.add(trim);
+
       const cAng = ang + Math.PI / 8;
-      const cDist = trayRadius + 0.17;
+      const cDist = trayRadius + 0.18;
       const corner = new THREE.Mesh(cornerGeom, brassMat);
       corner.position.set(Math.sin(cAng) * cDist, wallH * 0.44, Math.cos(cAng) * cDist);
       corner.castShadow = true; corner.receiveShadow = true;
       group.add(corner);
 
       const rivet = new THREE.Mesh(rivetGeom, brassMat);
-      rivet.position.set(Math.sin(cAng) * cDist, wallH * 0.97, Math.cos(cAng) * cDist);
+      rivet.position.set(Math.sin(cAng) * cDist, wallH * 0.98, Math.cos(cAng) * cDist);
       group.add(rivet);
     }
-
     return group;
   }
 
-  // Генератор рельефных текстур для КАЖДОЙ ГРАНИ куба (albedo + bumpMap + emissiveMap)
-  function CREATE_FACE_MATERIAL(THREE, label, faceUvs, prof, sides, isWinCrit20, isWinCrit1) {
-    const sz = 256;
-    const cMap = document.createElement('canvas'); cMap.width = sz; cMap.height = sz;
-    const cm = cMap.getContext('2d');
-
-    const cBump = document.createElement('canvas'); cBump.width = sz; cBump.height = sz;
-    const cb = cBump.getContext('2d');
-
-    const cEm = document.createElement('canvas'); cEm.width = sz; cEm.height = sz;
-    const ce = cEm.getContext('2d');
-
-    // 1. Базовая заливка материала грани
-    const gBg = cm.createRadialGradient(sz * 0.42, sz * 0.36, 12, sz * 0.5, sz * 0.5, sz * 0.65);
-    gBg.addColorStop(0, prof.faceAccent);
-    gBg.addColorStop(1, prof.baseHex);
-    cm.fillStyle = gBg; cm.fillRect(0, 0, sz, sz);
-
-    cb.fillStyle = '#a8a8a8'; cb.fillRect(0, 0, sz, sz);
-    ce.fillStyle = '#000000'; ce.fillRect(0, 0, sz, sz);
-
-    // 2. Фактура материала (трещины, волокна, звёзды, шестерёнки, чешуя, камень)
-    const pat = prof.pattern || 'stone';
-    if (pat === 'wood' || pat === 'bone') {
-      for (let i = 0; i < 42; i++) {
-        const y = (i / 42) * sz;
-        cm.strokeStyle = pat === 'bone' ? 'rgba(60,45,30,0.08)' : 'rgba(20,10,4,0.22)';
-        cm.lineWidth = 1.5 + (i % 3);
-        cm.beginPath(); cm.moveTo(0, y); cm.bezierCurveTo(sz * 0.33, y + 8, sz * 0.66, y - 8, sz, y); cm.stroke();
-        cb.strokeStyle = 'rgba(70,70,70,0.28)';
-        cb.beginPath(); cb.moveTo(0, y); cb.lineTo(sz, y); cb.stroke();
-      }
-    } else if (pat === 'stone' || pat === 'metal') {
-      for (let i = 0; i < 420; i++) {
-        const x = Math.random() * sz, y = Math.random() * sz, r = 1 + Math.random() * 2.5;
-        cm.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.12)';
-        cm.fillRect(x, y, r, r);
-        cb.fillStyle = i % 2 === 0 ? 'rgba(205,205,205,0.25)' : 'rgba(65,65,65,0.25)';
-        cb.fillRect(x, y, r, r);
-      }
-    } else if (pat === 'cracks_fire' || pat === 'cracks_void' || pat === 'cracks_bolt') {
-      const crCol = pat === 'cracks_fire' ? '#fb923c' : (pat === 'cracks_void' ? '#c084fc' : '#7dd3fc');
-      for (let k = 0; k < 5; k++) {
-        let px = 30 + Math.random() * (sz - 60), py = 30 + Math.random() * (sz - 60);
-        cm.strokeStyle = HEX_RGBA(crCol, 0.72); cm.lineWidth = 2.2;
-        cb.strokeStyle = '#181818'; cb.lineWidth = 4;
-        ce.strokeStyle = crCol; ce.lineWidth = 2.6;
-        cm.beginPath(); cb.beginPath(); ce.beginPath();
-        cm.moveTo(px, py); cb.moveTo(px, py); ce.moveTo(px, py);
-        for (let s = 0; s < 4; s++) {
-          px += (Math.random() - 0.5) * 65; py += (Math.random() - 0.5) * 65;
-          cm.lineTo(px, py); cb.lineTo(px, py); ce.lineTo(px, py);
-        }
-        cm.stroke(); cb.stroke(); ce.stroke();
-      }
-    } else if (pat === 'stars' || pat === 'opal') {
-      for (let i = 0; i < 42; i++) {
-        const x = 18 + Math.random() * (sz - 36), y = 18 + Math.random() * (sz - 36);
-        const r = 0.8 + Math.random() * 2.2;
-        const sc = pat === 'opal' ? ['#f9a8d4', '#fde047', '#34d399', '#7dd3fc', '#c084fc'][i % 5] : (i % 3 === 0 ? '#fef08a' : '#e0f2fe');
-        cm.fillStyle = sc; cm.beginPath(); cm.arc(x, y, r, 0, Math.PI * 2); cm.fill();
-        ce.fillStyle = sc; ce.beginPath(); ce.arc(x, y, r * 1.15, 0, Math.PI * 2); ce.fill();
-      }
-    } else if (pat === 'clockwork') {
-      cm.strokeStyle = HEX_RGBA(prof.edgeHex, 0.32); cm.lineWidth = 2;
-      cb.strokeStyle = '#555555'; cb.lineWidth = 3;
-      cm.beginPath(); cm.arc(sz * 0.5, sz * 0.5, sz * 0.31, 0, Math.PI * 2); cm.stroke();
-      cb.beginPath(); cb.arc(sz * 0.5, sz * 0.5, sz * 0.31, 0, Math.PI * 2); cb.stroke();
-      for (let k = 0; k < 12; k++) {
-        const a = (Math.PI * 2 * k) / 12;
-        cm.beginPath();
-        cm.moveTo(sz * 0.5 + Math.cos(a) * sz * 0.27, sz * 0.5 + Math.sin(a) * sz * 0.27);
-        cm.lineTo(sz * 0.5 + Math.cos(a) * sz * 0.34, sz * 0.5 + Math.sin(a) * sz * 0.34);
-        cm.stroke();
-      }
-    } else if (pat === 'scales') {
-      cm.strokeStyle = 'rgba(134,239,172,0.18)'; cm.lineWidth = 1.5;
-      for (let r = 0; r < 8; r++) {
-        for (let c2 = 0; c2 < 8; c2++) {
-          const sx = c2 * 36 + (r % 2) * 18, sy = r * 30;
-          cm.beginPath(); cm.arc(sx, sy, 18, 0, Math.PI); cm.stroke();
-        }
-      }
+  function GET_OR_CREATE_ENGINE(THREE) {
+    if (ENGINE) return ENGINE;
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    } catch (e) {
+      return null;
     }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.18;
+    renderer.outputEncoding = THREE.sRGBEncoding;
 
-    // 3. Декоративная внутренняя гравированная окантовка по точному контуру грани (UV-полигон!)
-    const tracePoly = (ctx2, shrink) => {
-      ctx2.beginPath();
-      faceUvs.forEach((uv, i) => {
-        const px = (0.5 + (uv[0] - 0.5) * shrink) * sz;
-        const py = (1 - (0.5 + (uv[1] - 0.5) * shrink)) * sz;
-        if (i === 0) ctx2.moveTo(px, py); else ctx2.lineTo(px, py);
-      });
-      ctx2.closePath();
+    const scene = new THREE.Scene();
+    const envMap = CREATE_STUDIO_ENVMAP(THREE, renderer);
+    scene.environment = envMap;
+
+    const camera = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 60);
+
+    const hemi = new THREE.HemisphereLight(0xfff5e4, 0x16121c, 0.62);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xfff0d6, 1.58);
+    keyLight.position.set(-4.4, 9.2, 4.6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 1024;
+    keyLight.shadow.mapSize.height = 1024;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 24;
+    const scDim = 5.2;
+    keyLight.shadow.camera.left = -scDim; keyLight.shadow.camera.right = scDim;
+    keyLight.shadow.camera.top = scDim; keyLight.shadow.camera.bottom = -scDim;
+    keyLight.shadow.bias = -0.0012;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.74);
+    rimLight.position.set(5.4, 4.6, -4.8);
+    scene.add(rimLight);
+
+    const elemPointLight = new THREE.PointLight(0xd2b278, 0.5, 10);
+    elemPointLight.position.set(0, 1.8, 0);
+    scene.add(elemPointLight);
+
+    const trayGroup = BUILD_WOOD_VELVET_TRAY(THREE, 3.55);
+    scene.add(trayGroup);
+
+    const diceGroup = new THREE.Group();
+    scene.add(diceGroup);
+
+    const decalGroup = new THREE.Group();
+    scene.add(decalGroup);
+
+    const maxPts = 160;
+    const pPos = new Float32Array(maxPts * 3);
+    const pCol = new Float32Array(maxPts * 3);
+    for (let i = 0; i < maxPts; i++) pPos[i * 3 + 1] = -50;
+    const pGeom = new THREE.BufferGeometry();
+    pGeom.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    pGeom.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
+    const pMat = new THREE.PointsMaterial({
+      size: 0.16, vertexColors: true, transparent: true, opacity: 0.92,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    });
+    const pointsMesh = new THREE.Points(pGeom, pMat);
+    scene.add(pointsMesh);
+
+    const decalGeom = new THREE.PlaneGeometry(2.65, 2.65);
+
+    ENGINE = {
+      THREE, renderer, scene, envMap, camera, elemPointLight,
+      trayGroup, diceGroup, decalGroup, decalGeom,
+      pointsMesh, pGeom, pPos, pCol, maxPts,
+      rafId: 0
     };
-    tracePoly(cm, 0.87);
-    cm.strokeStyle = HEX_RGBA(isWinCrit20 ? '#fde047' : (isWinCrit1 ? '#ef4444' : prof.edgeHex), 0.72);
-    cm.lineWidth = 3.2; cm.stroke();
-
-    tracePoly(cb, 0.87);
-    cb.strokeStyle = '#363636'; cb.lineWidth = 4.5; cb.stroke();
-
-    if (prof.emissiveInt > 0.1 || isWinCrit20 || isWinCrit1) {
-      tracePoly(ce, 0.87);
-      ce.strokeStyle = isWinCrit20 ? '#fde047' : (isWinCrit1 ? '#ef4444' : prof.emissiveHex);
-      ce.lineWidth = 3; ce.stroke();
-    }
-
-    // 4. Глубоко выгравированная ЦИФРА строго в центре грани!
-    const txt = String(label);
-    const fontFamily = prof.fontStyle === 'gothic' ? '"Palatino Linotype", Georgia, serif'
-      : (prof.fontStyle === 'astral' ? '"Trebuchet MS", Georgia, serif' : 'Georgia, serif');
-    const baseFont = sides >= 20 ? 84 : (sides >= 12 ? 96 : (sides === 10 ? 88 : 112));
-    const fontPx = txt.length >= 2 ? Math.round(baseFont * 0.84) : baseFont;
-    const inkCol = isWinCrit20 ? '#fef9c3' : (isWinCrit1 ? '#fecaca' : prof.inkHex);
-
-    // Рельефное углубление цифры на bumpMap (чёрное = вдавлено в материал, светлый ободок = край фаски)
-    cb.font = `900 ${fontPx}px ${fontFamily}`;
-    cb.textAlign = 'center'; cb.textBaseline = 'middle';
-    cb.strokeStyle = '#e8e8e8'; cb.lineWidth = 6; cb.strokeText(txt, sz * 0.5, sz * 0.52);
-    cb.fillStyle = '#0e0e0e'; cb.fillText(txt, sz * 0.5, sz * 0.52);
-
-    // Цветная цифра с контуром глубины на albedo
-    cm.font = `900 ${fontPx}px ${fontFamily}`;
-    cm.textAlign = 'center'; cm.textBaseline = 'middle';
-    cm.strokeStyle = 'rgba(0,0,0,0.65)'; cm.lineWidth = 6; cm.strokeText(txt, sz * 0.5, sz * 0.52);
-    cm.fillStyle = inkCol; cm.fillText(txt, sz * 0.5, sz * 0.52);
-
-    // Подсветка цифры на emissiveMap для магических / стихийных / критовых кубов
-    if (prof.emissiveInt > 0.15 || isWinCrit20 || isWinCrit1) {
-      ce.font = `900 ${fontPx}px ${fontFamily}`;
-      ce.textAlign = 'center'; ce.textBaseline = 'middle';
-      ce.fillStyle = isWinCrit20 ? '#fde047' : (isWinCrit1 ? '#ef4444' : prof.inkHex);
-      ce.fillText(txt, sz * 0.5, sz * 0.52);
-    }
-
-    // Подчёркивание для 6 и 9
-    if (txt === '6' || txt === '9') {
-      const barW = fontPx * 0.44, barH = Math.max(5, fontPx * 0.08), barY = sz * 0.52 + fontPx * 0.46;
-      cm.fillStyle = inkCol; cm.fillRect(sz * 0.5 - barW / 2, barY, barW, barH);
-      cb.fillStyle = '#101010'; cb.fillRect(sz * 0.5 - barW / 2, barY, barW, barH);
-      if (prof.emissiveInt > 0.15 || isWinCrit20 || isWinCrit1) {
-        ce.fillStyle = isWinCrit20 ? '#fde047' : (isWinCrit1 ? '#ef4444' : prof.inkHex);
-        ce.fillRect(sz * 0.5 - barW / 2, barY, barW, barH);
-      }
-    }
-
-    const mapTex = new THREE.CanvasTexture(cMap); mapTex.encoding = THREE.sRGBEncoding; mapTex.anisotropy = 4;
-    const bumpTex = new THREE.CanvasTexture(cBump); bumpTex.anisotropy = 4;
-    const emTex = new THREE.CanvasTexture(cEm); emTex.encoding = THREE.sRGBEncoding;
-
-    const matOpts = {
-      map: mapTex,
-      bumpMap: bumpTex,
-      bumpScale: 0.042,
-      emissive: new THREE.Color(isWinCrit20 ? '#fde047' : (isWinCrit1 ? '#ef4444' : (prof.emissiveInt > 0 ? '#ffffff' : '#000000'))),
-      emissiveMap: emTex,
-      emissiveIntensity: isWinCrit20 ? 1.15 : (isWinCrit1 ? 0.95 : (prof.emissiveInt || 0)),
-      metalness: prof.metalness,
-      roughness: prof.roughness,
-      clearcoat: prof.clearcoat || 0,
-      clearcoatRoughness: 0.16
-    };
-    if (prof.iridescence) {
-      matOpts.iridescence = prof.iridescence;
-      matOpts.iridescenceIOR = 1.45;
-    }
-    return new THREE.MeshPhysicalMaterial(matOpts);
+    return ENGINE;
   }
 
-  // Генератор уникальной 256×256 текстуры стихийного следа на бархате от удара куба!
+  function WARMUP_ENGINE_IDLE() {
+    ENSURE_THREE_LOADED().then((THREE) => {
+      if (!THREE || ENGINE) return;
+      const eng = GET_OR_CREATE_ENGINE(THREE);
+      if (!eng) return;
+      // Прогреваем шейдеры и кэшируем атлас активного скина d20 в фоне!
+      const skin = GET_EQUIPPED_SKIN();
+      GET_BEVELED_GEOMETRY(THREE, 20);
+      GET_DIE_ATLAS_MATERIALS(THREE, skin, 20, 'normal');
+      eng.renderer.setSize(64, 64, false);
+      eng.renderer.render(eng.scene, eng.camera);
+    }).catch(() => {});
+  }
+
+  // Генератор уникальной 256×256 текстуры стихийного следа на бархате
   const DECAL_TEX_CACHE = {};
   function GET_IMPACT_DECAL_TEXTURE(THREE, kind, colHex) {
     const key = `${kind}_${colHex}`;
@@ -899,19 +1069,14 @@
     };
 
     if (kind === 'pentagram_fire') {
-      // 🔥 Огненная пентаграмма в руническом круге (Адское Пламя!)
-      glowBg('#ef4444', 118, 0.55);
-      glowBg('#fb923c', 72, 0.5);
-      c.strokeStyle = '#fde047'; c.shadowBlur = 14; c.shadowColor = '#f97316';
-      c.lineWidth = 3.5;
+      glowBg('#ef4444', 118, 0.55); glowBg('#fb923c', 72, 0.5);
+      c.strokeStyle = '#fde047'; c.shadowBlur = 14; c.shadowColor = '#f97316'; c.lineWidth = 3.5;
       c.beginPath(); c.arc(cx, cy, 96, 0, Math.PI * 2); c.stroke();
       c.lineWidth = 2; c.strokeStyle = '#fb923c';
       c.beginPath(); c.arc(cx, cy, 84, 0, Math.PI * 2); c.stroke();
-      // Пентаграмма (5-конечная звезда)
       c.strokeStyle = '#fef08a'; c.lineWidth = 3.4;
       c.beginPath();
-      const order = [0, 2, 4, 1, 3, 0];
-      order.forEach((idx, i) => {
+      [0, 2, 4, 1, 3, 0].forEach((idx, i) => {
         const a = -Math.PI / 2 + (idx * Math.PI * 2) / 5;
         const px = cx + Math.cos(a) * 82, py = cy + Math.sin(a) * 82;
         if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
@@ -933,13 +1098,10 @@
       glowBg(wGlow, 118, 0.45);
       c.save(); c.translate(cx, cy);
       c.strokeStyle = wCol; c.shadowBlur = 14; c.shadowColor = wGlow; c.lineWidth = 2.8;
-      // Левое и правое стилизованные крылья + центральный нимб
       for (const side of [-1, 1]) {
         for (let f = 0; f < 4; f++) {
-          const len = 98 - f * 14;
-          const ang = -0.35 + f * 0.24;
-          c.beginPath();
-          c.moveTo(side * 16, 12);
+          const len = 98 - f * 14, ang = -0.35 + f * 0.24;
+          c.beginPath(); c.moveTo(side * 16, 12);
           c.quadraticCurveTo(side * len * 0.55, -28 + f * 18, side * len * Math.cos(ang), len * Math.sin(ang));
           c.stroke();
         }
@@ -949,15 +1111,12 @@
     } else if (kind === 'star_prism' || kind === 'star_constellation') {
       glowBg(colHex, 114, 0.48);
       c.strokeStyle = '#ffffff'; c.shadowBlur = 12; c.shadowColor = colHex; c.lineWidth = 2.6;
-      // 8-лучевая звезда
       for (let k = 0; k < 8; k++) {
-        const a = (Math.PI * k) / 4;
-        const r = k % 2 === 0 ? 96 : 58;
+        const a = (Math.PI * k) / 4, r = k % 2 === 0 ? 96 : 58;
         c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); c.stroke();
       }
       c.strokeStyle = HEX_RGBA(colHex, 0.78); c.lineWidth = 1.8;
       c.beginPath(); c.arc(cx, cy, 74, 0, Math.PI * 2); c.stroke();
-      // Точки-звёзды созвездия
       c.fillStyle = '#fef9c3';
       for (let k = 0; k < 6; k++) {
         const a = k * Math.PI / 3 + 0.3;
@@ -970,12 +1129,8 @@
       c.lineWidth = 1.6; c.beginPath(); c.arc(cx, cy, 76, 0, Math.PI * 2); c.stroke();
       for (let k = 0; k < 12; k++) {
         const a = (Math.PI * 2 * k) / 12;
-        c.beginPath();
-        c.moveTo(cx + Math.cos(a) * 76, cy + Math.sin(a) * 76);
-        c.lineTo(cx + Math.cos(a) * 94, cy + Math.sin(a) * 94);
-        c.stroke();
+        c.beginPath(); c.moveTo(cx + Math.cos(a) * 76, cy + Math.sin(a) * 76); c.lineTo(cx + Math.cos(a) * 94, cy + Math.sin(a) * 94); c.stroke();
       }
-      // Стрелки часов
       c.strokeStyle = '#e0f2fe'; c.lineWidth = 3;
       c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx, cy - 64); c.stroke();
       c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + 42, cy + 20); c.stroke();
@@ -985,9 +1140,7 @@
       for (let arm = 0; arm < 3; arm++) {
         c.beginPath();
         for (let s = 0; s <= 40; s++) {
-          const t = s / 40;
-          const a = arm * (Math.PI * 2 / 3) + t * Math.PI * 2.4;
-          const r = 10 + t * 92;
+          const t = s / 40, a = arm * (Math.PI * 2 / 3) + t * Math.PI * 2.4, r = 10 + t * 92;
           const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
           if (s === 0) c.moveTo(px, py); else c.lineTo(px, py);
         }
@@ -999,12 +1152,9 @@
       for (let b = 0; b < 6; b++) {
         const a = (Math.PI * 2 * b) / 6;
         c.beginPath(); c.moveTo(cx, cy);
-        let px = cx, py = cy;
         for (let s = 1; s <= 4; s++) {
           const jitter = (s % 2 === 0 ? 1 : -1) * 0.22;
-          px = cx + Math.cos(a + jitter) * (s * 24);
-          py = cy + Math.sin(a + jitter) * (s * 24);
-          c.lineTo(px, py);
+          c.lineTo(cx + Math.cos(a + jitter) * (s * 24), cy + Math.sin(a + jitter) * (s * 24));
         }
         c.stroke();
       }
@@ -1013,8 +1163,7 @@
       c.strokeStyle = '#e0f2fe'; c.shadowBlur = 10; c.shadowColor = '#7dd3fc'; c.lineWidth = 2.6;
       for (let k = 0; k < 6; k++) {
         const a = (Math.PI * k) / 3;
-        const ex = cx + Math.cos(a) * 94, ey = cy + Math.sin(a) * 94;
-        c.beginPath(); c.moveTo(cx, cy); c.lineTo(ex, ey); c.stroke();
+        c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * 94, cy + Math.sin(a) * 94); c.stroke();
         for (const r of [42, 68]) {
           const bx = cx + Math.cos(a) * r, by = cy + Math.sin(a) * r;
           c.beginPath();
@@ -1050,10 +1199,9 @@
         c.stroke();
       }
     } else {
-      // 'dust' — аккуратная мягкая пыль удара без магии для обычных костей
-      glowBg('#d6cfc2', 78, 0.24);
-      c.strokeStyle = 'rgba(214,207,194,0.22)'; c.lineWidth = 2;
-      c.beginPath(); c.arc(cx, cy, 58, 0, Math.PI * 2); c.stroke();
+      glowBg('#d6cfc2', 78, 0.22);
+      c.strokeStyle = 'rgba(214,207,194,0.20)'; c.lineWidth = 2;
+      c.beginPath(); c.arc(cx, cy, 56, 0, Math.PI * 2); c.stroke();
     }
 
     const tex = new THREE.CanvasTexture(cv);
@@ -1063,35 +1211,214 @@
   }
 
   // ================================================================
-  // 4. CSS: ВИТРИНА + ОКНО АНИМИРОВАННОГО ОСМОТРА + WEBGL АРЕНА
+  // 5. РЕАЛЬНАЯ 3D-ФИЗИКА БРОСКА (8 БОРТИКОВ + СТОЛКНОВЕНИЯ КУБОВ + ТОЧНАЯ ПОСАДКА!)
+  // ================================================================
+  function SIMULATE_DICE_PHYSICS(THREE, diceSpecs, dieScale) {
+    const dt = 1 / 120;
+    const maxSteps = 168; // до 1.40 сек макс.
+    const gravity = -22.5;
+    const innerApothem = 3.55 * Math.cos(Math.PI / 8) - 0.14; // ~3.14
+
+    // 8 внутренних нормалей стенок восьмиугольного лотка (направлены к центру)
+    const walls = [];
+    for (let k = 0; k < 8; k++) {
+      const ang = k * (Math.PI / 4);
+      walls.push({ nx: -Math.sin(ang), nz: -Math.cos(ang) });
+    }
+
+    const n = diceSpecs.length;
+    const throwSide = Math.random() < 0.5 ? -1 : 1; // кидаем то слева-снизу, то справа-снизу для разнообразия!
+
+    const bodies = diceSpecs.map((sp, i) => {
+      const rad = dieScale * 0.88;
+      const spread = (i - (n - 1) / 2) * (dieScale * 1.65);
+      // Точка старта у ближнего бортика
+      let x = throwSide * (1.85 + Math.random() * 0.35) + spread * 0.45;
+      let z = 1.45 + Math.random() * 0.4 + spread * 0.25;
+      const lenXZ = Math.hypot(x, z);
+      if (lenXZ > innerApothem - rad - 0.1) {
+        const sc = (innerApothem - rad - 0.12) / lenXZ;
+        x *= sc; z *= sc;
+      }
+      const y = sp.restY + 1.9 + i * 0.22 + Math.random() * 0.35;
+
+      // Импульс в сторону противоположного деревянного бортика, чтобы кубы реально от него отскакивали!
+      const vx = -throwSide * (4.6 + Math.random() * 2.1) + (Math.random() - 0.5) * 1.4;
+      const vz = -(3.4 + Math.random() * 2.2) + (Math.random() - 0.5) * 1.2;
+      const vy = 0.6 + Math.random() * 1.2;
+
+      return {
+        x, y, z, vx, vy, vz,
+        wx: (Math.random() - 0.5) * 16 + 7,
+        wy: (Math.random() - 0.5) * 14,
+        wz: (Math.random() - 0.5) * 16 - 6,
+        q: new THREE.Quaternion(),
+        rad, restY: sp.restY,
+        frames: [],
+        lastFloorTime: -1, lastWallTime: -1
+      };
+    });
+
+    const events = [];
+    const tmpAxis = new THREE.Vector3();
+    const tmpDq = new THREE.Quaternion();
+    let finalStep = maxSteps - 1;
+
+    for (let step = 0; step < maxSteps; step++) {
+      const tSec = step * dt;
+      let allCalm = step > 85;
+
+      // 1. Интеграция позиций, гравитации, отскоков от пола и 8 деревянных стенок
+      for (let i = 0; i < n; i++) {
+        const b = bodies[i];
+        b.vy += gravity * dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.z += b.vz * dt;
+
+        // Отскок от бархатного пола
+        if (b.y < b.restY) {
+          b.y = b.restY;
+          const impactV = -b.vy;
+          if (impactV > 1.35) {
+            b.vy = impactV * 0.44;
+            b.vx *= 0.80; b.vz *= 0.80;
+            // При ударе о бархат кручение перенаправляется по вектору качения!
+            b.wx = b.vz * 2.2 + (Math.random() - 0.5) * 3.5;
+            b.wz = -b.vx * 2.2 + (Math.random() - 0.5) * 3.5;
+            b.wy *= 0.68;
+            if (tSec - b.lastFloorTime > 0.08) {
+              b.lastFloorTime = tSec;
+              events.push({ t: tSec, type: 'floor', x: b.x, z: b.z, power: Math.min(1, impactV / 9), dieIdx: i });
+            }
+          } else {
+            b.vy = 0;
+            // Трение качения по бархату
+            b.vx *= 0.935; b.vz *= 0.935;
+            b.wx *= 0.91; b.wy *= 0.90; b.wz *= 0.91;
+          }
+        } else {
+          // Сопротивление воздуха
+          b.vx *= 0.996; b.vz *= 0.996;
+        }
+
+        // Отскоки от 8 деревянных бортиков лотка!
+        for (let w = 0; w < 8; w++) {
+          const wl = walls[w];
+          // Расстояние от центра вдоль внешней нормали (-nx, -nz)
+          const distOut = -(b.x * wl.nx + b.z * wl.nz);
+          const limit = innerApothem - b.rad;
+          if (distOut > limit) {
+            const pen = distOut - limit;
+            b.x += wl.nx * pen;
+            b.z += wl.nz * pen;
+            const vn = b.vx * wl.nx + b.vz * wl.nz;
+            if (vn < 0) {
+              const impactW = -vn;
+              b.vx -= (1 + 0.62) * vn * wl.nx;
+              b.vz -= (1 + 0.62) * vn * wl.nz;
+              b.wy += (Math.random() - 0.5) * impactW * 2.6;
+              b.wx *= 0.85; b.wz *= 0.85;
+              if (impactW > 0.9 && tSec - b.lastWallTime > 0.09) {
+                b.lastWallTime = tSec;
+                events.push({ t: tSec, type: 'wall', x: b.x - wl.nx * b.rad * 0.7, z: b.z - wl.nz * b.rad * 0.7, power: Math.min(1, impactW / 7), dieIdx: i });
+              }
+            }
+          }
+        }
+
+        // Интеграция 3D-вращения
+        const wMag = Math.hypot(b.wx, b.wy, b.wz);
+        if (wMag > 0.02) {
+          tmpAxis.set(b.wx / wMag, b.wy / wMag, b.wz / wMag);
+          tmpDq.setFromAxisAngle(tmpAxis, wMag * dt);
+          b.q.premultiply(tmpDq).normalize();
+        }
+      }
+
+      // 2. Упругие столкновения кубов друг с другом!
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const a = bodies[i], b = bodies[j];
+          const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+          const dist = Math.hypot(dx, dy, dz) || 0.001;
+          const minDist = (a.rad + b.rad) * 1.06;
+          if (dist < minDist) {
+            const nx = dx / dist, ny = dy / dist, nz = dz / dist;
+            const overlap = (minDist - dist) * 0.52;
+            a.x -= nx * overlap; a.z -= nz * overlap;
+            b.x += nx * overlap; b.z += nz * overlap;
+            const rvx = b.vx - a.vx, rvy = b.vy - a.vy, rvz = b.vz - a.vz;
+            const relN = rvx * nx + rvy * ny + rvz * nz;
+            if (relN < 0) {
+              const imp = -relN * 0.76;
+              a.vx -= imp * nx; a.vy -= imp * ny * 0.35; a.vz -= imp * nz;
+              b.vx += imp * nx; b.vy += imp * ny * 0.35; b.vz += imp * nz;
+              a.wy += imp * 1.8; b.wy -= imp * 1.8;
+              if (-relN > 0.85) {
+                events.push({ t: tSec, type: 'clack', x: (a.x + b.x) * 0.5, z: (a.z + b.z) * 0.5, power: Math.min(1, -relN / 6), dieIdx: i });
+              }
+            }
+          }
+        }
+      }
+
+      // Запись кадра и проверка остановки
+      for (let i = 0; i < n; i++) {
+        const b = bodies[i];
+        b.frames.push({ x: b.x, y: b.y, z: b.z, q: b.q.clone() });
+        const spd = Math.hypot(b.vx, b.vy, b.vz) + Math.hypot(b.wx, b.wy, b.wz) * 0.14;
+        if (spd > 0.24 || b.y > b.restY + 0.025) allCalm = false;
+      }
+      if (allCalm) { finalStep = step; break; }
+    }
+
+    // Гарантируем, что кубы не прилипли впритык друг к другу в финале и ровно лежат на restY
+    const durSec = Math.max(0.82, finalStep * dt);
+
+    // Магия точного приземления: q(t) = qSim(t) * (qSimEnd^-1 * qTarget)
+    // Сохраняет 100% физические отскоки, смену спина о бортики и замедление, и приземляет ТОЧНО нужной гранью вверх!
+    const tracks = bodies.map((b, i) => {
+      const qEndInv = b.frames[finalStep].q.clone().invert();
+      const qOffset = qEndInv.multiply(diceSpecs[i].qTarget);
+      const baked = b.frames.slice(0, finalStep + 1).map(fr => ({
+        x: fr.x, y: fr.y, z: fr.z,
+        q: fr.q.clone().multiply(qOffset).normalize()
+      }));
+      // Финальный кадр идеально прижат к restY и qTarget
+      const last = baked[baked.length - 1];
+      last.y = b.restY;
+      last.q.copy(diceSpecs[i].qTarget);
+      return { frames: baked, endX: last.x, endZ: last.z, restY: b.restY };
+    });
+
+    return { tracks, events: events.filter(e => e.t <= durSec), durSec, dt };
+  }
+
+  // ================================================================
+  // 6. CSS: ВИТРИНА + ОКНО ОСМОТРА + ПОЛНОЭКРАННАЯ АРЕНА БЕЗ ОБРЕЗКИ ЛОТКА
   // ================================================================
   function ENSURE_DICE_FX_CSS() {
-    if (document.getElementById('dice-fx-css-v6')) return;
+    if (document.getElementById('dice-fx-css-v65')) return;
+    document.getElementById('dice-fx-css-v6')?.remove();
     const st = document.createElement('style');
-    st.id = 'dice-fx-css-v6';
+    st.id = 'dice-fx-css-v65';
     st.textContent = `
       @keyframes dfx6Float {
         0%, 100% { transform: translateY(3px); }
         50%      { transform: translateY(-6px); }
       }
       @keyframes dfx6CardPop {
-        0%   { opacity: 0; transform: translateY(14px) scale(0.94); }
-        100% { opacity: 1; transform: translateY(0) scale(1); }
+        0%   { opacity: 0; transform: translate(-50%, 16px) scale(0.94); }
+        100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
       }
 
-      /* Витрина в карточке Профиля */
       .dfx4-card-stage {
-        position: relative;
-        height: 146px;
-        border-radius: 10px;
+        position: relative; height: 146px; border-radius: 10px;
         background: radial-gradient(ellipse at 50% 24%, rgba(255,255,255,0.05) 0%, #141218 58%, #0c0b0f 100%);
         border: 1px solid var(--ui-border, #3e372f);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-        cursor: pointer;
-        transition: border-color 0.2s ease;
+        display: flex; align-items: center; justify-content: center;
+        overflow: hidden; cursor: pointer; transition: border-color 0.2s ease;
       }
       .dfx4-card-stage:hover { border-color: var(--ui-accent, #d2b278); }
       .dfx4-test-btn {
@@ -1104,79 +1431,50 @@
       }
       .dfx4-card-stage:hover .dfx4-test-btn { opacity: 1; border-color: var(--ui-accent, #d2b278) !important; }
 
-      .dfx6-thumb-wrap {
-        position: relative; display: inline-flex; align-items: center; justify-content: center;
-        perspective: 640px; user-select: none;
-      }
-      .dfx6-thumb-img {
-        display: block; width: 100%; height: 100%; object-fit: contain;
-        filter: drop-shadow(0 8px 14px rgba(0,0,0,0.72));
-        transition: transform 0.22s ease;
-      }
+      .dfx6-thumb-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; user-select: none; }
+      .dfx6-thumb-img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 8px 14px rgba(0,0,0,0.72)); transition: transform 0.22s ease; }
       .dfx4-card-stage:hover .dfx6-thumb-img { transform: translateY(-3px) scale(1.05); }
 
-      /* Окно анимированного осмотра реликвии */
       .dfx6-inspect-stage {
-        position: relative;
-        height: 268px;
-        border-radius: 12px;
+        position: relative; height: 268px; border-radius: 12px;
         background: radial-gradient(ellipse at 50% 44%, #1d1924 0%, #0d0b11 72%, #08070b 100%);
         border: 1px solid var(--ui-border-strong, #695c4c);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-        margin-bottom: 12px;
-        perspective: 760px;
-      }
-      .dfx6-inspect-canvas {
-        position: absolute; inset: 0; width: 100%; height: 100%;
-        pointer-events: none; z-index: 2; display: block;
-      }
-      .dfx6-inspect-fg {
-        position: absolute; inset: 0; width: 100%; height: 100%;
-        pointer-events: none; z-index: 5; display: block;
-      }
-      .dfx6-inspect-art-wrap {
-        position: relative; z-index: 4;
-        width: 196px; height: 196px;
         display: flex; align-items: center; justify-content: center;
-        transform-style: preserve-3d;
-        transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        overflow: hidden; margin-bottom: 12px; perspective: 760px;
       }
-      .dfx6-inspect-art {
-        width: 100%; height: 100%; object-fit: contain;
-        filter: drop-shadow(0 14px 24px rgba(0,0,0,0.82));
-        pointer-events: none; -webkit-user-drag: none;
+      .dfx6-inspect-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; display: block; }
+      .dfx6-inspect-fg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 5; display: block; }
+      .dfx6-inspect-art-wrap {
+        position: relative; z-index: 4; width: 196px; height: 196px;
+        display: flex; align-items: center; justify-content: center;
+        transform-style: preserve-3d; transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
       }
+      .dfx6-inspect-art { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 14px 24px rgba(0,0,0,0.82)); pointer-events: none; -webkit-user-drag: none; }
       .dfx6-inspect-art.is-float { animation: dfx6Float 3.6s ease-in-out infinite; }
 
-      /* WebGL Арена броска */
+      /* Полноэкранная WebGL-арена — НИКАКОЙ обрезки лотка! */
       .dfx6-arena {
         position: fixed; inset: 0; z-index: 99200;
-        background: radial-gradient(ellipse at 50% 42%, rgba(20,17,24,0.88) 0%, rgba(6,5,9,0.96) 100%);
-        backdrop-filter: blur(6px);
-        display: flex; flex-direction: column; align-items: center; justify-content: center;
-        padding: 12px;
-      }
-      .dfx6-webgl-box {
-        position: relative;
-        width: min(820px, 96vw);
-        height: min(440px, 58vh);
-        border-radius: 14px;
+        background: radial-gradient(ellipse at 50% 44%, rgba(20,17,24,0.82) 0%, rgba(6,5,9,0.94) 100%);
+        backdrop-filter: blur(5px);
         overflow: hidden;
-        cursor: pointer;
       }
+      .dfx6-webgl-full {
+        position: fixed; inset: 0; width: 100vw; height: 100vh;
+        z-index: 2; cursor: pointer;
+      }
+      .dfx6-webgl-full canvas { display: block; width: 100% !important; height: 100% !important; }
       .dfx6-result-card {
-        margin-top: 8px;
-        background: var(--ui-panel2, #161412);
+        position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+        z-index: 6;
+        background: rgba(22, 20, 18, 0.95);
         border: 1.5px solid var(--dfx-res-col, #d2b278);
         border-radius: 13px;
         padding: 11px 16px;
-        min-width: min(400px, 92vw);
+        min-width: min(410px, 92vw);
         max-width: 94vw;
-        box-shadow: 0 18px 46px rgba(0,0,0,0.88);
-        animation: dfx6CardPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        box-shadow: 0 18px 48px rgba(0,0,0,0.9);
+        animation: dfx6CardPop 0.26s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       }
       .dfx5-skin-grid {
         display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
@@ -1196,7 +1494,7 @@
   }
 
   // ================================================================
-  // 5. ПРЕВЬЮ В СЕТКЕ + ОКНО АНИМИРОВАННОГО ОСМОТРА РЕЛИКВИИ
+  // 7. ПРЕВЬЮ В СЕТКЕ + ОКНО АНИМИРОВАННОГО ОСМОТРА РЕЛИКВИИ
   // ================================================================
   window.DICE_RENDER_SHOWCASE_HTML = function(itemOrSkin, size = 118, opts = {}) {
     ENSURE_DICE_FX_CSS();
@@ -1205,25 +1503,17 @@
     if (opts.static) {
       return `<img src="${ESC(imgUrl)}" alt="${ESC(s.name || 'Куб')}" width="${size}" height="${size}" style="width:${size}px; height:${size}px; object-fit:contain; display:inline-block; vertical-align:middle;" loading="lazy">`;
     }
-    return `
-      <span class="dfx6-thumb-wrap" style="width:${size}px; height:${size}px;">
-        <img src="${ESC(imgUrl)}" alt="${ESC(s.name || 'Куб')}" class="dfx6-thumb-img" loading="lazy">
-      </span>`;
+    return `<span class="dfx6-thumb-wrap" style="width:${size}px; height:${size}px;"><img src="${ESC(imgUrl)}" alt="${ESC(s.name || 'Куб')}" class="dfx6-thumb-img" loading="lazy"></span>`;
   };
 
   window.DICE_RENDER_PREVIEW_SVG = function(skinCfg, size = 64) {
     return window.DICE_RENDER_SHOWCASE_HTML(skinCfg, size, { static: true });
   };
+  window.DICE_ACTIVATE_FX_IN = function() {};
 
-  window.DICE_ACTIVATE_FX_IN = function() {
-    // Лёгкая сетка Профиля теперь не грузит 55 canvas одновременно — вся магия в 60fps включается в окне осмотра и при броске!
-  };
-
-  // Уникальный 60fps Canvas-рендерер стихий для Окна осмотра реликвии!
   function MOUNT_INSPECT_ELEMENT_FX(bgCanvas, fgCanvas, prof, skin) {
     if (!bgCanvas || !fgCanvas) return;
-    const bgCtx = bgCanvas.getContext('2d');
-    const fgCtx = fgCanvas.getContext('2d');
+    const bgCtx = bgCanvas.getContext('2d'), fgCtx = fgCanvas.getContext('2d');
     if (!bgCtx || !fgCtx) return;
 
     const fx = prof.inspectFx || 'none';
@@ -1234,13 +1524,11 @@
     let W = 0, H = 0;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const sync = () => {
-      const nw = bgCanvas.clientWidth || 520;
-      const nh = bgCanvas.clientHeight || 268;
+      const nw = bgCanvas.clientWidth || 520, nh = bgCanvas.clientHeight || 268;
       if (nw !== W || nh !== H) {
         W = nw; H = nh;
         [bgCanvas, fgCanvas].forEach((cv, idx) => {
-          cv.width = Math.round(W * dpr);
-          cv.height = Math.round(H * dpr);
+          cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
           (idx === 0 ? bgCtx : fgCtx).setTransform(dpr, 0, 0, dpr, 0, 0);
         });
       }
@@ -1261,9 +1549,7 @@
       if (a <= 0.03) return;
       ctx.save(); ctx.translate(x, y);
       const g = ctx.createLinearGradient(-len, 0, len, 0);
-      g.addColorStop(0, 'rgba(255,255,255,0)');
-      g.addColorStop(0.5, HEX_RGBA(hex, a));
-      g.addColorStop(1, 'rgba(255,255,255,0)');
+      g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, HEX_RGBA(hex, a)); g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.ellipse(0, 0, len, Math.max(0.8, len * 0.11), 0, 0, Math.PI * 2); ctx.fill();
       ctx.rotate(Math.PI / 2);
@@ -1275,104 +1561,71 @@
     const tick = () => {
       if (!bgCanvas.isConnected) return;
       if (document.hidden) { requestAnimationFrame(tick); return; }
-      sync();
-      t += 0.017;
-      bgCtx.clearRect(0, 0, W, H);
-      fgCtx.clearRect(0, 0, W, H);
+      sync(); t += 0.017;
+      bgCtx.clearRect(0, 0, W, H); fgCtx.clearRect(0, 0, W, H);
 
-      const cx = W * 0.5, cy = H * 0.52;
-      const floorY = H * 0.83;
-
-      // Мягкая подложка света под артефактом
+      const cx = W * 0.5, cy = H * 0.52, floorY = H * 0.83;
       const aura = bgCtx.createRadialGradient(cx, cy, 12, cx, cy, 155);
       aura.addColorStop(0, HEX_RGBA(col1, fx === 'none' ? 0.12 : 0.26));
       aura.addColorStop(0.6, HEX_RGBA(col2, fx === 'none' ? 0.04 : 0.09));
       aura.addColorStop(1, 'rgba(0,0,0,0)');
-      bgCtx.fillStyle = aura;
-      bgCtx.fillRect(0, 0, W, H);
+      bgCtx.fillStyle = aura; bgCtx.fillRect(0, 0, W, H);
 
-      // === УНИКАЛЬНЫЕ ФОНОВЫЕ СТИХИЙНЫЕ СЦЕНЫ ===
       if (fx === 'pentagram_fire') {
-        // 🔥 Адское Пламя: пылающая 3D-пентаграмма на полу + задний огненный портал!
-        bgCtx.save();
-        bgCtx.translate(cx, floorY);
-        bgCtx.scale(1, 0.30);
-        bgCtx.rotate(t * 0.28);
-        bgCtx.strokeStyle = HEX_RGBA('#f97316', 0.72);
-        bgCtx.shadowBlur = 16; bgCtx.shadowColor = '#ef4444';
-        bgCtx.lineWidth = 2.4;
+        bgCtx.save(); bgCtx.translate(cx, floorY); bgCtx.scale(1, 0.30); bgCtx.rotate(t * 0.28);
+        bgCtx.strokeStyle = HEX_RGBA('#f97316', 0.72); bgCtx.shadowBlur = 16; bgCtx.shadowColor = '#ef4444'; bgCtx.lineWidth = 2.4;
         bgCtx.beginPath(); bgCtx.arc(0, 0, 126, 0, Math.PI * 2); bgCtx.stroke();
-        bgCtx.strokeStyle = HEX_RGBA('#fde047', 0.84);
-        bgCtx.lineWidth = 2.2;
+        bgCtx.strokeStyle = HEX_RGBA('#fde047', 0.84); bgCtx.lineWidth = 2.2;
         bgCtx.beginPath();
         [0, 2, 4, 1, 3, 0].forEach((idx, i) => {
           const a = -Math.PI / 2 + (idx * Math.PI * 2) / 5;
           const px = Math.cos(a) * 116, py = Math.sin(a) * 116;
           if (i === 0) bgCtx.moveTo(px, py); else bgCtx.lineTo(px, py);
         });
-        bgCtx.stroke();
-        bgCtx.restore();
-
-        // Поднимающиеся языки огня
+        bgCtx.stroke(); bgCtx.restore();
         for (let f = 0; f < 14; f++) {
           const pr = (f / 14 + t * 0.42) % 1;
           const fxX = cx + Math.sin(f * 2.1 + t * 2) * (76 * (1 - pr * 0.4));
-          const fxY = floorY - pr * 190;
-          const rad = (24 * (1 - pr) + 4);
+          const fxY = floorY - pr * 190, rad = (24 * (1 - pr) + 4);
           const fg = bgCtx.createRadialGradient(fxX, fxY, 1, fxX, fxY, rad);
           fg.addColorStop(0, HEX_RGBA('#fef08a', (1 - pr) * 0.55));
           fg.addColorStop(0.5, HEX_RGBA('#f97316', (1 - pr) * 0.35));
           fg.addColorStop(1, 'rgba(0,0,0,0)');
-          bgCtx.fillStyle = fg;
-          bgCtx.beginPath(); bgCtx.arc(fxX, fxY, rad, 0, Math.PI * 2); bgCtx.fill();
+          bgCtx.fillStyle = fg; bgCtx.beginPath(); bgCtx.arc(fxX, fxY, rad, 0, Math.PI * 2); bgCtx.fill();
         }
       } else if (fx === 'seraph_wings' || fx === 'phoenix_wings') {
-        // 🕊️🔥 Крылья Серафима / Крылья Феникса: мерцающие стилизованные крылья за обликом!
         const wCol = fx === 'phoenix_wings' ? '#fb923c' : '#fde047';
         const wGlow = fx === 'phoenix_wings' ? '#ef4444' : '#fef08a';
         const beat = Math.sin(t * 2.1) * 0.08;
-        bgCtx.save();
-        bgCtx.translate(cx, cy);
-        bgCtx.globalCompositeOperation = 'lighter';
+        bgCtx.save(); bgCtx.translate(cx, cy); bgCtx.globalCompositeOperation = 'lighter';
         for (const side of [-1, 1]) {
-          bgCtx.save();
-          bgCtx.rotate(side * beat);
+          bgCtx.save(); bgCtx.rotate(side * beat);
           for (let i = 0; i < 6; i++) {
-            const len = 178 - i * 18;
-            const spread = -0.58 + i * 0.22;
+            const len = 178 - i * 18, spread = -0.58 + i * 0.22;
             const g = bgCtx.createLinearGradient(0, 0, side * len, len * Math.sin(spread));
-            g.addColorStop(0, HEX_RGBA(wGlow, 0.52));
-            g.addColorStop(0.6, HEX_RGBA(wCol, 0.22));
-            g.addColorStop(1, 'rgba(0,0,0,0)');
+            g.addColorStop(0, HEX_RGBA(wGlow, 0.52)); g.addColorStop(0.6, HEX_RGBA(wCol, 0.22)); g.addColorStop(1, 'rgba(0,0,0,0)');
             bgCtx.fillStyle = g;
             bgCtx.beginPath();
             bgCtx.moveTo(side * 24, 6 + i * 4);
             bgCtx.quadraticCurveTo(side * len * 0.52, -46 + i * 16, side * len, len * Math.sin(spread));
             bgCtx.quadraticCurveTo(side * len * 0.55, 8 + i * 16, side * 24, 18 + i * 4);
-            bgCtx.closePath();
-            bgCtx.fill();
+            bgCtx.closePath(); bgCtx.fill();
           }
           bgCtx.restore();
         }
         bgCtx.restore();
       } else if (fx === 'star_constellation' || fx === 'astral_nebula') {
-        // ✦ Звёздная Призма / Астрал: живая сетка созвездий, лучи и звёздные флэры!
         const stars = [];
         for (let k = 0; k < 10; k++) {
           const a = (Math.PI * 2 * k) / 10 + t * (k % 2 === 0 ? 0.14 : -0.1);
           const rr = 88 + (k % 3) * 38;
           stars.push([cx + Math.cos(a) * rr * 1.25, cy + Math.sin(a) * rr * 0.68]);
         }
-        bgCtx.save();
-        bgCtx.strokeStyle = HEX_RGBA(col1, 0.34);
-        bgCtx.lineWidth = 1.2;
+        bgCtx.save(); bgCtx.strokeStyle = HEX_RGBA(col1, 0.34); bgCtx.lineWidth = 1.2;
         for (let i = 0; i < stars.length; i++) {
           const a = stars[i], b = stars[(i + 1) % stars.length];
           bgCtx.beginPath(); bgCtx.moveTo(a[0], a[1]); bgCtx.lineTo(b[0], b[1]); bgCtx.stroke();
-          if (i % 2 === 0) {
-            const c2 = stars[(i + 3) % stars.length];
-            bgCtx.beginPath(); bgCtx.moveTo(a[0], a[1]); bgCtx.lineTo(c2[0], c2[1]); bgCtx.stroke();
-          }
+          if (i % 2 === 0) { const c2 = stars[(i + 3) % stars.length]; bgCtx.beginPath(); bgCtx.moveTo(a[0], a[1]); bgCtx.lineTo(c2[0], c2[1]); bgCtx.stroke(); }
         }
         stars.forEach((s, idx) => {
           const tw = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 2.8 + idx), 2);
@@ -1380,42 +1633,29 @@
         });
         bgCtx.restore();
       } else if (fx === 'chrono_clock') {
-        // ⏳ Хроно-Сфера / Астролябия: вращающийся циферблат времени за кубом!
-        bgCtx.save();
-        bgCtx.translate(cx, cy);
-        bgCtx.strokeStyle = HEX_RGBA('#fbbf24', 0.44);
-        bgCtx.lineWidth = 1.8;
+        bgCtx.save(); bgCtx.translate(cx, cy);
+        bgCtx.strokeStyle = HEX_RGBA('#fbbf24', 0.44); bgCtx.lineWidth = 1.8;
         bgCtx.beginPath(); bgCtx.arc(0, 0, 108, 0, Math.PI * 2); bgCtx.stroke();
-        bgCtx.setLineDash([8, 6]);
-        bgCtx.rotate(t * 0.25);
+        bgCtx.setLineDash([8, 6]); bgCtx.rotate(t * 0.25);
         bgCtx.strokeStyle = HEX_RGBA('#38bdf8', 0.46);
         bgCtx.beginPath(); bgCtx.arc(0, 0, 92, 0, Math.PI * 2); bgCtx.stroke();
         bgCtx.setLineDash([]);
         for (let k = 0; k < 12; k++) {
           const a = (Math.PI * 2 * k) / 12;
-          bgCtx.beginPath();
-          bgCtx.moveTo(Math.cos(a) * 96, Math.sin(a) * 96);
-          bgCtx.lineTo(Math.cos(a) * 108, Math.sin(a) * 108);
-          bgCtx.stroke();
+          bgCtx.beginPath(); bgCtx.moveTo(Math.cos(a) * 96, Math.sin(a) * 96); bgCtx.lineTo(Math.cos(a) * 108, Math.sin(a) * 108); bgCtx.stroke();
         }
-        // Стрелки
         bgCtx.rotate(-t * 0.25);
         bgCtx.strokeStyle = HEX_RGBA('#fef08a', 0.7); bgCtx.lineWidth = 2.4;
         bgCtx.beginPath(); bgCtx.moveTo(0, 0); bgCtx.lineTo(Math.sin(t * 0.9) * 78, -Math.cos(t * 0.9) * 78); bgCtx.stroke();
         bgCtx.beginPath(); bgCtx.moveTo(0, 0); bgCtx.lineTo(Math.sin(t * 0.18) * 54, -Math.cos(t * 0.18) * 54); bgCtx.stroke();
         bgCtx.restore();
       } else if (fx === 'singularity_rift') {
-        // 🌀 Куб Сингулярности / Бездна: затягивающие спирали гравитационной воронки!
-        bgCtx.save();
-        bgCtx.translate(cx, cy);
-        bgCtx.strokeStyle = HEX_RGBA('#c084fc', 0.48);
-        bgCtx.lineWidth = 2;
+        bgCtx.save(); bgCtx.translate(cx, cy);
+        bgCtx.strokeStyle = HEX_RGBA('#c084fc', 0.48); bgCtx.lineWidth = 2;
         for (let arm = 0; arm < 4; arm++) {
           bgCtx.beginPath();
           for (let s = 0; s <= 36; s++) {
-            const p = s / 36;
-            const a = arm * (Math.PI / 2) + p * Math.PI * 2.2 - t * 1.1;
-            const r = 24 + p * 105;
+            const p = s / 36, a = arm * (Math.PI / 2) + p * Math.PI * 2.2 - t * 1.1, r = 24 + p * 105;
             const px = Math.cos(a) * r * 1.18, py = Math.sin(a) * r * 0.72;
             if (s === 0) bgCtx.moveTo(px, py); else bgCtx.lineTo(px, py);
           }
@@ -1423,30 +1663,22 @@
         }
         bgCtx.restore();
       } else if (fx === 'solar_halo' || fx === 'rainbow_prism') {
-        // ☀️🌈 Лучи божественного света / призмы
-        bgCtx.save();
-        bgCtx.translate(cx, cy);
-        bgCtx.rotate(t * 0.22);
-        bgCtx.globalCompositeOperation = 'lighter';
+        bgCtx.save(); bgCtx.translate(cx, cy); bgCtx.rotate(t * 0.22); bgCtx.globalCompositeOperation = 'lighter';
         for (let k = 0; k < 10; k++) {
           bgCtx.rotate(Math.PI / 5);
           const rc = fx === 'rainbow_prism' ? prismPal[k % prismPal.length] : '#fef08a';
           const rg = bgCtx.createLinearGradient(0, 0, 180, 0);
-          rg.addColorStop(0, HEX_RGBA(rc, 0.28));
-          rg.addColorStop(1, 'rgba(0,0,0,0)');
+          rg.addColorStop(0, HEX_RGBA(rc, 0.28)); rg.addColorStop(1, 'rgba(0,0,0,0)');
           bgCtx.fillStyle = rg;
           bgCtx.beginPath(); bgCtx.moveTo(0, 0); bgCtx.lineTo(180, -18); bgCtx.lineTo(180, 18); bgCtx.closePath(); bgCtx.fill();
         }
         bgCtx.restore();
       } else if (fx === 'storm_bolts') {
-        // ⚡ Живые разряды молний вокруг куба
         for (let b = 0; b < 3; b++) {
           const pulse = Math.pow(Math.max(0, Math.sin(t * 5.2 + b * 2.1)), 4);
           if (pulse > 0.1) {
-            const ctx = b === 0 ? fgCtx : bgCtx;
-            const ang = t * 1.2 + b * 2.1;
-            ctx.save();
-            ctx.strokeStyle = HEX_RGBA('#bae6fd', pulse * 0.95);
+            const ctx = b === 0 ? fgCtx : bgCtx, ang = t * 1.2 + b * 2.1;
+            ctx.save(); ctx.strokeStyle = HEX_RGBA('#bae6fd', pulse * 0.95);
             ctx.shadowBlur = 14; ctx.shadowColor = '#38bdf8'; ctx.lineWidth = 2;
             ctx.beginPath();
             let px = cx + Math.cos(ang) * 48, py = cy + Math.sin(ang) * 40;
@@ -1456,63 +1688,47 @@
               py += Math.sin(ang) * 20 + (Math.random() - 0.5) * 24;
               ctx.lineTo(px, py);
             }
-            ctx.stroke();
-            ctx.restore();
+            ctx.stroke(); ctx.restore();
           }
         }
-      } else if (fx === 'magma_forge' || fx === 'jade_dragon' || fx === 'frost_crystals' || fx === 'blood_pulse' || fx === 'nature_spores' || fx === 'gem_shimmer') {
-        bgCtx.save();
-        bgCtx.translate(cx, floorY);
-        bgCtx.scale(1, 0.28);
-        bgCtx.rotate(t * 0.35);
-        bgCtx.strokeStyle = HEX_RGBA(col1, 0.55);
-        bgCtx.lineWidth = 2.2;
+      } else if (fx !== 'none') {
+        bgCtx.save(); bgCtx.translate(cx, floorY); bgCtx.scale(1, 0.28); bgCtx.rotate(t * 0.35);
+        bgCtx.strokeStyle = HEX_RGBA(col1, 0.55); bgCtx.lineWidth = 2.2;
         bgCtx.beginPath(); bgCtx.arc(0, 0, 112, 0, Math.PI * 2); bgCtx.stroke();
         bgCtx.setLineDash([10, 7]);
         bgCtx.beginPath(); bgCtx.arc(0, 0, 84, 0, Math.PI * 2); bgCtx.stroke();
         bgCtx.restore();
       }
 
-      // === ОБЩИЕ ЖИВЫЕ ЧАСТИЦЫ СТИХИИ (ЗА И ПЕРЕД ОБЛИКОМ) ===
       if (fx !== 'none') {
         for (let i = 0; i < motes.length; i++) {
-          const m = motes[i];
-          const pr = (m.off + t * m.spd) % 1;
-          const fade = Math.sin(pr * Math.PI);
+          const m = motes[i], pr = (m.off + t * m.spd) % 1, fade = Math.sin(pr * Math.PI);
           const ctx = m.front ? fgCtx : bgCtx;
           const pc = prof.prism ? prismPal[i % prismPal.length] : (i % 3 === 0 ? col2 : col1);
-
           let x, y;
           if (fx === 'pentagram_fire' || fx === 'magma_forge' || fx === 'phoenix_wings' || fx === 'solar_halo' || fx === 'seraph_wings') {
             x = cx + Math.cos(m.ang) * (120 * m.rad) + Math.sin(pr * 6 + m.ph) * 14;
             y = floorY - pr * (H * 0.85);
           } else if (fx === 'singularity_rift') {
-            const a = m.ang + pr * 2.6;
-            const r = 155 * (1 - pr * 0.78);
-            x = cx + Math.cos(a) * r * 1.15;
-            y = cy + Math.sin(a) * r * 0.72;
+            const a = m.ang + pr * 2.6, r = 155 * (1 - pr * 0.78);
+            x = cx + Math.cos(a) * r * 1.15; y = cy + Math.sin(a) * r * 0.72;
           } else if (fx === 'frost_crystals') {
             x = cx + Math.cos(m.ang) * 150 + Math.sin(pr * 5 + m.ph) * 14;
             y = 12 + pr * (H - 24);
           } else {
             const a = m.ang + t * 0.35 * (i % 2 === 0 ? 1 : -1);
-            x = cx + Math.cos(a) * (76 + m.rad * 74);
-            y = cy + Math.sin(a) * (46 + m.rad * 48);
+            x = cx + Math.cos(a) * (76 + m.rad * 74); y = cy + Math.sin(a) * (46 + m.rad * 48);
           }
-
-          ctx.save();
-          ctx.globalCompositeOperation = 'lighter';
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
           if (i % 4 === 0 && (fx === 'star_constellation' || fx === 'astral_nebula' || fx === 'rainbow_prism' || fx === 'solar_halo' || fx === 'seraph_wings')) {
             drawStarFlare(ctx, x, y, 5 + m.sz * 2.2, pc, fade * 0.85);
           } else {
-            ctx.fillStyle = HEX_RGBA(pc, fade * 0.85);
-            ctx.shadowBlur = 8; ctx.shadowColor = pc;
+            ctx.fillStyle = HEX_RGBA(pc, fade * 0.85); ctx.shadowBlur = 8; ctx.shadowColor = pc;
             ctx.beginPath(); ctx.arc(x, y, m.sz * (0.65 + 0.4 * fade), 0, Math.PI * 2); ctx.fill();
           }
           ctx.restore();
         }
       }
-
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -1529,149 +1745,150 @@
     window._dfxInspectSkin = skin;
     window._dfxInspectMeta = meta;
 
+    // Тихий фоновый прогрев атласа этого скина, чтобы нажатие «Тест 3D-броска» сработало за 0 мс!
+    if (window.THREE && ENGINE) {
+      try { GET_DIE_ATLAS_MATERIALS(window.THREE, skin, window._diceState.inspectSides || 20, 'normal'); } catch (e) {}
+    }
+
     let m = document.getElementById('dice-inspect-modal');
     if (!m) {
       m = document.createElement('div');
-      m.className = 'modal';
-      m.id = 'dice-inspect-modal';
-      m.style.zIndex = '96600';
+      m.className = 'modal'; m.id = 'dice-inspect-modal'; m.style.zIndex = '96600';
       m.innerHTML = `<div class="modal-content" id="dice-inspect-content" style="max-width:560px; width:96%; padding:16px 18px;"></div>`;
       m.addEventListener('click', e => { if (e.target === m) m.classList.remove('active'); });
       document.body.appendChild(m);
     }
     m.classList.add('active');
 
-    const renderInspect = () => {
-      const cont = document.getElementById('dice-inspect-content');
-      if (!cont) return;
-      const curSides = window._diceState.inspectSides || 20;
-      const diceTypes = [4, 6, 8, 10, 12, 20, 100];
-      const shouldFloat = !skin.hasPedestal && ['rare', 'epic', 'legendary', 'mythic'].includes(skin.rarity);
+    const cont = document.getElementById('dice-inspect-content');
+    if (!cont) return;
+    const curSides = window._diceState.inspectSides || 20;
+    const diceTypes = [4, 6, 8, 10, 12, 20, 100];
+    const shouldFloat = !skin.hasPedestal && ['rare', 'epic', 'legendary', 'mythic'].includes(skin.rarity);
 
-      let equipBtnHtml = '';
-      if (meta.equipped) {
-        equipBtnHtml = `<button class="btn-small" disabled style="opacity:0.78;">✅ Надето</button>`;
-      } else if (meta.owned) {
-        equipBtnHtml = `<button class="btn-small btn-save" onclick="if(typeof PP_EQUIP_COSMETIC==='function'){ PP_EQUIP_COSMETIC('${skin.id}'); } window._dfxInspectMeta.equipped=true; OPEN_DICE_INSPECT_MODAL(window._dfxInspectSkin, window._dfxInspectMeta);">✨ Надеть облик</button>`;
-      } else if (meta.craftCost) {
-        equipBtnHtml = `<button class="btn-small" onclick="document.getElementById('dice-inspect-modal').classList.remove('active'); if(typeof PP_CRAFT_COSMETIC==='function') PP_CRAFT_COSMETIC('${skin.id}');">✨ Создать (${meta.craftCost} пыли)</button>`;
-      }
+    let equipBtnHtml = '';
+    if (meta.equipped) equipBtnHtml = `<button class="btn-small" disabled style="opacity:0.78;">✅ Надето</button>`;
+    else if (meta.owned) equipBtnHtml = `<button class="btn-small btn-save" onclick="if(typeof PP_EQUIP_COSMETIC==='function'){ PP_EQUIP_COSMETIC('${skin.id}'); } window._dfxInspectMeta.equipped=true; OPEN_DICE_INSPECT_MODAL(window._dfxInspectSkin, window._dfxInspectMeta);">✨ Надеть облик</button>`;
+    else if (meta.craftCost) equipBtnHtml = `<button class="btn-small" onclick="document.getElementById('dice-inspect-modal').classList.remove('active'); if(typeof PP_CRAFT_COSMETIC==='function') PP_CRAFT_COSMETIC('${skin.id}');">✨ Создать (${meta.craftCost} пыли)</button>`;
 
-      cont.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--ui-border,#3e372f); padding-bottom:9px; margin-bottom:11px;">
-          <div style="text-align:left;">
-            <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
-              <b style="font-size:1.12rem; color:var(--ui-accent,#e6c88c);">${ESC(skin.name)}</b>
-              <span style="display:inline-flex; align-items:center; gap:4px; font-size:0.72rem; font-weight:700; padding:2px 8px; border-radius:7px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); color:var(--ui-text,#ddd);">
-                <span style="width:7px; height:7px; border-radius:50%; background:${rCol}; display:inline-block;"></span>${rarLabels[skin.rarity] || 'Обычная'}
-              </span>
-            </div>
-            <div style="font-size:0.77rem; color:var(--ui-muted,#aaa); margin-top:2px;">${ESC(prof.elemTitle)}</div>
+    cont.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--ui-border,#3e372f); padding-bottom:9px; margin-bottom:11px;">
+        <div style="text-align:left;">
+          <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+            <b style="font-size:1.12rem; color:var(--ui-accent,#e6c88c);">${ESC(skin.name)}</b>
+            <span style="display:inline-flex; align-items:center; gap:4px; font-size:0.72rem; font-weight:700; padding:2px 8px; border-radius:7px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); color:var(--ui-text,#ddd);">
+              <span style="width:7px; height:7px; border-radius:50%; background:${rCol}; display:inline-block;"></span>${rarLabels[skin.rarity] || 'Обычная'}
+            </span>
           </div>
-          <button class="btn-small" onclick="document.getElementById('dice-inspect-modal').classList.remove('active')">✕</button>
+          <div style="font-size:0.77rem; color:var(--ui-muted,#aaa); margin-top:2px;">${ESC(prof.elemTitle)}</div>
         </div>
+        <button class="btn-small" onclick="document.getElementById('dice-inspect-modal').classList.remove('active')">✕</button>
+      </div>
 
-        <div class="dfx6-inspect-stage" id="dfx6-inspect-stage">
-          <canvas class="dfx6-inspect-canvas" id="dfx6-inspect-bg"></canvas>
-          <div class="dfx6-inspect-art-wrap" id="dfx6-inspect-tilt">
-            <img src="${ESC(skin.img)}" alt="${ESC(skin.name)}" class="dfx6-inspect-art ${shouldFloat ? 'is-float' : ''}">
-          </div>
-          <canvas class="dfx6-inspect-fg" id="dfx6-inspect-fg"></canvas>
+      <div class="dfx6-inspect-stage" id="dfx6-inspect-stage">
+        <canvas class="dfx6-inspect-canvas" id="dfx6-inspect-bg"></canvas>
+        <div class="dfx6-inspect-art-wrap" id="dfx6-inspect-tilt">
+          <img src="${ESC(skin.img)}" alt="${ESC(skin.name)}" class="dfx6-inspect-art ${shouldFloat ? 'is-float' : ''}">
         </div>
+        <canvas class="dfx6-inspect-fg" id="dfx6-inspect-fg"></canvas>
+      </div>
 
-        <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:10px 12px; margin-bottom:11px;">
-          <div style="font-size:0.76rem; color:var(--ui-muted,#aaa); margin-bottom:6px; text-align:left;">Выберите грань для 3D-теста в деревянно-бархатном лотке:</div>
-          <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:center;">
-            ${diceTypes.map(s => `<button class="btn-small ${curSides === s ? 'btn-save' : ''}" style="min-width:48px; padding:5px 7px; font-weight:800;" onclick="window._diceState.inspectSides=${s}; OPEN_DICE_INSPECT_MODAL(window._dfxInspectSkin, window._dfxInspectMeta);">d${s}</button>`).join('')}
-          </div>
+      <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:10px 12px; margin-bottom:11px;">
+        <div style="font-size:0.76rem; color:var(--ui-muted,#aaa); margin-bottom:6px; text-align:left;">Выберите грань для 3D-теста в деревянно-бархатном лотке:</div>
+        <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:center;">
+          ${diceTypes.map(s => `<button class="btn-small ${curSides === s ? 'btn-save' : ''}" style="min-width:48px; padding:5px 7px; font-weight:800;" onclick="window._diceState.inspectSides=${s}; OPEN_DICE_INSPECT_MODAL(window._dfxInspectSkin, window._dfxInspectMeta);">d${s}</button>`).join('')}
         </div>
+      </div>
 
-        <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
-          <button class="btn-save" style="flex:1; min-width:190px; padding:10px 16px; font-size:0.95rem;" onclick="DICE_ROLL_VISUAL({ sides: window._diceState.inspectSides || 20, count: 1, mod: 0, skinOverride: window._dfxInspectSkin, isPreview: true, postToChat: false })">
-            🎲 Тест 3D-броска (d${curSides})
-          </button>
-          ${equipBtnHtml}
-        </div>
-      `;
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn-save" style="flex:1; min-width:190px; padding:10px 16px; font-size:0.95rem;" onclick="DICE_ROLL_VISUAL({ sides: window._diceState.inspectSides || 20, count: 1, mod: 0, skinOverride: window._dfxInspectSkin, isPreview: true, postToChat: false })">
+          🎲 Тест 3D-броска (d${curSides})
+        </button>
+        ${equipBtnHtml}
+      </div>
+    `;
 
-      const stage = document.getElementById('dfx6-inspect-stage');
-      const tilt = document.getElementById('dfx6-inspect-tilt');
-      if (stage && tilt) {
-        stage.addEventListener('mousemove', (e) => {
-          const r = stage.getBoundingClientRect();
-          const px = (e.clientX - r.left) / r.width;
-          const py = (e.clientY - r.top) / r.height;
-          tilt.style.transform = `rotateX(${((0.5 - py) * 18).toFixed(1)}deg) rotateY(${((px - 0.5) * 22).toFixed(1)}deg) scale(1.04)`;
-        });
-        stage.addEventListener('mouseleave', () => { tilt.style.transform = ''; });
-      }
+    const stage = document.getElementById('dfx6-inspect-stage');
+    const tilt = document.getElementById('dfx6-inspect-tilt');
+    if (stage && tilt) {
+      stage.addEventListener('mousemove', (e) => {
+        const r = stage.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+        tilt.style.transform = `rotateX(${((0.5 - py) * 18).toFixed(1)}deg) rotateY(${((px - 0.5) * 22).toFixed(1)}deg) scale(1.04)`;
+      });
+      stage.addEventListener('mouseleave', () => { tilt.style.transform = ''; });
+    }
 
-      MOUNT_INSPECT_ELEMENT_FX(
-        document.getElementById('dfx6-inspect-bg'),
-        document.getElementById('dfx6-inspect-fg'),
-        prof,
-        skin
-      );
-    };
-    renderInspect();
+    MOUNT_INSPECT_ELEMENT_FX(document.getElementById('dfx6-inspect-bg'), document.getElementById('dfx6-inspect-fg'), prof, skin);
   };
 
   // ================================================================
-  // 6. ЗВУК ПО МАТЕРИАЛУ КУБА И ОТПРАВКА В ЧАТ
+  // 8. ЗВУК ПО МАТЕРИАЛУ, СТУК О ДЕРЕВО И СТОЛКНОВЕНИЯ КУБОВ
   // ================================================================
-  function PLAY_DICE_SFX(kind, sfxMat = 'stone', rarity = 'common') {
+  function PLAY_DICE_SFX(kind, sfxMat = 'stone', rarity = 'common', power = 1) {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       const ctx = window._diceAudioCtx || (window._diceAudioCtx = new AC());
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
       const now = ctx.currentTime;
+      const gainK = Math.max(0.35, Math.min(1.1, power));
 
-      if (kind === 'bounce') {
+      if (kind === 'wall') {
+        // Глухой благородный стук о деревянный бортик из ореха!
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle';
+        const f = 145 + Math.random() * 55;
+        o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(64, now + 0.055);
+        g.gain.setValueAtTime(0.095 * gainK, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+        o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.07);
+      } else if (kind === 'clack') {
+        // Звонкий щелчок столкновения двух костей!
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = (sfxMat === 'crystal' || sfxMat === 'metal') ? 'sine' : 'triangle';
+        const f = (sfxMat === 'crystal' ? 980 : (sfxMat === 'metal' ? 760 : 520)) + Math.random() * 240;
+        o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(f * 0.62, now + 0.05);
+        g.gain.setValueAtTime(0.075 * gainK, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.065);
+      } else if (kind === 'bounce') {
         const o = ctx.createOscillator(), g = ctx.createGain();
         if (sfxMat === 'crystal' || sfxMat === 'arcane') {
           o.type = 'sine';
           const f = 540 + Math.random() * 320;
           o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(f * 0.72, now + 0.09);
-          g.gain.setValueAtTime(0.06, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          g.gain.setValueAtTime(0.055 * gainK, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
         } else if (sfxMat === 'metal') {
           o.type = 'triangle';
           const f = 410 + Math.random() * 240;
           o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(210, now + 0.08);
-          g.gain.setValueAtTime(0.075, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          g.gain.setValueAtTime(0.07 * gainK, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
         } else if (sfxMat === 'wood') {
           o.type = 'triangle';
           const f = 220 + Math.random() * 110;
           o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(95, now + 0.045);
-          g.gain.setValueAtTime(0.09, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          g.gain.setValueAtTime(0.08 * gainK, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
         } else {
           o.type = sfxMat === 'storm' ? 'sawtooth' : 'triangle';
           const f = 155 + Math.random() * 95;
           o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(58, now + 0.065);
-          g.gain.setValueAtTime(0.085, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+          g.gain.setValueAtTime(0.075 * gainK, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
         }
-        o.connect(g); g.connect(ctx.destination);
-        o.start(now); o.stop(now + 0.12);
+        o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.12);
       } else if (kind === 'nat20') {
         [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
           const o = ctx.createOscillator(), g = ctx.createGain();
           o.type = 'triangle';
           o.frequency.setValueAtTime(f, now + i * 0.055);
-          g.gain.setValueAtTime(0.085, now + i * 0.055);
-          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.62);
-          o.connect(g); g.connect(ctx.destination);
-          o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.65);
+          g.gain.setValueAtTime(0.085, now + i * 0.055); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.62);
+          o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.65);
         });
       } else if (kind === 'nat1') {
         [195, 165, 122].forEach((f, i) => {
           const o = ctx.createOscillator(), g = ctx.createGain();
           o.type = 'sawtooth';
-          o.frequency.setValueAtTime(f, now + i * 0.11);
-          o.frequency.exponentialRampToValueAtTime(f * 0.82, now + i * 0.11 + 0.26);
-          g.gain.setValueAtTime(0.055, now + i * 0.11);
-          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.28);
-          o.connect(g); g.connect(ctx.destination);
-          o.start(now + i * 0.11); o.stop(now + i * 0.11 + 0.30);
+          o.frequency.setValueAtTime(f, now + i * 0.11); o.frequency.exponentialRampToValueAtTime(f * 0.82, now + i * 0.11 + 0.26);
+          g.gain.setValueAtTime(0.055, now + i * 0.11); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.28);
+          o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.11); o.stop(now + i * 0.11 + 0.30);
         });
       } else if (kind === 'settle') {
         const notes = rarity === 'mythic' ? [523.25, 659.25, 987.77, 1318.5]
@@ -1681,10 +1898,8 @@
           const o = ctx.createOscillator(), g = ctx.createGain();
           o.type = 'sine';
           o.frequency.setValueAtTime(f, now + i * 0.045);
-          g.gain.setValueAtTime(0.052, now + i * 0.045);
-          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.32);
-          o.connect(g); g.connect(ctx.destination);
-          o.start(now + i * 0.045); o.stop(now + i * 0.045 + 0.34);
+          g.gain.setValueAtTime(0.052, now + i * 0.045); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.32);
+          o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.045); o.stop(now + i * 0.045 + 0.34);
         });
       }
     } catch (e) {}
@@ -1721,9 +1936,9 @@
   }
 
   // ================================================================
-  // 7. ГЛАВНЫЙ WEBGL (THREE.JS) ДВИЖОК БРОСКА В ДЕРЕВЯННО-БАРХАТНОМ ЛОТКЕ
+  // 9. ЗАПУСК 3D-БРОСКА (ПОЛНЫЙ ЭКРАН + НУЛЕВОЙ ЛАГ + РЕАЛЬНАЯ ФИЗИКА)
   // ================================================================
-  let activeCleanup = null;
+  let activeRollCleanup = null;
 
   window.DICE_ROLL_VISUAL = async function(opts = {}) {
     ENSURE_DICE_FX_CSS();
@@ -1768,18 +1983,18 @@
     }
 
     window._dfxLastRollOpts = opts;
-    if (activeCleanup) { try { activeCleanup(); } catch (e) {} activeCleanup = null; }
+    if (activeRollCleanup) { try { activeRollCleanup(); } catch (e) {} activeRollCleanup = null; }
     document.getElementById('dice-fx-overlay')?.remove();
 
     const ov = document.createElement('div');
     ov.id = 'dice-fx-overlay';
     ov.className = 'dfx6-arena';
     ov.innerHTML = `
-      <div class="dfx6-webgl-box" id="dice-fx-webgl-box"></div>
-      <div id="dice-fx-banner-host" style="min-height:112px; display:flex; align-items:flex-start; justify-content:center;"></div>
+      <div class="dfx6-webgl-full" id="dice-fx-webgl-box"></div>
+      <div id="dice-fx-banner-host"></div>
     `;
     const closeArena = () => {
-      if (activeCleanup) { try { activeCleanup(); } catch (e) {} activeCleanup = null; }
+      if (activeRollCleanup) { try { activeRollCleanup(); } catch (e) {} activeRollCleanup = null; }
       ov.remove();
       RENDER_DICE_TRAY_IF_OPEN();
     };
@@ -1804,10 +2019,10 @@
       const resCol = isNat20 ? '#fde047' : (isNat1 ? '#f87171' : accent);
 
       host.innerHTML = `
-        <div class="dfx6-result-card" style="--dfx-res-col:${resCol};">
+        <div class="dfx6-result-card" style="--dfx-res-col:${resCol};" onclick="event.stopPropagation();">
           <div style="display:flex; align-items:center; gap:14px; text-align:left;">
-            <div style="width:64px; height:64px; flex-shrink:0; border-radius:9px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border-strong,#695c4c); display:flex; align-items:center; justify-content:center; padding:4px; box-sizing:border-box;">
-              <img src="${ESC(skin.img || DEFAULT_DICE_SKIN.img)}" alt="${ESC(skin.name)}" style="width:54px; height:54px; object-fit:contain;">
+            <div style="width:62px; height:62px; flex-shrink:0; border-radius:9px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border-strong,#695c4c); display:flex; align-items:center; justify-content:center; padding:4px; box-sizing:border-box;">
+              <img src="${ESC(skin.img || DEFAULT_DICE_SKIN.img)}" alt="${ESC(skin.name)}" style="width:52px; height:52px; object-fit:contain;">
             </div>
             <div style="flex:1; min-width:0;">
               ${critLine}
@@ -1827,140 +2042,86 @@
         </div>`;
     };
 
-    if (!THREE) {
-      box.innerHTML = `<div style="display:flex; height:100%; align-items:center; justify-content:center; color:#ccc; font-size:1.1rem;">🎲 Выпало: <b style="color:${accent}; margin-left:8px; font-size:2rem;">${total}</b></div>`;
+    const eng = THREE ? GET_OR_CREATE_ENGINE(THREE) : null;
+    if (!eng) {
+      box.innerHTML = `<div style="display:flex; height:100%; align-items:center; justify-content:center; color:#ccc; font-size:1.15rem;">🎲 Итог: <b style="color:${accent}; margin-left:8px; font-size:2rem;">${total}</b></div>`;
       PLAY_DICE_SFX(isNat20 ? 'nat20' : (isNat1 ? 'nat1' : 'settle'), prof.sfxMat, rar);
       showResultBanner();
       return;
     }
 
-    // === ИНИЦИАЛИЗАЦИЯ WEBGL СЦЕНЫ ===
-    const W = box.clientWidth || 780;
-    const H = box.clientHeight || 420;
-    let renderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    } catch (e) {
-      box.innerHTML = `<div style="display:flex; height:100%; align-items:center; justify-content:center; color:#ccc;">WebGL недоступен • Итог: <b style="color:${accent}; margin-left:8px; font-size:2rem;">${total}</b></div>`;
-      showResultBanner();
-      return;
+    // Присоединяем постоянный WebGL-канвас на весь экран без пересоздания контекста!
+    cancelAnimationFrame(eng.rafId);
+    box.appendChild(eng.renderer.domElement);
+
+    const updateViewport = () => {
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 720;
+      eng.renderer.setSize(vw, vh, false);
+      const asp = vw / Math.max(1, vh);
+      eng.camera.aspect = asp;
+      // Динамический FOV гарантирует, что весь 8-угольный лоток ВСЕГДА полностью в кадре (без обрезки!)
+      eng.camera.fov = asp < 1.15 ? Math.min(58, 38 / Math.max(0.65, asp)) : 37;
+      eng.camera.updateProjectionMatrix();
+    };
+    updateViewport();
+    window.addEventListener('resize', updateViewport);
+
+    // Очищаем группы предыдущего броска (без удаления кэшированных атласов и геометрий!)
+    while (eng.diceGroup.children.length) eng.diceGroup.remove(eng.diceGroup.children[0]);
+    const activeDecals = [];
+    while (eng.decalGroup.children.length) {
+      const ch = eng.decalGroup.children[0];
+      eng.decalGroup.remove(ch);
+      if (ch.material) ch.material.dispose();
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(W, H);
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.18;
-    renderer.outputEncoding = THREE.sRGBEncoding;
-    box.appendChild(renderer.domElement);
 
-    const scene = new THREE.Scene();
-    const envMap = CREATE_STUDIO_ENVMAP(THREE, renderer);
-    scene.environment = envMap;
+    eng.elemPointLight.color.set(isNat20 ? '#fde047' : (isNat1 ? '#ef4444' : prof.particleCol));
 
-    const camera = new THREE.PerspectiveCamera(34, W / H, 0.1, 60);
-    const camBasePos = new THREE.Vector3(0, 7.6, 4.9);
-    camera.position.copy(camBasePos);
-    camera.lookAt(0, 0.15, 0.1);
-
-    // Студийное 3-точечное освещение + динамический свет от стихии куба!
-    const hemi = new THREE.HemisphereLight(0xfff5e4, 0x16121c, 0.58);
-    scene.add(hemi);
-
-    const keyLight = new THREE.DirectionalLight(0xfff0d6, 1.55);
-    keyLight.position.set(-4.2, 8.8, 4.4);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 1024;
-    keyLight.shadow.mapSize.height = 1024;
-    keyLight.shadow.camera.near = 2;
-    keyLight.shadow.camera.far = 22;
-    const scDim = 5.2;
-    keyLight.shadow.camera.left = -scDim; keyLight.shadow.camera.right = scDim;
-    keyLight.shadow.camera.top = scDim; keyLight.shadow.camera.bottom = -scDim;
-    keyLight.shadow.bias = -0.0012;
-    scene.add(keyLight);
-
-    const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.72);
-    rimLight.position.set(5.2, 4.5, -4.6);
-    scene.add(rimLight);
-
-    const elemPointLight = new THREE.PointLight(
-      new THREE.Color(isNat20 ? '#fde047' : (isNat1 ? '#ef4444' : prof.particleCol)),
-      prof.element === 'none' ? 0.25 : 1.4,
-      9
-    );
-    elemPointLight.position.set(0, 1.6, 0);
-    scene.add(elemPointLight);
-
-    // 3D Деревянно-бархатный лоток!
-    const trayRadius = 3.55;
-    const trayGroup = BUILD_WOOD_VELVET_TRAY(THREE, trayRadius);
-    scene.add(trayGroup);
-
-    // Подготовка списка 3D-кубов (для d100 — пара 3D d10!)
+    // Собираем спецификации кубов (с поиском точной грани winVal в стандартной D&D нумерации!)
     const visualSpecs = [];
     if (sides === 100) {
       const v = raw[0];
-      const tens = v === 100 ? '00' : String(Math.floor(v / 10) * 10).padStart(2, '0');
-      const ones = v === 100 ? '0' : String(v % 10);
-      visualSpecs.push({ sidesKey: 10, winLabel: tens, pool: ['00', '10', '20', '30', '40', '50', '60', '70', '80', '90'], dimmed: false });
-      visualSpecs.push({ sidesKey: 10, winLabel: ones, pool: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'], dimmed: false });
+      const tensIdxVal = v === 100 ? 1 : (Math.floor(v / 10) + 1); // 00 -> val 1, 10 -> val 2 ... 90 -> val 10
+      const onesIdxVal = v === 100 ? 1 : ((v % 10) + 1);           // 0 -> val 1, 1 -> val 2 ... 9 -> val 10
+      visualSpecs.push({ sidesKey: 10, targetVal: tensIdxVal, labelMode: 'tens', dimmed: false });
+      visualSpecs.push({ sidesKey: 10, targetVal: onesIdxVal, labelMode: 'ones', dimmed: false });
     } else {
-      const basePool = Array.from({ length: sides }, (_, i) => i + 1);
       raw.forEach((fv, idx) => {
         const dimmed = mode !== 'normal' && (
           (mode === 'adv' && fv !== Math.max(raw[0], raw[1]) && (idx === 1 || raw[0] !== raw[1])) ||
           (mode === 'dis' && fv !== Math.min(raw[0], raw[1]) && (idx === 1 || raw[0] !== raw[1]))
         );
-        visualSpecs.push({ sidesKey: sides, winLabel: fv, pool: basePool, dimmed });
+        visualSpecs.push({ sidesKey: sides, targetVal: fv, labelMode: 'normal', dimmed });
       });
     }
 
     const vCount = visualSpecs.length;
-    const dieScale = vCount === 1 ? 0.96 : (vCount === 2 ? 0.84 : (vCount <= 4 ? 0.68 : 0.56));
-    const spreadX = Math.min(1.85, 4.1 / Math.max(1, vCount));
+    const dieScale = vCount === 1 ? 0.90 : (vCount === 2 ? 0.80 : (vCount <= 4 ? 0.68 : 0.56));
+    const tempClonedMats = [];
 
-    // Материал скошенных фасок (рёбер и углов куба)
-    const bevelMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(isNat20 ? '#fde047' : prof.edgeHex),
-      emissive: new THREE.Color(isNat20 ? '#facc15' : (prof.emissiveInt > 0.25 ? prof.emissiveHex : '#000000')),
-      emissiveIntensity: isNat20 ? 0.65 : (prof.emissiveInt * 0.55),
-      metalness: Math.max(0.55, prof.metalness),
-      roughness: Math.min(0.28, prof.roughness),
-      clearcoat: 0.75
-    });
-
-    const disposableMats = [bevelMat];
-    const diceObjs = visualSpecs.map((sp, idx) => {
+    const diceRuntime = visualSpecs.map((sp) => {
       const def = POLY_DEFS[sp.sidesKey] || POLY_DEFS[20];
       const geom = GET_BEVELED_GEOMETRY(THREE, sp.sidesKey);
-      const others = sp.pool.filter(x => String(x) !== String(sp.winLabel));
-      for (let i = others.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [others[i], others[j]] = [others[j], others[i]];
+      const atlas = GET_DIE_ATLAS_MATERIALS(THREE, skin, sp.sidesKey, sp.labelMode);
+
+      let fMat = atlas.faceMat;
+      let bMat = atlas.bevelMat;
+      if (sp.dimmed) {
+        fMat = atlas.faceMat.clone(); fMat.transparent = true; fMat.opacity = 0.44;
+        bMat = atlas.bevelMat.clone(); bMat.transparent = true; bMat.opacity = 0.44;
+        tempClonedMats.push(fMat, bMat);
       }
-      const labels = [sp.winLabel].concat(others);
 
-      const mats = def.faces.map((f, fi) => {
-        const m = CREATE_FACE_MATERIAL(
-          THREE, labels[fi], f.uvs, prof, sp.sidesKey,
-          fi === 0 && isNat20 && !sp.dimmed,
-          fi === 0 && isNat1 && !sp.dimmed
-        );
-        if (sp.dimmed) { m.transparent = true; m.opacity = 0.48; }
-        disposableMats.push(m);
-        return m;
-      });
-      mats.push(bevelMat);
-
-      const mesh = new THREE.Mesh(geom, mats);
+      const mesh = new THREE.Mesh(geom, [fMat, bMat]);
       mesh.scale.setScalar(dieScale);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      scene.add(mesh);
+      eng.diceGroup.add(mesh);
 
-      // Точный целевой кватернион из матрицы rotMat3
-      const rm = def.rotMat3;
+      // Находим индекс грани с нужным числом sp.targetVal
+      let targetFace = def.faces.find(f => f.value === sp.targetVal) || def.faces[0];
+      const rm = targetFace.rotMat3;
       const m4 = new THREE.Matrix4().set(
         rm[0], rm[1], rm[2], 0,
         rm[3], rm[4], rm[5], 0,
@@ -1968,183 +2129,154 @@
         0, 0, 0, 1
       );
       const qTarget = new THREE.Quaternion().setFromRotationMatrix(m4);
-      // Лёгкий естественный поворот вокруг вертикальной оси Y (±12°), чтобы куб лежал живо, но цифра оставалась прямой
-      const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (Math.random() - 0.5) * 0.22);
-      qTarget.premultiply(qYaw);
+      // Для не-d4 добавляем лёгкий живой поворот ±10° вокруг Y; d4 держим строго лицом к камере!
+      if (sp.sidesKey !== 4) {
+        const qYaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (Math.random() - 0.5) * 0.18);
+        qTarget.premultiply(qYaw);
+      }
 
-      const tx = (idx - (vCount - 1) / 2) * spreadX;
-      const tz = vCount > 3 ? (idx % 2 === 0 ? -0.58 : 0.62) : (Math.random() - 0.5) * 0.42;
-      const sx = tx - 2.35 - idx * 0.25;
-      const sz = tz + 1.55;
-      const restY = def.restYUnit * dieScale;
-
-      const spinAxis = new THREE.Vector3(0.55 + Math.random() * 0.5, 0.75 + Math.random() * 0.5, -0.5 - Math.random() * 0.4).normalize();
-      const spinTurns = (2.6 + Math.random() * 1.1) * Math.PI * 2;
-
-      return { mesh, qTarget, tx, tz, sx, sz, restY, spinAxis, spinTurns, delay: idx * 65, dimmed: sp.dimmed };
+      return { mesh, qTarget, restY: targetFace.restYUnit * dieScale, dimmed: sp.dimmed };
     });
 
-    // 3D-декали стихийного следа на бархате
-    const activeDecals = [];
-    const decalGeom = new THREE.PlaneGeometry(2.65, 2.65);
+    // Предварительная 3D-симуляция физики (стенки + отскоки + столкновения кубов) за < 0.3 мс!
+    const sim = SIMULATE_DICE_PHYSICS(THREE, diceRuntime, dieScale);
+    const evFired = new Array(sim.events.length).fill(false);
+
+    // 3D-декали стихий на бархате
     const spawnVelvetDecal = (x, z, scaleMul, isFinal) => {
       const decalKind = (isFinal && isNat1) ? 'nat1_crack' : prof.impactDecal;
       const dCol = isNat20 ? '#fde047' : (isNat1 ? '#ef4444' : prof.particleCol);
       const tex = GET_IMPACT_DECAL_TEXTURE(THREE, decalKind, dCol);
       const mat = new THREE.MeshBasicMaterial({
-        map: tex, transparent: true, opacity: isFinal ? 0.92 : 0.55,
-        depthWrite: false,
+        map: tex, transparent: true, opacity: isFinal ? 0.90 : 0.48, depthWrite: false,
         blending: (decalKind === 'dust' || decalKind === 'nat1_crack') ? THREE.NormalBlending : THREE.AdditiveBlending
       });
-      const dm = new THREE.Mesh(decalGeom, mat);
+      const dm = new THREE.Mesh(eng.decalGeom, mat);
       dm.rotation.x = -Math.PI / 2;
       dm.rotation.z = Math.random() * Math.PI * 2;
-      dm.position.set(x, 0.012 + activeDecals.length * 0.002, z);
+      dm.position.set(x, 0.014 + activeDecals.length * 0.002, z);
       const baseS = dieScale * scaleMul;
       dm.scale.set(baseS * 0.35, baseS * 0.35, 1);
-      scene.add(dm);
-      activeDecals.push({ mesh: dm, mat, targetS: baseS, life: 1, decay: isFinal ? 0.0045 : 0.022, spin: (decalKind === 'void_vortex' || decalKind === 'chrono_dial' || decalKind === 'star_prism') ? 0.45 : 0 });
+      eng.decalGroup.add(dm);
+      activeDecals.push({
+        mesh: dm, mat, targetS: baseS, life: 1,
+        decay: isFinal ? 0.0042 : 0.022,
+        spin: (decalKind === 'void_vortex' || decalKind === 'chrono_dial' || decalKind === 'star_prism') ? 0.45 : 0
+      });
     };
 
-    // 3D-частицы в WebGL (Points)
-    const maxPts = 140;
-    const pPos = new Float32Array(maxPts * 3);
-    const pCol = new Float32Array(maxPts * 3);
-    const pData = Array.from({ length: maxPts }, () => ({ active: false, x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, life: 0 }));
-    const pGeom = new THREE.BufferGeometry();
-    pGeom.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
-    pGeom.setAttribute('color', new THREE.BufferAttribute(pCol, 3));
-    const pMat = new THREE.PointsMaterial({
-      size: 0.16, vertexColors: true, transparent: true, opacity: 0.92,
-      blending: THREE.AdditiveBlending, depthWrite: false
-    });
-    const pointsMesh = new THREE.Points(pGeom, pMat);
-    scene.add(pointsMesh);
+    // Сброс пула 3D-частиц
+    const pData = Array.from({ length: eng.maxPts }, () => ({ active: false, x: 0, y: -50, z: 0, vx: 0, vy: 0, vz: 0, life: 0 }));
+    for (let i = 0; i < eng.maxPts; i++) eng.pPos[i * 3 + 1] = -50;
+    eng.pGeom.attributes.position.needsUpdate = true;
 
-    const spawn3DSparks = (x, z, burst = false) => {
-      const cnt = burst ? (14 + rarRank * 9) : (5 + rarRank * 2);
-      const pal = isNat20 ? ['#ffffff', '#fde047', '#fbbf24']
+    const spawn3DSparks = (x, z, burst = false, wallMode = false) => {
+      const cnt = burst ? (14 + rarRank * 9) : (wallMode ? 6 : (5 + rarRank * 2));
+      const pal = wallMode ? ['#e7d5b8', prof.particleCol]
+        : (isNat20 ? ['#ffffff', '#fde047', '#fbbf24']
         : (isNat1 ? ['#ef4444', '#991b1b']
-        : (prof.prism ? ['#ff6b9d', '#fde047', '#34d399', '#38bdf8', '#c084fc'] : [prof.particleCol, prof.secondCol]));
+        : (prof.prism ? ['#ff6b9d', '#fde047', '#34d399', '#38bdf8', '#c084fc'] : [prof.particleCol, prof.secondCol])));
       let spawned = 0;
-      for (let i = 0; i < maxPts && spawned < cnt; i++) {
+      for (let i = 0; i < eng.maxPts && spawned < cnt; i++) {
         if (pData[i].active) continue;
         const ang = Math.random() * Math.PI * 2;
-        const spd = (burst ? 0.045 : 0.024) + Math.random() * (burst ? 0.085 : 0.045);
+        const spd = (burst ? 0.048 : 0.024) + Math.random() * (burst ? 0.088 : 0.045);
         pData[i] = {
           active: true,
-          x: x + (Math.random() - 0.5) * 0.25,
-          y: 0.15 + Math.random() * 0.18,
-          z: z + (Math.random() - 0.5) * 0.25,
+          x: x + (Math.random() - 0.5) * 0.22,
+          y: (wallMode ? 0.35 : 0.14) + Math.random() * 0.16,
+          z: z + (Math.random() - 0.5) * 0.22,
           vx: Math.cos(ang) * spd,
-          vy: (burst ? 0.085 : 0.05) + Math.random() * (burst ? 0.095 : 0.055),
+          vy: (burst ? 0.09 : 0.05) + Math.random() * (burst ? 0.095 : 0.05),
           vz: Math.sin(ang) * spd,
           life: 1
         };
         const tc = new THREE.Color(pal[spawned % pal.length]);
-        pCol[i * 3] = tc.r; pCol[i * 3 + 1] = tc.g; pCol[i * 3 + 2] = tc.b;
+        eng.pCol[i * 3] = tc.r; eng.pCol[i * 3 + 1] = tc.g; eng.pCol[i * 3 + 2] = tc.b;
         spawned++;
       }
-      pGeom.attributes.color.needsUpdate = true;
+      eng.pGeom.attributes.color.needsUpdate = true;
     };
 
-    const getBounceHeight = (p) => {
-      if (p < 0.44) { const q = p / 0.44; return (1 - q * q) * 2.95; }
-      if (p < 0.74) { const q = (p - 0.44) / 0.30; return Math.sin(q * Math.PI) * 1.05; }
-      const q = (p - 0.74) / 0.26;
-      return Math.sin(q * Math.PI) * 0.32;
-    };
-
-    const durMs = (isNat20 || rarRank >= 6) ? 1180 : 960;
+    // Точка обзора, при которой весь восьмиугольный лоток целиком выше карточки результата и НЕ обрезается!
+    const camBase = new THREE.Vector3(0, 9.5, 6.4);
+    const camLook = new THREE.Vector3(0, -0.25, 0.72);
     const t0 = performance.now();
     let settled = false;
-    let bounce1 = false, bounce2 = false;
     let shake = 0;
     let alive = true;
-    let rafId = 0;
 
-    activeCleanup = () => {
+    activeRollCleanup = () => {
       alive = false;
-      cancelAnimationFrame(rafId);
-      disposableMats.forEach(m => {
-        if (m.map) m.map.dispose();
-        if (m.bumpMap) m.bumpMap.dispose();
-        if (m.emissiveMap) m.emissiveMap.dispose();
-        m.dispose();
-      });
-      activeDecals.forEach(d => d.mat.dispose());
-      decalGeom.dispose();
-      pGeom.dispose(); pMat.dispose();
-      envMap.dispose();
-      renderer.dispose();
+      cancelAnimationFrame(eng.rafId);
+      window.removeEventListener('resize', updateViewport);
+      tempClonedMats.forEach(m => m.dispose());
+      activeDecals.forEach(d => { eng.decalGroup.remove(d.mesh); d.mat.dispose(); });
+      while (eng.diceGroup.children.length) eng.diceGroup.remove(eng.diceGroup.children[0]);
+      if (eng.renderer.domElement.parentElement === box) box.removeChild(eng.renderer.domElement);
     };
-
-    const tmpQ = new THREE.Quaternion();
 
     const animate = (now) => {
       if (!alive || !ov.isConnected) return;
-      rafId = requestAnimationFrame(animate);
-      const el = now - t0;
-      const rawP = Math.min(1, el / durMs);
-      const p = (isNat20 && rawP > 0.72 && rawP < 1)
-        ? 0.72 + Math.pow((rawP - 0.72) / 0.28, 1.38) * 0.28
-        : rawP;
+      eng.rafId = requestAnimationFrame(animate);
+      const rawSec = (now - t0) * 0.001;
 
-      // Удары об бархатный лоток
-      if (!bounce1 && p >= 0.44) {
-        bounce1 = true;
-        PLAY_DICE_SFX('bounce', prof.sfxMat, rar);
-        shake = 0.08 + rarRank * 0.015;
-        diceObjs.forEach(d => {
-          const bx = d.sx + (d.tx - d.sx) * 0.74;
-          const bz = d.sz + (d.tz - d.sz) * 0.74;
-          spawnVelvetDecal(bx, bz, 0.85, false);
-          spawn3DSparks(bx, bz, false);
-        });
+      // Bullet-time замедление прямо перед остановкой на Нат 20!
+      const effDur = isNat20 ? sim.durSec * 1.18 : sim.durSec;
+      const uRaw = Math.min(1, rawSec / Math.max(0.3, effDur));
+      const uSim = (isNat20 && uRaw > 0.72 && uRaw < 1)
+        ? 0.72 + Math.pow((uRaw - 0.72) / 0.28, 1.42) * 0.28
+        : uRaw;
+      const simT = uSim * sim.durSec;
+
+      // Отрабатываем записанные физические события (удары о бархат, бортики и столкновения кубов!)
+      for (let ei = 0; ei < sim.events.length; ei++) {
+        if (evFired[ei]) continue;
+        const ev = sim.events[ei];
+        if (simT >= ev.t) {
+          evFired[ei] = true;
+          if (ev.type === 'floor') {
+            PLAY_DICE_SFX('bounce', prof.sfxMat, rar, ev.power);
+            shake = Math.max(shake, (0.05 + rarRank * 0.012) * ev.power);
+            spawnVelvetDecal(ev.x, ev.z, 0.72 + ev.power * 0.3, false);
+            spawn3DSparks(ev.x, ev.z, false, false);
+          } else if (ev.type === 'wall') {
+            PLAY_DICE_SFX('wall', prof.sfxMat, rar, ev.power);
+            shake = Math.max(shake, 0.075 * ev.power);
+            spawn3DSparks(ev.x, ev.z, false, true);
+          } else if (ev.type === 'clack') {
+            PLAY_DICE_SFX('clack', prof.sfxMat, rar, ev.power);
+            spawn3DSparks(ev.x, ev.z, false, false);
+          }
+        }
       }
-      if (!bounce2 && p >= 0.74) {
-        bounce2 = true;
-        PLAY_DICE_SFX('bounce', prof.sfxMat, rar);
-        shake = Math.max(shake, 0.045);
-        diceObjs.forEach(d => {
-          const bx = d.sx + (d.tx - d.sx) * 0.93;
-          const bz = d.sz + (d.tz - d.sz) * 0.93;
-          spawn3DSparks(bx, bz, false);
-        });
-      }
 
-      // Движение 3D-кубов
-      const afterSec = Math.max(0, (el - durMs) * 0.001);
-      diceObjs.forEach(d => {
-        const lp = Math.max(0, Math.min(1, (el - d.delay) / Math.max(320, durMs - d.delay)));
-        const lpEff = (isNat20 && lp > 0.72 && lp < 1) ? 0.72 + Math.pow((lp - 0.72) / 0.28, 1.38) * 0.28 : lp;
-        const easePos = 1 - Math.pow(1 - lpEff, 2.3);
-        const easeRot = 1 - Math.pow(1 - lpEff, 3.0);
+      // Интерполяция кадров физической траектории
+      const fFloat = Math.min(sim.tracks[0].frames.length - 1, simT / sim.dt);
+      const f0 = Math.floor(fFloat);
+      const f1 = Math.min(sim.tracks[0].frames.length - 1, f0 + 1);
+      const frac = fFloat - f0;
+      const afterSec = Math.max(0, rawSec - effDur);
 
-        const h = lpEff < 1 ? getBounceHeight(lpEff) : 0;
-        const shv = (settled && isNat1 && afterSec < 0.4) ? Math.sin(el * 0.09) * 0.1 * (1 - afterSec / 0.4) : 0;
+      diceRuntime.forEach((d, idx) => {
+        const tr = sim.tracks[idx];
+        const a = tr.frames[Math.min(f0, tr.frames.length - 1)];
+        const b = tr.frames[Math.min(f1, tr.frames.length - 1)];
+        const shv = (settled && isNat1 && afterSec < 0.4) ? Math.sin(rawSec * 85) * 0.09 * (1 - afterSec / 0.4) : 0;
 
         d.mesh.position.set(
-          d.sx + (d.tx - d.sx) * easePos + shv,
-          d.restY + h,
-          d.sz + (d.tz - d.sz) * easePos
+          a.x + (b.x - a.x) * frac + shv,
+          a.y + (b.y - a.y) * frac,
+          a.z + (b.z - a.z) * frac
         );
-
-        if (lpEff < 1) {
-          tmpQ.setFromAxisAngle(d.spinAxis, d.spinTurns * (1 - easeRot));
-          d.mesh.quaternion.copy(d.qTarget).premultiply(tmpQ);
-        } else {
-          d.mesh.quaternion.copy(d.qTarget);
-        }
+        d.mesh.quaternion.copy(a.q).slerp(b.q, frac);
       });
 
       // Анимация стихийных декалей на бархате
       for (let i = activeDecals.length - 1; i >= 0; i--) {
         const dc = activeDecals[i];
         dc.life -= dc.decay;
-        if (dc.life <= 0) {
-          scene.remove(dc.mesh); dc.mat.dispose(); activeDecals.splice(i, 1); continue;
-        }
+        if (dc.life <= 0) { eng.decalGroup.remove(dc.mesh); dc.mat.dispose(); activeDecals.splice(i, 1); continue; }
         const curS = dc.mesh.scale.x + (dc.targetS - dc.mesh.scale.x) * 0.16;
         dc.mesh.scale.set(curS, curS, 1);
         dc.mat.opacity = Math.min(1, dc.life * 1.15);
@@ -2153,69 +2285,67 @@
 
       // Анимация 3D-частиц
       let anyP = false;
-      for (let i = 0; i < maxPts; i++) {
+      for (let i = 0; i < eng.maxPts; i++) {
         const pt = pData[i];
-        if (!pt.active) { pPos[i * 3 + 1] = -50; continue; }
+        if (!pt.active) { eng.pPos[i * 3 + 1] = -50; continue; }
         anyP = true;
         pt.x += pt.vx; pt.y += pt.vy; pt.z += pt.vz;
-        pt.vy -= 0.0038; pt.vx *= 0.985; pt.vz *= 0.985;
-        pt.life -= 0.018;
+        pt.vy -= 0.0038; pt.vx *= 0.985; pt.vz *= 0.985; pt.life -= 0.018;
         if (pt.y < 0.03) { pt.y = 0.03; pt.vy *= -0.35; }
-        if (pt.life <= 0) { pt.active = false; pPos[i * 3 + 1] = -50; }
-        else { pPos[i * 3] = pt.x; pPos[i * 3 + 1] = pt.y; pPos[i * 3 + 2] = pt.z; }
+        if (pt.life <= 0) { pt.active = false; eng.pPos[i * 3 + 1] = -50; }
+        else { eng.pPos[i * 3] = pt.x; eng.pPos[i * 3 + 1] = pt.y; eng.pPos[i * 3 + 2] = pt.z; }
       }
-      if (anyP) pGeom.attributes.position.needsUpdate = true;
+      if (anyP) eng.pGeom.attributes.position.needsUpdate = true;
 
-      // Камера: лёгкий зум после остановки + затухающая тряска при ударе
-      const zoomK = settled ? Math.min(1, afterSec * 2.2) : 0;
+      // Камера: лёгкий мягкий зум на остановившийся куб (без обрезки лотка!) + тряска удара
+      const zoomK = settled ? Math.min(1, afterSec * 2.0) : 0;
       const sxCam = shake > 0.004 ? (Math.random() - 0.5) * shake : 0;
       const syCam = shake > 0.004 ? (Math.random() - 0.5) * shake : 0;
-      shake *= 0.86;
-      camera.position.set(
-        camBasePos.x + sxCam,
-        camBasePos.y - zoomK * 0.72 + syCam,
-        camBasePos.z - zoomK * 0.48
+      shake *= 0.85;
+      eng.camera.position.set(
+        camBase.x + sxCam,
+        camBase.y - zoomK * 0.65 + syCam,
+        camBase.z - zoomK * 0.42
       );
-      camera.lookAt(0, 0.15, 0.05);
+      eng.camera.lookAt(camLook);
 
-      elemPointLight.intensity = settled
-        ? (isNat20 ? 2.4 + Math.sin(afterSec * 6) * 0.5 : (prof.element === 'none' ? 0.22 : 1.3 + Math.sin(afterSec * 3) * 0.25))
-        : (prof.element === 'none' ? 0.25 : 1.5);
+      eng.elemPointLight.intensity = settled
+        ? (isNat20 ? 2.5 + Math.sin(afterSec * 6) * 0.5 : (prof.element === 'none' ? 0.25 : 1.35 + Math.sin(afterSec * 3) * 0.25))
+        : (prof.element === 'none' ? 0.28 : 1.55);
 
-      if (!settled && rawP >= 1) {
+      if (!settled && uRaw >= 1) {
         settled = true;
-        shake = isNat20 ? 0.24 : (isNat1 ? 0.18 : 0.09 + rarRank * 0.015);
-        diceObjs.forEach(d => {
-          spawnVelvetDecal(d.tx, d.tz, isNat20 ? 1.5 : 1.22, true);
-          spawn3DSparks(d.tx, d.tz, true);
+        shake = isNat20 ? 0.22 : (isNat1 ? 0.16 : 0.07 + rarRank * 0.014);
+        sim.tracks.forEach(tr => {
+          spawnVelvetDecal(tr.endX, tr.endZ, isNat20 ? 1.52 : 1.24, true);
+          spawn3DSparks(tr.endX, tr.endZ, true, false);
         });
-        PLAY_DICE_SFX(isNat20 ? 'nat20' : (isNat1 ? 'nat1' : 'settle'), prof.sfxMat, rar);
+        PLAY_DICE_SFX(isNat20 ? 'nat20' : (isNat1 ? 'nat1' : 'settle'), prof.sfxMat, rar, 1);
         showResultBanner();
         RENDER_DICE_TRAY_IF_OPEN();
       }
 
-      renderer.render(scene, camera);
+      eng.renderer.render(eng.scene, eng.camera);
     };
-    rafId = requestAnimationFrame(animate);
+    eng.rafId = requestAnimationFrame(animate);
   };
 
   // ================================================================
-  // 8. ЛОТОК КУБОВ + ВСТРОЕННЫЙ ВЫБОР СКИНОВ ПРЯМО В КОМНАТЕ (ДЛЯ ГМ И ИГРОКОВ)
+  // 10. ЛОТОК КУБОВ + СМЕНА СКИНОВ В КОМНАТЕ + АВТО-КНОПКИ ДЛЯ ГМ И ИГРОКОВ
   // ================================================================
   window.OPEN_DICE_TRAY = function() {
     ENSURE_DICE_FX_CSS();
     let m = document.getElementById('dice-tray-modal');
     if (!m) {
       m = document.createElement('div');
-      m.className = 'modal';
-      m.id = 'dice-tray-modal';
-      m.style.zIndex = '96500';
+      m.className = 'modal'; m.id = 'dice-tray-modal'; m.style.zIndex = '96500';
       m.innerHTML = `<div class="modal-content" id="dice-tray-content" style="max-width:600px; width:96%; padding:16px 18px;"></div>`;
       m.addEventListener('click', e => { if (e.target === m) m.classList.remove('active'); });
       document.body.appendChild(m);
     }
     m.classList.add('active');
     RENDER_DICE_TRAY();
+    WARMUP_ENGINE_IDLE();
   };
 
   window.RENDER_DICE_TRAY_IF_OPEN = RENDER_DICE_TRAY_IF_OPEN;
@@ -2227,8 +2357,7 @@
     const st = window._diceState;
     window.DICE_ROLL_VISUAL({
       sides: st.sides, count: st.count, mod: st.mod, mode: st.mode,
-      postToChat: st.postToChat,
-      gmSecret: st.gmSecret && IS_GM_ROLE()
+      postToChat: st.postToChat, gmSecret: st.gmSecret && IS_GM_ROLE()
     });
   };
 
@@ -2237,8 +2366,7 @@
     st.sides = sides; st.count = count; st.mod = mod; st.mode = mode || 'normal';
     window.DICE_ROLL_VISUAL({
       sides, count, mod, mode: mode || 'normal', label: label || '',
-      postToChat: st.postToChat,
-      gmSecret: st.gmSecret && IS_GM_ROLE()
+      postToChat: st.postToChat, gmSecret: st.gmSecret && IS_GM_ROLE()
     });
   };
 
@@ -2415,9 +2543,6 @@
     `;
   }
 
-  // ================================================================
-  // 9. АВТО-ВСТРАИВАНИЕ КНОПОК В ХАБ, КОМНАТЫ ИГРОКОВ И КОМНАТЫ ГМ
-  // ================================================================
   function INJECT_DICE_BUTTONS() {
     ENSURE_DICE_FX_CSS();
 
@@ -2426,10 +2551,8 @@
       const anchor = nav.querySelector('#sn-hub-nav-btn') || nav.querySelector('button[onclick*="OPEN_USER_DM_MODAL"]');
       if (anchor) {
         const btn = document.createElement('button');
-        btn.id = 'dice-hub-nav-btn';
-        btn.className = 'btn-small';
-        btn.title = '3D-Лоток кубиков D&D и скины';
-        btn.textContent = '🎲 Кубы';
+        btn.id = 'dice-hub-nav-btn'; btn.className = 'btn-small';
+        btn.title = '3D-Лоток кубиков D&D и скины'; btn.textContent = '🎲 Кубы';
         btn.onclick = () => window.OPEN_DICE_TRAY();
         anchor.after(btn);
       }
@@ -2438,13 +2561,11 @@
     const leftCol = document.getElementById('left-column');
     if (leftCol && !leftCol.querySelector('#dice-game-btn')) {
       const btn = document.createElement('button');
-      btn.id = 'dice-game-btn';
-      btn.textContent = '🎲 Кубики и скины';
+      btn.id = 'dice-game-btn'; btn.textContent = '🎲 Кубики и скины';
       btn.title = 'Открыть 3D-лоток кубиков и сменить скин прямо в комнате';
       btn.onclick = () => window.OPEN_DICE_TRAY();
       const invBtn = leftCol.querySelector('button[onclick*="openInventory"]');
-      if (invBtn) invBtn.after(btn);
-      else leftCol.appendChild(btn);
+      if (invBtn) invBtn.after(btn); else leftCol.appendChild(btn);
     }
 
     const gmMenu = document.getElementById('gm-left-menu');
@@ -2453,8 +2574,7 @@
       const btnWrap = (firstPanel && firstPanel.querySelector('div[style*="flex-direction:column"]')) || firstPanel || gmMenu;
       if (btnWrap) {
         const btn = document.createElement('button');
-        btn.id = 'dice-gm-btn';
-        btn.textContent = '🎲 Кубики и скины (3D)';
+        btn.id = 'dice-gm-btn'; btn.textContent = '🎲 Кубики и скины (3D)';
         btn.title = '3D-броски кубиков ГМ (в т.ч. скрытые за ширмой) и выбор скина кубов';
         btn.onclick = () => window.OPEN_DICE_TRAY();
         btnWrap.appendChild(btn);
@@ -2477,15 +2597,18 @@
   const obs = new MutationObserver(() => {
     if (gmObsScheduled) return;
     gmObsScheduled = true;
-    requestAnimationFrame(() => {
-      gmObsScheduled = false;
-      INJECT_DICE_BUTTONS();
-    });
+    requestAnimationFrame(() => { gmObsScheduled = false; INJECT_DICE_BUTTONS(); });
   });
 
   const startWatch = () => {
     INJECT_DICE_BUTTONS();
     if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+    // Фоновый прогрев WebGL через 1 сек после загрузки сайта — первый бросок будет мгновенным!
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(() => WARMUP_ENGINE_IDLE(), { timeout: 1500 });
+    } else {
+      setTimeout(WARMUP_ENGINE_IDLE, 1100);
+    }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startWatch);
