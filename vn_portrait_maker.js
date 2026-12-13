@@ -1,16 +1,39 @@
 // ================================================================
-// 📚 БИБЛИОТЕКА NPC-АССЕТОВ + МИНИАТЮРЫ ПОЗ ВМЕСТО СМАЙЛИКОВ,
-// ЧИСТЫЕ ИМЕНА БЕЗ ЭМОДЗИ И МЯГКИЕ КРАЯ СПРАЙТОВ (vn_portrait_maker.js)
+// 📚 БИБЛИОТЕКА NPC-АССЕТОВ v3.1 (vn_portrait_maker.js)
+// • Фильтры категорий (Таверна / Ремесленники / Магия / Стража / Экзотика / Двор / Деревня) + поиск
+// • Миниатюры реальных поз вместо смайликов с русскими подписями эмоций
+// • Чистые имена без эмодзи, мягкие края спрайтов и автоподхват WebP-сетов
 // ================================================================
-(function INIT_VN_ASSET_LIBRARY_V3() {
+(function INIT_VN_ASSET_LIBRARY_V31() {
     const EMOTION_IDS = ['neutral', 'happy', 'angry', 'surprised', 'sad', 'smug'];
+    const EMOTION_LABELS = {
+        neutral: 'Спокойный',
+        happy: 'Радостный',
+        angry: 'Злой',
+        surprised: 'Удивлённый',
+        sad: 'Грустный',
+        smug: 'Хитрый'
+    };
+    const SET_CATS = [
+        { id: 'all',                 lbl: 'Все' },
+        { id: '01_tavern_and_trade', lbl: '🍺 Таверна' },
+        { id: '02_craftsmen',        lbl: '⚒️ Ремесло' },
+        { id: '03_magic_and_faith',  lbl: '🔮 Магия' },
+        { id: '04_guard_and_travel', lbl: '🛡️ Стража' },
+        { id: '05_exotic_folk',      lbl: '🍄 Экзотика' },
+        { id: '06_extra_pack',       lbl: '✨ Доп. пак' },
+        { id: '02_royal_court',      lbl: '👑 Двор' },
+        { id: '01_village',          lbl: '🏘️ Деревня' }
+    ];
     const EMO_STRIP_RE = /^[\s]*(?:😐|😊|😠|😮|😢|😏)[\s]*/u;
     const PAGE_SIZE = 24;
 
     window._vnlState = {
-        mode: 'library',        // 'library' | 'upload'
-        mainCat: 'sets',        // 'sets' (С эмоциями) | 'single' (Без эмоций)
-        singleSub: 'avatars',   // 'avatars' | 'elves' | 'humans' | 'sprites'
+        mode: 'library',      // 'library' | 'upload'
+        mainCat: 'sets',      // 'sets' (С эмоциями) | 'single' (Без эмоций)
+        setCat: 'all',        // категория внутри 'sets'
+        setSearch: '',        // поиск по названию/расе
+        singleSub: 'avatars', // 'avatars' | 'elves' | 'humans' | 'sprites'
         page: 0,
         selectedSetId: null,
         notice: ''
@@ -20,14 +43,23 @@
     const ESC_JS = s => String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     const CUR_ROOM = () => { const s = (typeof GET_SESSION === 'function') ? GET_SESSION() : null; return (s && s.roomCode) ? String(s.roomCode) : null; };
 
+    function INFER_SET_CAT(s) {
+        if (s && s.cat) return s.cat;
+        const p = String((s && (s.preview || (s.sprites && s.sprites[0]))) || '');
+        const m = p.match(/\/sets\/(0\d_[^\/]+)\//);
+        return m ? m[1] : 'other';
+    }
+
     function GET_ASSETS() {
         const raw = window.NPC_ASSETS || {};
         const arr = v => Array.isArray(v) ? v : (v ? [v] : []);
         return {
-            sets:    arr(raw.sets).filter(s => s && Array.isArray(s.sprites) && s.sprites.length >= 2),
+            sets: arr(raw.sets)
+                .filter(s => s && Array.isArray(s.sprites) && s.sprites.length >= 2)
+                .map(s => Object.assign({}, s, { cat: INFER_SET_CAT(s) })),
             avatars: arr(raw.avatars),
-            elves:   arr(raw.elves),
-            humans:  arr(raw.humans),
+            elves: arr(raw.elves),
+            humans: arr(raw.humans),
             sprites: arr(raw.sprites)
         };
     }
@@ -44,7 +76,7 @@
             const url = npc.emotions[id];
             if (url && !seen.has(url)) {
                 seen.add(url);
-                poses.push({ id, url });
+                poses.push({ id, url, label: EMOTION_LABELS[id] || id });
                 byId[id] = url;
             }
         });
@@ -61,9 +93,9 @@
         st.textContent = `
             .vnl-grid {
                 display: grid;
-                grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+                grid-template-columns: repeat(auto-fill, minmax(102px, 1fr));
                 gap: 8px;
-                max-height: 330px;
+                max-height: 310px;
                 overflow-y: auto;
                 padding: 4px 2px;
             }
@@ -95,8 +127,6 @@
                 border-radius: 10px; padding: 1px 6px;
                 font-size: 0.68rem; font-weight: 700;
             }
-
-            /* Миниатюры реальных поз вместо жёлтых смайликов */
             .vnl-pose-thumb-btn {
                 padding: 2px !important;
                 width: 38px !important;
@@ -130,15 +160,11 @@
                 display: block;
                 pointer-events: none;
             }
-
-            /* Без обрезки и затирания боковых краёв у PNG/WebP-спрайтов */
             .vn-actor-img.vnl-feathered-sprite {
                 border-radius: 8px !important;
                 -webkit-mask-image: none !important;
                 mask-image: none !important;
             }
-
-            /* Аккуратная RPG-рамка для непрозрачных JPG-портретов */
             .vn-actor-img.vnl-framed-portrait {
                 border: 2px solid rgba(201, 169, 110, 0.58) !important;
                 border-radius: 10px !important;
@@ -146,8 +172,6 @@
                 max-height: 225px !important;
                 box-shadow: 0 10px 26px rgba(0, 0, 0, 0.85) !important;
             }
-
-            /* Аккуратная подпись имени только когда в кадре 2 NPC (без смайлов) */
             .vn-actors.two .vn-actor-tag {
                 bottom: 5px !important;
                 font-size: 0.72rem !important;
@@ -170,6 +194,23 @@
         window._vnlState.selectedSetId = null;
         window._vnlState.notice = '';
         if (typeof window.RENDER_NPC_STUDIO_MODAL === 'function') window.RENDER_NPC_STUDIO_MODAL();
+    };
+
+    window.VNL_SET_SET_CAT = function(catId) {
+        window._vnlState.setCat = catId || 'all';
+        window._vnlState.page = 0;
+        window._vnlState.selectedSetId = null;
+        if (typeof window.RENDER_NPC_STUDIO_MODAL === 'function') window.RENDER_NPC_STUDIO_MODAL();
+    };
+
+    window.VNL_SET_SEARCH = function(val) {
+        window._vnlState.setSearch = String(val || '');
+        window._vnlState.page = 0;
+        if (typeof window.RENDER_NPC_STUDIO_MODAL === 'function') {
+            window.RENDER_NPC_STUDIO_MODAL();
+            const inp = document.getElementById('vnl-set-search-inp');
+            if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+        }
     };
 
     window.VNL_SET_SINGLE_SUB = function(sub) {
@@ -198,7 +239,7 @@
         draft.emotions = Object.assign({}, set.emotions || {});
         draft.avatar = draft.emotions.neutral || set.preview || set.sprites[0] || '';
         const info = GET_NPC_REAL_POSES(draft);
-        window._vnlState.notice = `✅ Выбран персонаж (${info.poses.length} поз). Нажмите «💾 Сохранить NPC» внизу.`;
+        window._vnlState.notice = `✅ Выбран персонаж «${set.label}» (${info.poses.length} эмоций). Нажмите «💾 Сохранить NPC» внизу.`;
         if (typeof window.RENDER_NPC_STUDIO_MODAL === 'function') window.RENDER_NPC_STUDIO_MODAL();
     };
 
@@ -221,10 +262,22 @@
         if (typeof window.RENDER_NPC_STUDIO_MODAL === 'function') window.RENDER_NPC_STUDIO_MODAL();
     };
 
+    function FILTER_SETS(allSets) {
+        const cat = window._vnlState.setCat || 'all';
+        const q = (window._vnlState.setSearch || '').trim().toLowerCase();
+        return allSets.filter(s => {
+            if (cat !== 'all' && s.cat !== cat) return false;
+            if (q && !(String(s.label || '').toLowerCase().includes(q) || String(s.pack || '').toLowerCase().includes(q))) return false;
+            return true;
+        });
+    }
+
     window.VNL_PICK_RANDOM = function() {
         const assets = GET_ASSETS();
         if (window._vnlState.mainCat === 'sets' && assets.sets.length) {
-            const rnd = assets.sets[Math.floor(Math.random() * assets.sets.length)];
+            const pool = FILTER_SETS(assets.sets);
+            const src = pool.length ? pool : assets.sets;
+            const rnd = src[Math.floor(Math.random() * src.length)];
             window._vnlState.selectedSetId = rnd.id;
             window.VNL_APPLY_FULL_SET(rnd.id);
             return;
@@ -255,7 +308,7 @@
             return `
                 <div style="background:var(--ui-panel,#221f1c); border:1px dashed var(--ui-accent,#d2b278); border-radius:10px; padding:18px; text-align:center;">
                     <b style="color:var(--ui-accent,#d2b278);">📂 Библиотека ассетов пуста</b>
-                    <p style="font-size:0.84rem; color:var(--ui-muted,#aaa); margin:6px 0 0 0;">Запустите <code>run_sort_npc.bat</code>, чтобы собрать <code>npc_assets.js</code>.</p>
+                    <p style="font-size:0.84rem; color:var(--ui-muted,#aaa); margin:6px 0 0 0;">Проверьте подключение <code>npc_assets.js</code>.</p>
                 </div>`;
         }
 
@@ -277,7 +330,7 @@
                     ${curImg ? `
                         <div style="display:flex; align-items:center; gap:6px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); border-radius:7px; padding:2px 7px 2px 3px;">
                             <img src="${curImg}" style="width:26px; height:26px; border-radius:5px; object-fit:cover; object-position:top center;">
-                            <small style="color:var(--ui-accent,#d2b278); font-size:0.74rem !important;">${curInfo.hasEmotions ? `Поз: ${curInfo.poses.length}` : '1 портрет'}</small>
+                            <small style="color:var(--ui-accent,#d2b278); font-size:0.74rem !important;">${curInfo.hasEmotions ? `Эмоций: ${curInfo.poses.length}` : '1 портрет'}</small>
                             <b style="cursor:pointer; color:#e07a7a; font-size:0.78rem; padding:0 2px;" title="Сбросить картинку" onclick="VNL_CLEAR_APPEARANCE()">✕</b>
                         </div>` : ''}
                 </div>
@@ -290,13 +343,13 @@
         if (mainCat === 'sets') {
             const selSet = window._vnlState.selectedSetId ? assets.sets.find(s => s.id === window._vnlState.selectedSetId) : null;
             if (selSet) {
-                const uniqueSprites = [];
+                const uniquePoses = [];
                 const seen = new Set();
                 EMOTION_IDS.forEach(id => {
                     const u = selSet.emotions && selSet.emotions[id];
-                    if (u && !seen.has(u)) { seen.add(u); uniqueSprites.push(u); }
+                    if (u && !seen.has(u)) { seen.add(u); uniquePoses.push({ url: u, label: EMOTION_LABELS[id] || id }); }
                 });
-                if (!uniqueSprites.length) selSet.sprites.forEach(u => { if (!seen.has(u)) { seen.add(u); uniqueSprites.push(u); } });
+                if (!uniquePoses.length) selSet.sprites.forEach((u, i) => { if (!seen.has(u)) { seen.add(u); uniquePoses.push({ url: u, label: `Поза ${i + 1}` }); } });
 
                 return `
                     ${topRow}
@@ -304,47 +357,64 @@
                     <div style="background:var(--ui-panel,#221f1c); border:1px solid var(--ui-accent,#d2b278); border-radius:9px; padding:10px;">
                         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:9px;">
                             <div style="display:flex; align-items:center; gap:8px;">
-                                <button data-custom-bg="1" class="vn-soft-btn" onclick="VNL_OPEN_SET(null)">⬅️ Назад к списку</button>
+                                <button data-custom-bg="1" class="vn-soft-btn" onclick="VNL_OPEN_SET(null)">⬅️ Назад</button>
                                 <b style="color:var(--ui-accent,#d2b278); font-size:0.9rem;">${ESC(selSet.label)}</b>
                             </div>
-                            <button class="btn-save" style="padding:6px 14px; font-size:0.85rem;" onclick="VNL_APPLY_FULL_SET('${ESC_JS(selSet.id)}')">✨ Выбрать персонажа (${uniqueSprites.length} поз)</button>
+                            <button class="btn-save" style="padding:6px 14px; font-size:0.85rem;" onclick="VNL_APPLY_FULL_SET('${ESC_JS(selSet.id)}')">✨ Выбрать персонажа (${uniquePoses.length} эмоций)</button>
                         </div>
                         <div class="vnl-grid">
-                            ${uniqueSprites.map((url, idx) => `
+                            ${uniquePoses.map(p => `
                                 <div class="vnl-card" style="cursor:default;">
-                                    <img src="${url}" loading="lazy" alt="Поза ${idx + 1}">
-                                    <div style="font-size:0.72rem; color:var(--ui-muted,#ccc);">Поза ${idx + 1}</div>
+                                    <img src="${p.url}" loading="lazy" alt="${ESC(p.label)}">
+                                    <div style="font-size:0.74rem; color:var(--ui-muted,#ccc);">${ESC(p.label)}</div>
                                 </div>`).join('')}
                         </div>
                     </div>`;
             }
 
-            const totalPages = Math.max(1, Math.ceil(assets.sets.length / PAGE_SIZE));
+            const curCat = window._vnlState.setCat || 'all';
+            const catCounts = {};
+            assets.sets.forEach(s => { catCounts[s.cat] = (catCounts[s.cat] || 0) + 1; });
+            const catBar = SET_CATS
+                .filter(c => c.id === 'all' || (catCounts[c.id] || 0) > 0)
+                .map(c => {
+                    const cnt = c.id === 'all' ? assets.sets.length : (catCounts[c.id] || 0);
+                    return `<button data-custom-bg="1" class="vn-soft-btn ${curCat === c.id ? 'is-active' : ''}" style="padding:3px 8px !important; font-size:0.74rem !important;" onclick="VNL_SET_SET_CAT('${c.id}')">${c.lbl} (${cnt})</button>`;
+                }).join('');
+
+            const filtered = FILTER_SETS(assets.sets);
+            const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
             const page = Math.min(window._vnlState.page, totalPages - 1);
-            const slice = assets.sets.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
+            const slice = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE);
 
             return `
                 ${topRow}
+                <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+                    ${catBar}
+                    <input type="text" id="vnl-set-search-inp" value="${ESC(window._vnlState.setSearch || '')}"
+                        oninput="VNL_SET_SEARCH(this.value)" placeholder="🔍 Раса / роль..."
+                        style="margin-left:auto; width:155px; padding:4px 8px; font-size:0.78rem;">
+                </div>
                 ${noticeHTML}
                 <div class="vnl-grid">
                     ${slice.map(s => {
                         const picked = curImg === s.preview;
                         return `
-                            <div class="vnl-card ${picked ? 'is-picked' : ''}" onclick="VNL_OPEN_SET('${ESC_JS(s.id)}')">
+                            <div class="vnl-card ${picked ? 'is-picked' : ''}" title="${ESC(s.label)}" onclick="VNL_OPEN_SET('${ESC_JS(s.id)}')">
                                 <span class="vnl-badge">${s.sprites.length} поз</span>
                                 <img src="${s.preview}" loading="lazy" alt="${ESC(s.label)}">
-                                <div style="font-size:0.7rem; color:var(--ui-muted,#ccc); width:100%; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ESC(s.label)}</div>
+                                <div style="font-size:0.71rem; color:var(--ui-muted,#ccc); width:100%; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ESC(s.label)}</div>
                             </div>`;
-                    }).join('')}
+                    }).join('') || '<div style="grid-column:1/-1; text-align:center; color:var(--ui-muted,#888); padding:20px;">По фильтру никого не найдено</div>'}
                 </div>
                 ${BUILD_PAGER_HTML(page, totalPages)}`;
         }
 
         const subs = [
             { id: 'avatars', lbl: `Портреты (${assets.avatars.length})`, cnt: assets.avatars.length },
-            { id: 'elves',   lbl: `Эльфы (${assets.elves.length})`,      cnt: assets.elves.length },
-            { id: 'humans',  lbl: `Люди (${assets.humans.length})`,      cnt: assets.humans.length },
-            { id: 'sprites', lbl: `Позы (${assets.sprites.length})`,     cnt: assets.sprites.length }
+            { id: 'elves',   lbl: `Эльфы (${assets.elves.length})`,     cnt: assets.elves.length },
+            { id: 'humans',  lbl: `Люди (${assets.humans.length})`,     cnt: assets.humans.length },
+            { id: 'sprites', lbl: `Позы (${assets.sprites.length})`,    cnt: assets.sprites.length }
         ].filter(s => s.cnt > 0);
 
         if (!subs.some(s => s.id === window._vnlState.singleSub)) {
@@ -374,7 +444,7 @@
             ${BUILD_PAGER_HTML(page, totalPages)}`;
     }
 
-    // Замена жёлтых смайликов на миниатюры реальных лиц/поз
+    // Замена жёлтых смайликов на миниатюры реальных лиц/поз с русскими подсказками
     function UPGRADE_BUTTONS_TO_POSE_THUMBS(btns, npc, idExtractor) {
         if (!btns.length) return { count: 0, hasEmotions: false };
         const wrap = btns[0].parentElement;
@@ -386,22 +456,22 @@
         }
 
         if (wrap) wrap.style.display = 'flex';
-        btns.forEach((btn, idx) => {
+        btns.forEach(btn => {
             const emId = idExtractor(btn);
             const url = emId ? info.byId[emId] : null;
             if (!url) {
                 btn.style.display = 'none';
                 return;
             }
+            const lbl = EMOTION_LABELS[emId] || emId;
             btn.style.display = 'inline-flex';
             btn.classList.add('vnl-pose-thumb-btn');
-            btn.title = `Поза ${idx + 1}`;
-            btn.innerHTML = `<img src="${url}" alt="Поза">`;
+            btn.title = lbl;
+            btn.innerHTML = `<img src="${url}" alt="${ESC(lbl)}">`;
         });
         return { count: info.poses.length, hasEmotions: true };
     }
 
-    // Полировка карточки NPC в Мастерской
     function POLISH_DOSSIER_VIEW() {
         ENSURE_LIB_CSS();
         if (!window._vnUi || window._vnUi.editMode) return;
@@ -425,12 +495,11 @@
 
         if (countSmall) {
             countSmall.textContent = res.hasEmotions
-                ? `Поз: ${res.count}`
+                ? `Эмоций: ${res.count}`
                 : (npc.avatar ? 'Одиночный портрет' : 'Портрет не выбран');
         }
     }
 
-    // Полировка сцены Новеллы и пульта Мастера под картой
     function POLISH_STAGE_AND_DOCK() {
         ENSURE_LIB_CSS();
         const stage = document.getElementById('vn-stage-root');
@@ -439,7 +508,6 @@
             const isTwo = !!(actorsWrap && actorsWrap.classList.contains('two'));
 
             stage.querySelectorAll('.vn-actor').forEach(actorEl => {
-                // 1. Убираем дубль плашки имени при 1 NPC; при 2 NPC оставляем ТОЛЬКО чистое имя без смайликов
                 const tag = actorEl.querySelector('.vn-actor-tag');
                 if (tag) {
                     if (!isTwo) {
@@ -450,20 +518,14 @@
                         tag.innerHTML = `<b>${ESC(cleanName)}</b>`;
                     }
                 }
-
-                // 2. Мягкое растворение боков для PNG/WebP и RPG-рамка для JPG-портретов
                 const img = actorEl.querySelector('.vn-actor-img');
                 if (img) {
                     const src = img.getAttribute('src') || '';
-                    if (/\.jpe?g(\?|$)/i.test(src)) {
-                        img.classList.add('vnl-framed-portrait');
-                    } else {
-                        img.classList.add('vnl-feathered-sprite');
-                    }
+                    if (/\.jpe?g(\?|$)/i.test(src)) img.classList.add('vnl-framed-portrait');
+                    else img.classList.add('vnl-feathered-sprite');
                 }
             });
 
-            // 3. Убираем смайлики эмоций рядом с именами в Истории диалога
             stage.querySelectorAll('#vn-hist-scroll b').forEach(b => {
                 if (b.firstChild && b.firstChild.nodeType === 3) {
                     b.firstChild.nodeValue = b.firstChild.nodeValue.replace(EMO_STRIP_RE, '');
@@ -471,7 +533,6 @@
             });
         }
 
-        // 4. В пульте Мастера заменяем жёлтые смайлики на реальные миниатюры поз активного NPC
         const rc = CUR_ROOM();
         const scene = (window._vnSceneCache && rc) ? window._vnSceneCache[rc] : null;
         if (!scene || !scene.active) return;
@@ -527,5 +588,7 @@
         };
     }
 
-    POLISH_STAGE_AND_DOCK();
+    if (typeof window.RENDER_VN_STAGE_AND_DOCK === 'function') {
+        setTimeout(() => POLISH_STAGE_AND_DOCK(), 250);
+    }
 })();

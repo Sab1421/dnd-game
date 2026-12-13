@@ -1,12 +1,12 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 8.7 (55 .webp Кубов с анимацией и пьедесталами, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
+// 🏆 ПРОФИЛЬ 8.8 (55 .webp Кубов с анимацией и пьедесталами, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
 // 47 БАННЕРОВ, 47 РАМОК, 20 СТИЛЕЙ ЧАТА (83 .WEBP АРТА),
 // 12 УНИКАЛЬНЫХ МИФИЧЕСКИХ СЦЕН БАННЕРОВ + 14 УНИКАЛЬНЫХ МИФИЧЕСКИХ
 // ЭФФЕКТОВ РАМОК + НАСТРОЙКА ЦВЕТА СВЕЧЕНИЯ, РОВНОЕ ОТОБРАЖЕНИЕ
 // КАСТОМИЗАЦИИ И РАМОК В ЧАТЕ ПОЛЬЗОВАТЕЛЕЙ (profile_plus.js)
 // Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
 // ================================================================
-(function INIT_PROFILE_PLUS_V8_7() {
+(function INIT_PROFILE_PLUS_V8_8() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
     const LS_SPEED_KEY = 'dnd_pp_anim_speed_v1';
@@ -1004,6 +1004,19 @@
         const pp = GET_PP(key);
         const dcObj = COSMETIC_MAP[pp.equipped?.dice] || COSMETIC_MAP.dc_com_stone;
         return BUILD_DICE_SKIN_PAYLOAD(dcObj);
+    };
+
+    window.PP_GET_DICE_SKIN_CATALOG = function() {
+        const key = CUR_LOGIN();
+        const pp = GET_PP(key);
+        const isAdm = IS_BYPASS_ADMIN();
+        const skins = COSMETICS
+            .filter(c => c.type === 'dice')
+            .sort((a, b) => (RARITY_ORDER[b.rarity] - RARITY_ORDER[a.rarity]))
+            .map(c => Object.assign(BUILD_DICE_SKIN_PAYLOAD(c), {
+                owned: !!(isAdm || c.free || (Number(pp.inv[c.id]) || 0) > 0)
+            }));
+        return { skins, equippedId: pp.equipped?.dice || 'dc_com_stone', isAdmin: isAdm };
     };
 
     window.PP_TEST_DICE_SKIN = function(cosId) {
@@ -3122,7 +3135,9 @@
         if (!owned && !IS_BYPASS_ADMIN()) return;
         data.equipped[item.type] = cosId;
         SAVE_MY_PP(data);
-        RENDER_LOBBY_HTML();
+        if (!(typeof window.GET_SESSION === 'function' && window.GET_SESSION())) {
+            if (typeof RENDER_LOBBY_HTML === 'function') RENDER_LOBBY_HTML();
+        }
     };
 
     window.PP_EQUIP_SET = function(setId) {
