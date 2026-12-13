@@ -1,12 +1,12 @@
 // ================================================================
-// 🏆 ПРОФИЛЬ 8.8 (55 .webp Кубов с анимацией и пьедесталами, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
+// 🏆 ПРОФИЛЬ 8.9 (55 .webp Кубов с анимацией и пьедесталами, Кузница Слияния, Достижения, 3 скорости кейсов): 6 УРОВНЕЙ РЕДКОСТИ (ОБЫЧНАЯ → МИФИЧЕСКАЯ),
 // 47 БАННЕРОВ, 47 РАМОК, 20 СТИЛЕЙ ЧАТА (83 .WEBP АРТА),
 // 12 УНИКАЛЬНЫХ МИФИЧЕСКИХ СЦЕН БАННЕРОВ + 14 УНИКАЛЬНЫХ МИФИЧЕСКИХ
 // ЭФФЕКТОВ РАМОК + НАСТРОЙКА ЦВЕТА СВЕЧЕНИЯ, РОВНОЕ ОТОБРАЖЕНИЕ
 // КАСТОМИЗАЦИИ И РАМОК В ЧАТЕ ПОЛЬЗОВАТЕЛЕЙ (profile_plus.js)
 // Хранится в ветке Firebase campaign_v2/user_profile_plus/{login}
 // ================================================================
-(function INIT_PROFILE_PLUS_V8_8() {
+(function INIT_PROFILE_PLUS_V8_9() {
     const FB_ROOT = "https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2";
     const LS_CACHE_KEY = 'dnd_profile_plus_cache_v1';
     const LS_SPEED_KEY = 'dnd_pp_anim_speed_v1';
@@ -1017,6 +1017,23 @@
                 owned: !!(isAdm || c.free || (Number(pp.inv[c.id]) || 0) > 0)
             }));
         return { skins, equippedId: pp.equipped?.dice || 'dc_com_stone', isAdmin: isAdm };
+    };
+
+    window.PP_INSPECT_DICE_SKIN = function(cosId) {
+        const it = COSMETIC_MAP[cosId];
+        if (!it || it.type !== 'dice') return;
+        const skin = BUILD_DICE_SKIN_PAYLOAD(it);
+        const key = CUR_LOGIN();
+        const pp = GET_PP(key);
+        const isAdm = IS_BYPASS_ADMIN();
+        const owned = !!(isAdm || it.free || (Number(pp.inv[it.id]) || 0) > 0);
+        const equipped = pp.equipped?.dice === it.id;
+        const craftCost = RARITY_META[it.rarity]?.craftCost || 0;
+        if (typeof window.OPEN_DICE_INSPECT_MODAL === 'function') {
+            window.OPEN_DICE_INSPECT_MODAL(skin, { owned, equipped, craftCost });
+        } else {
+            window.PP_TEST_DICE_SKIN(cosId);
+        }
     };
 
     window.PP_TEST_DICE_SKIN = function(cosId) {
@@ -3640,9 +3657,9 @@
                 }
             } else if (it.type === 'dice') {
                 const showD = RENDER_DICE_THUMB(it, 118, false);
-                preview = `<div class="dfx4-card-stage" style="--dfx-accent:var(--ui-border-strong,#695c4c);" title="Нажмите, чтобы бросить этот куб" onclick="PP_TEST_DICE_SKIN('${it.id}')">
+                preview = `<div class="dfx4-card-stage" style="--dfx-accent:var(--ui-border-strong,#695c4c);" title="Нажмите, чтобы открыть анимированный осмотр облика и 3D-тест" onclick="PP_INSPECT_DICE_SKIN('${it.id}')">
                     ${showD}
-                    <button class="btn-small dfx4-test-btn" onclick="event.stopPropagation(); PP_TEST_DICE_SKIN('${it.id}');">🎲 Тест</button>
+                    <button class="btn-small dfx4-test-btn" onclick="event.stopPropagation(); PP_INSPECT_DICE_SKIN('${it.id}');">👁️ Осмотр</button>
                 </div>`;
             } else {
                 preview = `<div style="padding:14px 8px; text-align:center; background:var(--ui-panel,#221f1c); border-radius:8px; border:1px solid var(--ui-border,#3e372f);">
