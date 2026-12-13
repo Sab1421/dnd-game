@@ -1,5 +1,5 @@
 // ================================================================
-// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАП 5.5 (dice_fx.js v8.5 — 1-в-1 переработка 36 скинов по скринам + 5 типов граней + 3D-FX на каждом кубе + свет 3D-стола)
+// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАП 5.8 (dice_fx.js v9.0 — Ultra-HD без пиксельности + Редкие с 3D-ядром/прозрачностью + Эпики с 3D-обвесами/осколками/кольцами/лозами)
 // • Мгновенный запуск без лагов: постоянный WebGL-движок (Singleton + фоновый прогрев)
 //   и единый PBR Texture Atlas (2 draw-call вместо 21, кэш атласов на скин+грань)
 // • Полноэкранная 3D-сцена без обрезки деревянно-бархатного лотка на любом мониторе/экране
@@ -334,205 +334,262 @@
     }
 
     // ================================================================
-    // 9 СКИНОВ RARE — ВИЗУАЛЬНО СВЕРЕНЫ ПО СКРИНУ РЕДКИХ (1-в-1)
+    // 9 СКИНОВ RARE — УРОВЕНЬ 3: ПОЛУПРОЗРАЧНЫЙ ХРУСТАЛЬ / ЛЁД + 3D-ЯДРО + 3D-ОГРАНКА/МЕХАНИЗМ
     // ================================================================
     if (id === 'dc_rar_sapphire') {
       return {
         element: 'ice', inspectFx: 'gem_shimmer', impactDecal: 'crystal_ring', edgeStyle: 'filigree',
-        elemTitle: '💎 Королевский сапфир в серебряной филиграни', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#16336e', faceAccent: '#3366bd', edgeHex: '#b8cde0', inkHex: '#eef6ff',
-        inkStroke: 'rgba(10,24,58,0.85)',
-        emissiveHex: '#2d68d6', emissiveInt: 0.24, metalness: 0.14, roughness: 0.16, clearcoat: 0.72,
-        bevelMetal: 0.62, bevelRough: 0.26,
-        pattern: 'sapphire_filigree', fontStyle: 'serif', particleCol: '#60a5fa', secondCol: '#cbdcf0'
+        tierFx: 'rare', rollTrail: true,
+        faceOpacity: 0.82, innerCore: 'gem', innerCol: '#2e7bf6', innerEm: '#1d4ed8',
+        cage3d: 'filigree_silver', cageCol: '#dce8f5',
+        elemTitle: '💎 Королевский сапфир: полупрозрачный кристалл + 3D-серебряная филигрань', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#132d69', faceAccent: '#2c62c9', edgeHex: '#d4e2f0', inkHex: '#f0f7ff',
+        inkStroke: 'rgba(8,20,56,0.92)',
+        emissiveHex: '#2563eb', emissiveInt: 0.28, metalness: 0.14, roughness: 0.08, clearcoat: 1.0,
+        bevelMetal: 0.82, bevelRough: 0.18,
+        pattern: 'sapphire_filigree', fontStyle: 'serif', particleCol: '#60a5fa', secondCol: '#e2eeff'
       };
     }
     if (id === 'dc_rar_ice') {
       return {
         element: 'ice', inspectFx: 'frost_crystals', impactDecal: 'frost_rime', edgeStyle: 'monolithic',
-        elemTitle: '❄️ Прозрачный небесно-голубой ледниковый кристалл', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#2f7ca3', faceAccent: '#6bc2e6', edgeHex: '#a6dff5', inkHex: '#0a2d42',
-        inkStroke: 'rgba(230,250,255,0.85)',
-        emissiveHex: '#48a8d4', emissiveInt: 0.18, metalness: 0.06, roughness: 0.18, clearcoat: 0.66,
-        pattern: 'glacial_ice', fontStyle: 'serif', particleCol: '#7dd3fc', secondCol: '#d8f4ff'
+        tierFx: 'rare', rollTrail: true,
+        faceOpacity: 0.78, innerCore: 'ice_shard', innerCol: '#b8ecff', innerEm: '#38bdf8',
+        cage3d: 'frost_edges', cageCol: '#e0f7ff',
+        elemTitle: '❄️ Ледниковый кристалл: прозрачный лёд + внутреннее 3D-ядро льдины', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#2c7ba3', faceAccent: '#6bc4e8', edgeHex: '#bcecff', inkHex: '#08273b',
+        inkStroke: 'rgba(235,252,255,0.92)',
+        emissiveHex: '#38bdf8', emissiveInt: 0.24, metalness: 0.06, roughness: 0.10, clearcoat: 1.0,
+        pattern: 'glacial_ice', fontStyle: 'serif', particleCol: '#7dd3fc', secondCol: '#ffffff'
       };
     }
     if (id === 'dc_rar_clockwork') {
       return {
         element: 'metal', inspectFx: 'chrono_clock', impactDecal: 'gear_imprint', edgeStyle: 'metal_rim',
-        elemTitle: '⚙️ Золотой паровой механизм с шестернями', sfxMat: 'metal', matWeight: 'heavy',
-        baseHex: '#593b18', faceAccent: '#a3783e', edgeHex: '#dbba78', inkHex: '#fff4cf',
-        inkStroke: 'rgba(42,24,8,0.86)',
-        emissiveHex: '#a3783e', emissiveInt: 0.08, metalness: 0.56, roughness: 0.30, clearcoat: 0.28,
-        bevelMetal: 0.72, bevelRough: 0.26,
-        pattern: 'clockwork_gears', fontStyle: 'steampunk', particleCol: '#dbba78', secondCol: '#a3783e'
+        tierFx: 'rare', rollTrail: true,
+        faceOpacity: 0.88, innerCore: 'gears', innerCol: '#f0c46c', innerEm: '#b87a24',
+        cage3d: 'brass_frame', cageCol: '#e8c474',
+        elemTitle: '⚙️ Паровой механизм: 3D-шестерни внутри + латунная оправа и пар', sfxMat: 'metal', matWeight: 'heavy',
+        baseHex: '#4f3314', faceAccent: '#9c7138', edgeHex: '#e3c078', inkHex: '#fff5d1',
+        inkStroke: 'rgba(38,20,6,0.92)',
+        emissiveHex: '#c28b32', emissiveInt: 0.14, metalness: 0.62, roughness: 0.26, clearcoat: 0.36,
+        bevelMetal: 0.82, bevelRough: 0.22,
+        pattern: 'clockwork_gears', fontStyle: 'steampunk', particleCol: '#e3c078', secondCol: '#fff3d6'
       };
     }
     if (id === 'dc_rar_seaglass') {
       return {
         element: 'ice', inspectFx: 'frost_crystals', impactDecal: 'crystal_ring', edgeStyle: 'monolithic',
-        elemTitle: '🌊 Матовое бирюзовое морское стекло с пузырьками', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#1f787a', faceAccent: '#4cc2be', edgeHex: '#8ce0dc', inkHex: '#073236',
-        inkStroke: 'rgba(220,255,252,0.82)',
-        emissiveHex: '#30a6a3', emissiveInt: 0.16, metalness: 0.05, roughness: 0.42, clearcoat: 0.42,
-        pattern: 'frosted_seaglass', fontStyle: 'serif', particleCol: '#5eead4', secondCol: '#b8f5f2'
+        tierFx: 'rare', rollTrail: true,
+        faceOpacity: 0.78, innerCore: 'bubbles', innerCol: '#7ef5eb', innerEm: '#14b8a6',
+        cage3d: 'none',
+        elemTitle: '🌊 Морское стекло: матовый аквамарин + 3D-пузырьки внутри', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#186b70', faceAccent: '#48c4bf', edgeHex: '#96ebe6', inkHex: '#062f33',
+        inkStroke: 'rgba(225,255,252,0.90)',
+        emissiveHex: '#2dd4bf', emissiveInt: 0.20, metalness: 0.04, roughness: 0.34, clearcoat: 0.56,
+        pattern: 'frosted_seaglass', fontStyle: 'serif', particleCol: '#5eead4', secondCol: '#ccfbf1'
       };
     }
     if (id === 'dc_rar_frost_rune') {
       return {
         element: 'ice', inspectFx: 'frost_crystals', impactDecal: 'frost_rime', edgeStyle: 'glow_rim',
-        elemTitle: '❄️ Морозный лёд со светящимися северными рунами', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#4b86a8', faceAccent: '#8ecae3', edgeHex: '#7adcf5', inkHex: '#072a40',
-        inkStroke: 'rgba(190,248,255,0.92)',
-        emissiveHex: '#00d4ff', emissiveInt: 0.24, metalness: 0.06, roughness: 0.22, clearcoat: 0.58,
-        pattern: 'frost_runes', fontStyle: 'rune', particleCol: '#38e4ff', secondCol: '#e0f7ff'
+        tierFx: 'rare', rollTrail: true,
+        faceOpacity: 0.82, innerCore: 'ice_shard', innerCol: '#38e8ff', innerEm: '#0284c7',
+        cage3d: 'glow_edges', cageCol: '#67e8f9',
+        elemTitle: '❄️ Северные руны льда: светящиеся скандинавские руны + морозное ядро', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#3e789c', faceAccent: '#82c5e3', edgeHex: '#7ee6ff', inkHex: '#062438',
+        inkStroke: 'rgba(195,248,255,0.95)',
+        emissiveHex: '#00d8ff', emissiveInt: 0.34, metalness: 0.06, roughness: 0.16, clearcoat: 0.85,
+        pattern: 'frost_runes', fontStyle: 'rune', particleCol: '#38e8ff', secondCol: '#e0f7ff'
       };
     }
     if (id === 'dc_rar_steampunk_cube') {
       return {
         element: 'metal', inspectFx: 'chrono_clock', impactDecal: 'gear_imprint', edgeStyle: 'metal_rim',
-        elemTitle: '⚙️ Изумрудно-бронзовый куб стимпанка с эфиром', sfxMat: 'metal', matWeight: 'heavy',
-        baseHex: '#284d3a', faceAccent: '#488765', edgeHex: '#c99b52', inkHex: '#ffe8a8',
-        inkStroke: 'rgba(18,36,24,0.88)',
-        emissiveHex: '#48a874', emissiveInt: 0.26, metalness: 0.36, roughness: 0.34, clearcoat: 0.24,
-        bevelMetal: 0.72, bevelRough: 0.28,
-        pattern: 'steampunk_aether', fontStyle: 'steampunk', particleCol: '#5cd69a', secondCol: '#d4a85e'
+        tierFx: 'rare', rollTrail: true,
+        faceOpacity: 0.82, innerCore: 'aether_orb', innerCol: '#34d399', innerEm: '#10b981',
+        cage3d: 'brass_frame', cageCol: '#d9a452',
+        elemTitle: '⚙️ Куб стимпанка: бронзовая броня + светящееся 3D-ядро зелёного эфира', sfxMat: 'metal', matWeight: 'heavy',
+        baseHex: '#214533', faceAccent: '#3e805e', edgeHex: '#d4a04e', inkHex: '#ffebb0',
+        inkStroke: 'rgba(14,32,20,0.92)',
+        emissiveHex: '#34d399', emissiveInt: 0.32, metalness: 0.34, roughness: 0.28, clearcoat: 0.42,
+        bevelMetal: 0.82, bevelRough: 0.24,
+        pattern: 'steampunk_aether', fontStyle: 'steampunk', particleCol: '#4ade80', secondCol: '#e6b86a'
       };
     }
     if (id === 'dc_rar_amethyst_cryst') {
       return {
         element: 'cosmic', inspectFx: 'gem_shimmer', impactDecal: 'crystal_ring', edgeStyle: 'monolithic',
-        elemTitle: '🔮 Гранистый кристалл королевского аметиста', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#4e2078', faceAccent: '#9957c9', edgeHex: '#c899eb', inkHex: '#faf2ff',
-        inkStroke: 'rgba(34,10,58,0.85)',
-        emissiveHex: '#9c52d6', emissiveInt: 0.24, metalness: 0.12, roughness: 0.16, clearcoat: 0.74,
-        pattern: 'amethyst_facets', fontStyle: 'astral', particleCol: '#c084fc', secondCol: '#e9d5ff'
+        tierFx: 'rare', rollTrail: true,
+        faceOpacity: 0.78, innerCore: 'gem', innerCol: '#c084fc', innerEm: '#7e22ce',
+        cage3d: 'glow_edges', cageCol: '#d8b4fe',
+        elemTitle: '🔮 Кристалл аметиста: глубокий прозрачный аметист + 3D-кристаллы внутри', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#3c1463', faceAccent: '#8642bd', edgeHex: '#cfa3f5', inkHex: '#faf2ff',
+        inkStroke: 'rgba(28,8,48,0.92)',
+        emissiveHex: '#9333ea', emissiveInt: 0.28, metalness: 0.10, roughness: 0.08, clearcoat: 1.0,
+        pattern: 'amethyst_facets', fontStyle: 'astral', particleCol: '#c084fc', secondCol: '#f3e8ff'
       };
     }
     if (id === 'dc_rar_aqua_filigree') {
       return {
         element: 'ice', inspectFx: 'gem_shimmer', impactDecal: 'crystal_ring', edgeStyle: 'filigree',
-        elemTitle: '🌊 Светлый аквамарин с ажурной белой филигранью', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#3c7b82', faceAccent: '#7bc2c7', edgeHex: '#d2ecee', inkHex: '#0d363d',
-        inkStroke: 'rgba(232,252,254,0.86)',
-        emissiveHex: '#4ba3ab', emissiveInt: 0.14, metalness: 0.10, roughness: 0.20, clearcoat: 0.62,
-        bevelMetal: 0.42, bevelRough: 0.28,
-        pattern: 'aqua_filigree', fontStyle: 'serif', particleCol: '#7ddce0', secondCol: '#e0f7f8'
+        tierFx: 'rare', rollTrail: true,
+        faceOpacity: 0.80, innerCore: 'gem', innerCol: '#67e8f9', innerEm: '#0891b2',
+        cage3d: 'filigree_silver', cageCol: '#eef9fa',
+        elemTitle: '🌊 Аквамариновый узор: прозрачный аквамарин + 3D-белоснежная филигрань', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#306d75', faceAccent: '#72bfc4', edgeHex: '#e2f4f5', inkHex: '#0a3138',
+        inkStroke: 'rgba(238,253,255,0.92)',
+        emissiveHex: '#22d3ee', emissiveInt: 0.20, metalness: 0.10, roughness: 0.12, clearcoat: 0.92,
+        bevelMetal: 0.62, bevelRough: 0.22,
+        pattern: 'aqua_filigree', fontStyle: 'serif', particleCol: '#67e8f9', secondCol: '#ffffff'
       };
     }
     if (id === 'dc_rar_midnight_saph') {
       return {
         element: 'cosmic', inspectFx: 'gem_shimmer', impactDecal: 'crystal_ring', edgeStyle: 'metal_rim',
-        elemTitle: '🌌 Тёмный полуночный сапфир в полированном серебре', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#1b2230', faceAccent: '#39455c', edgeHex: '#aab6c7', inkHex: '#edf3fc',
-        inkStroke: 'rgba(10,14,22,0.86)',
-        emissiveHex: '#3b5280', emissiveInt: 0.16, metalness: 0.22, roughness: 0.18, clearcoat: 0.72,
-        bevelMetal: 0.66, bevelRough: 0.24,
-        pattern: 'midnight_sapphire', fontStyle: 'astral', particleCol: '#93afd6', secondCol: '#d4dfed'
+        tierFx: 'rare', rollTrail: true,
+        faceOpacity: 0.82, innerCore: 'stars_inside', innerCol: '#93c5fd', innerEm: '#1e3a8a',
+        cage3d: 'filigree_silver', cageCol: '#cfd9e6',
+        elemTitle: '🌌 Полуночный сапфир: звёздная глубина внутри + полированное 3D-серебро', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#151c2b', faceAccent: '#33405c', edgeHex: '#c2cddb', inkHex: '#f0f5fc',
+        inkStroke: 'rgba(8,12,20,0.92)',
+        emissiveHex: '#3b82f6', emissiveInt: 0.22, metalness: 0.22, roughness: 0.10, clearcoat: 0.96,
+        bevelMetal: 0.84, bevelRough: 0.18,
+        pattern: 'midnight_sapphire', fontStyle: 'astral', particleCol: '#93c5fd', secondCol: '#e2e8f0'
       };
     }
 
     // ================================================================
-    // 9 СКИНОВ EPIC — ВИЗУАЛЬНО СВЕРЕНЫ ПО СКРИНУ ЭПИКОВ + 3D-FX НА КАЖДОМ КУБЕ!
+    // 9 СКИНОВ EPIC — УРОВЕНЬ 4: РЕЛИКВИИ С 3D-ОБВЕСОМ, ЯДРОМ И ЖИВОЙ МАГИЕЙ НА КАЖДОМ КУБЕ!
     // ================================================================
     if (id === 'dc_epi_amethyst') {
       return {
         element: 'cosmic', inspectFx: 'gem_shimmer', impactDecal: 'crystal_ring', edgeStyle: 'filigree',
-        live3dFx: 'arcane_orbit',
-        elemTitle: '🔮 Тайный аметист (неоновая фуксия + золотая филигрань + 3D-орбиты)', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#5c1569', faceAccent: '#bd42bd', edgeHex: '#f0b0d8', inkHex: '#fff5fc',
-        inkStroke: 'rgba(48,8,56,0.88)',
-        emissiveHex: '#d946ef', emissiveInt: 0.36, metalness: 0.18, roughness: 0.16, clearcoat: 0.76,
-        bevelMetal: 0.58, bevelRough: 0.24,
-        pattern: 'epic_amethyst', fontStyle: 'astral', particleCol: '#f071e8', secondCol: '#fde047'
+        tierFx: 'epic', rollTrail: true,
+        faceOpacity: 0.78, innerCore: 'gem', innerCol: '#e879f9', innerEm: '#9333ea',
+        cage3d: 'gold_claws', cageCol: '#eab854',
+        live3dFx: 'amethyst_shards',
+        elemTitle: '🔮 Тайный аметист: фиолетовый кристалл в 3D-золотой оправе + парящие кристаллы', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#2f0d4d', faceAccent: '#7c2ea8', edgeHex: '#e8b654', inkHex: '#fff5e0',
+        inkStroke: 'rgba(34,6,52,0.95)',
+        emissiveHex: '#c026d3', emissiveInt: 0.36, metalness: 0.14, roughness: 0.08, clearcoat: 1.0,
+        bevelMetal: 0.86, bevelRough: 0.20,
+        pattern: 'epic_amethyst', fontStyle: 'astral', particleCol: '#d946ef', secondCol: '#fbbf24'
       };
     }
     if (id === 'dc_epi_storm') {
       return {
         element: 'storm', inspectFx: 'storm_bolts', impactDecal: 'lightning_burn', edgeStyle: 'glow_rim',
+        tierFx: 'epic', rollTrail: true,
+        faceOpacity: 0.84, innerCore: 'plasma', innerCol: '#7dd3fc', innerEm: '#0284c7',
+        cage3d: 'steel_storm', cageCol: '#9cc8e8',
         live3dFx: 'lightning_arcs',
-        elemTitle: '⚡ Грозовая молния (стальные тучи + 3D-разряды между всеми кубами)', sfxMat: 'storm', matWeight: 'medium',
-        baseHex: '#1b3454', faceAccent: '#487aa8', edgeHex: '#9ac8eb', inkHex: '#f0faff',
-        inkStroke: 'rgba(10,24,48,0.88)',
-        emissiveHex: '#52b8ff', emissiveInt: 0.38, metalness: 0.30, roughness: 0.22, clearcoat: 0.58,
+        elemTitle: '⚡ Грозовая молния: штормовой кристалл + цепные 3D-молнии между всеми кубами', sfxMat: 'storm', matWeight: 'medium',
+        baseHex: '#152a45', faceAccent: '#3d6b99', edgeHex: '#a3d0f0', inkHex: '#f0faff',
+        inkStroke: 'rgba(8,20,42,0.95)',
+        emissiveHex: '#38bdf8', emissiveInt: 0.42, metalness: 0.30, roughness: 0.16, clearcoat: 0.85,
+        bevelMetal: 0.78, bevelRough: 0.22,
         pattern: 'epic_storm', fontStyle: 'rune', particleCol: '#7dd3fc', secondCol: '#ffffff'
       };
     }
     if (id === 'dc_epi_lightning') {
       return {
         element: 'storm', inspectFx: 'storm_bolts', impactDecal: 'lightning_burn', edgeStyle: 'glow_rim',
-        live3dFx: 'lightning_arcs',
-        elemTitle: '⚡ Сфера шторма (лазурная плазма + ледяные разряды на всех кубах)', sfxMat: 'storm', matWeight: 'medium',
-        baseHex: '#175975', faceAccent: '#38b5d9', edgeHex: '#88f2ff', inkHex: '#ffffff',
-        inkStroke: 'rgba(6,44,64,0.88)',
-        emissiveHex: '#22e3ff', emissiveInt: 0.42, metalness: 0.20, roughness: 0.18, clearcoat: 0.68,
-        pattern: 'epic_lightning', fontStyle: 'rune', particleCol: '#38f2ff', secondCol: '#ffffff'
+        tierFx: 'epic', rollTrail: true,
+        faceOpacity: 0.76, innerCore: 'plasma', innerCol: '#a5f3fc', innerEm: '#06b6d4',
+        cage3d: 'plasma_spikes', cageCol: '#38f2ff',
+        live3dFx: 'storm_sphere',
+        elemTitle: '⚡ Сфера шторма: 3D-плазменная оболочка + бушующие лазурные разряды', sfxMat: 'storm', matWeight: 'medium',
+        baseHex: '#114d66', faceAccent: '#34b6db', edgeHex: '#96f6ff', inkHex: '#ffffff',
+        inkStroke: 'rgba(4,38,56,0.95)',
+        emissiveHex: '#22d3ee', emissiveInt: 0.48, metalness: 0.16, roughness: 0.10, clearcoat: 1.0,
+        pattern: 'epic_lightning', fontStyle: 'rune', particleCol: '#22e3ff', secondCol: '#ffffff'
       };
     }
     if (id === 'dc_epi_void') {
       return {
         element: 'void', inspectFx: 'singularity_rift', impactDecal: 'void_vortex', edgeStyle: 'glow_rim',
-        live3dFx: 'void_vortex',
-        elemTitle: '🌀 Некротическая Бездна (индиго + бирюзово-фиолетовый 3D-вихрь)', sfxMat: 'arcane', matWeight: 'medium',
-        baseHex: '#161429', faceAccent: '#322e57', edgeHex: '#4cd6c4', inkHex: '#c8fff5',
-        inkStroke: 'rgba(14,10,30,0.90)',
-        emissiveHex: '#38e8d2', emissiveInt: 0.38, metalness: 0.22, roughness: 0.24, clearcoat: 0.52,
-        pattern: 'epic_void', fontStyle: 'rune', particleCol: '#38f2d4', secondCol: '#a855f7'
+        tierFx: 'epic', rollTrail: true,
+        faceOpacity: 0.86, innerCore: 'void_heart', innerCol: '#2dd4bf', innerEm: '#7c3aed',
+        cage3d: 'glow_edges', cageCol: '#38e8d2',
+        live3dFx: 'void_rings',
+        elemTitle: '🌀 Некротическая Бездна: 2 вращающихся 3D-кольца портала + дым Бездны', sfxMat: 'arcane', matWeight: 'medium',
+        baseHex: '#121024', faceAccent: '#2c2752', edgeHex: '#48e0cc', inkHex: '#ccfff6',
+        inkStroke: 'rgba(10,8,24,0.95)',
+        emissiveHex: '#2dd4bf', emissiveInt: 0.42, metalness: 0.22, roughness: 0.18, clearcoat: 0.78,
+        pattern: 'epic_void', fontStyle: 'rune', particleCol: '#2dd4bf', secondCol: '#a855f7'
       };
     }
     if (id === 'dc_epi_bramble') {
       return {
         element: 'nature', inspectFx: 'nature_spores', impactDecal: 'nature_vines', edgeStyle: 'glow_rim',
-        live3dFx: 'nature_spores',
-        elemTitle: '🌿 Живой терновник (изумрудное ядро + шипастые лозы и 3D-споры)', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#1a5219', faceAccent: '#42a838', edgeHex: '#28451e', inkHex: '#e6ffcc',
-        inkStroke: 'rgba(10,36,10,0.90)',
-        emissiveHex: '#65e843', emissiveInt: 0.34, metalness: 0.10, roughness: 0.34, clearcoat: 0.38,
+        tierFx: 'epic', rollTrail: true,
+        faceOpacity: 0.80, innerCore: 'aether_orb', innerCol: '#4ade80', innerEm: '#16a34a',
+        cage3d: 'thorny_vines', cageCol: '#1f421a',
+        live3dFx: 'bramble_spores',
+        elemTitle: '🌿 Живой терновник: изумрудное сердце в 3D-шипастых лозах + споры', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#154a16', faceAccent: '#3da834', edgeHex: '#24451b', inkHex: '#ecffcc',
+        inkStroke: 'rgba(8,32,8,0.95)',
+        emissiveHex: '#4ade80', emissiveInt: 0.36, metalness: 0.08, roughness: 0.24, clearcoat: 0.65,
         pattern: 'epic_bramble', fontStyle: 'rune', particleCol: '#86efac', secondCol: '#d9f99d'
       };
     }
     if (id === 'dc_epi_forest_rune') {
       return {
         element: 'nature', inspectFx: 'nature_spores', impactDecal: 'nature_vines', edgeStyle: 'monolithic',
-        live3dFx: 'nature_spores',
-        elemTitle: '🌲 Лесной рунный камень (мшистый камень + золотистые 3D-светлячки)', sfxMat: 'stone', matWeight: 'heavy',
-        baseHex: '#2e471b', faceAccent: '#618f3b', edgeHex: '#7da64e', inkHex: '#f7ff9e',
-        inkStroke: 'rgba(22,38,10,0.88)',
-        emissiveHex: '#c8e846', emissiveInt: 0.36, metalness: 0.08, roughness: 0.56, clearcoat: 0.18,
+        tierFx: 'epic', rollTrail: true,
+        faceOpacity: 1.0, innerCore: 'none',
+        cage3d: 'druid_ring', cageCol: '#d9f99d',
+        live3dFx: 'druid_fireflies',
+        elemTitle: '🌲 Лесной рунный камень: мшистый камень + 3D-кольцо друида и светлячки', sfxMat: 'stone', matWeight: 'heavy',
+        baseHex: '#263d16', faceAccent: '#568532', edgeHex: '#739e44', inkHex: '#f8ff9c',
+        inkStroke: 'rgba(18,34,8,0.95)',
+        emissiveHex: '#bef264', emissiveInt: 0.42, metalness: 0.06, roughness: 0.62, clearcoat: 0.14,
         pattern: 'epic_forest_rune', fontStyle: 'rune', particleCol: '#e4f26b', secondCol: '#86efac'
       };
     }
     if (id === 'dc_epi_necrotic') {
       return {
         element: 'nature', inspectFx: 'nature_spores', impactDecal: 'nature_vines', edgeStyle: 'glow_rim',
-        live3dFx: 'necrotic_mist',
-        elemTitle: '💀 Проклятый изумруд (фиолетово-чёрная броня + токсичный неон)', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#181224', faceAccent: '#342847', edgeHex: '#6a4c8a', inkHex: '#7aff9a',
-        inkStroke: 'rgba(12,6,20,0.92)',
-        emissiveHex: '#36e872', emissiveInt: 0.42, metalness: 0.18, roughness: 0.26, clearcoat: 0.52,
+        tierFx: 'epic', rollTrail: true,
+        faceOpacity: 0.86, innerCore: 'aether_orb', innerCol: '#4ade80', innerEm: '#15803d',
+        cage3d: 'cursed_claws', cageCol: '#6d4499',
+        live3dFx: 'necrotic_wisps',
+        elemTitle: '💀 Проклятый изумруд: 3D-тёмные когти + токсичные вихри некромантии', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#150f21', faceAccent: '#2f2245', edgeHex: '#724ca3', inkHex: '#70ff98',
+        inkStroke: 'rgba(10,5,18,0.95)',
+        emissiveHex: '#22c55e', emissiveInt: 0.46, metalness: 0.22, roughness: 0.22, clearcoat: 0.72,
+        bevelMetal: 0.62, bevelRough: 0.28,
         pattern: 'epic_necrotic', fontStyle: 'gothic', particleCol: '#4ade80', secondCol: '#a855f7'
       };
     }
     if (id === 'dc_epi_blood_ruby') {
       return {
         element: 'blood', inspectFx: 'blood_pulse', impactDecal: 'blood_rune', edgeStyle: 'metal_rim',
-        live3dFx: 'blood_pulse',
-        elemTitle: '🩸 Кровавый рубин в золотых когтях + 3D-пульс и алые капли', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#52080c', faceAccent: '#bf1d26', edgeHex: '#d4a05e', inkHex: '#fff0e6',
-        inkStroke: 'rgba(54,4,6,0.90)',
-        emissiveHex: '#e62229', emissiveInt: 0.38, metalness: 0.18, roughness: 0.16, clearcoat: 0.76,
-        bevelMetal: 0.68, bevelRough: 0.26,
-        pattern: 'epic_blood_ruby', fontStyle: 'gothic', particleCol: '#ff3b3b', secondCol: '#f5b878'
+        tierFx: 'epic', rollTrail: true,
+        faceOpacity: 0.76, innerCore: 'ruby_heart', innerCol: '#ef4444', innerEm: '#b91c1c',
+        cage3d: 'gold_claws', cageCol: '#e0aa52',
+        live3dFx: 'blood_droplets',
+        elemTitle: '🩸 Кровавый рубин: алый кристалл в 3D-золотых когтях + пульс сердца и капли', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#470509', faceAccent: '#ba1420', edgeHex: '#dfa754', inkHex: '#fff2e6',
+        inkStroke: 'rgba(48,2,5,0.95)',
+        emissiveHex: '#dc2626', emissiveInt: 0.42, metalness: 0.14, roughness: 0.08, clearcoat: 1.0,
+        bevelMetal: 0.86, bevelRough: 0.18,
+        pattern: 'epic_blood_ruby', fontStyle: 'gothic', particleCol: '#ff2e2e', secondCol: '#f5b86e'
       };
     }
     if (id === 'dc_epi_starlight') {
       return {
         element: 'cosmic', inspectFx: 'star_constellation', impactDecal: 'star_constellation', edgeStyle: 'glow_rim',
-        live3dFx: 'arcane_orbit',
-        elemTitle: '✨ Звёздное сияние (синий космос + 3D-орбитальные звёзды)', sfxMat: 'arcane', matWeight: 'medium',
-        baseHex: '#1d2b5c', faceAccent: '#4560ad', edgeHex: '#9ec2ed', inkHex: '#ffffff',
-        inkStroke: 'rgba(14,22,56,0.88)',
-        emissiveHex: '#6fa8ff', emissiveInt: 0.34, metalness: 0.22, roughness: 0.18, clearcoat: 0.68,
+        tierFx: 'epic', rollTrail: true,
+        faceOpacity: 0.78, innerCore: 'stars_inside', innerCol: '#bae6fd', innerEm: '#2563eb',
+        cage3d: 'filigree_silver', cageCol: '#b8d8ff',
+        live3dFx: 'starlight_orbit',
+        elemTitle: '✨ Звёздное сияние: небесный кристалл + 3D-звёзды и серебряная орбита', sfxMat: 'arcane', matWeight: 'medium',
+        baseHex: '#152454', faceAccent: '#3d5eb8', edgeHex: '#a8ccff', inkHex: '#ffffff',
+        inkStroke: 'rgba(10,18,52,0.95)',
+        emissiveHex: '#60a5fa', emissiveInt: 0.38, metalness: 0.18, roughness: 0.10, clearcoat: 1.0,
+        bevelMetal: 0.78, bevelRough: 0.18,
         pattern: 'epic_starlight', fontStyle: 'astral', particleCol: '#bae6fd', secondCol: '#fef08a'
       };
     }
@@ -770,17 +827,17 @@
     const d4 = DEFINE_POLY_DATA('d4',
       [[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]],
       [[0, 1, 2], [0, 2, 3], [0, 3, 1], [1, 3, 2]],
-      0.915, { cols: 2, rows: 2, w: 384, h: 384 }
+      0.918, { cols: 2, rows: 2, w: 1024, h: 1024 }
     );
     const d6 = DEFINE_POLY_DATA('d6',
       [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]],
       [[4, 5, 6, 7], [0, 3, 2, 1], [0, 1, 5, 4], [2, 3, 7, 6], [0, 4, 7, 3], [1, 2, 6, 5]],
-      0.895, { cols: 3, rows: 2, w: 576, h: 384 }
+      0.898, { cols: 3, rows: 2, w: 1536, h: 1024 }
     );
     const d8 = DEFINE_POLY_DATA('d8',
       [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]],
       [[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]],
-      0.922, { cols: 4, rows: 2, w: 768, h: 384 }
+      0.924, { cols: 4, rows: 2, w: 1536, h: 768 }
     );
     const v10 = [[0, 1, 0], [0, -1, 0]];
     for (let k = 0; k < 5; k++) { const a = k * 2 * Math.PI / 5; v10.push([0.96 * Math.cos(a), 0.105, 0.96 * Math.sin(a)]); }
@@ -791,7 +848,7 @@
       f10.push([0, u0, l0, u1]);
       f10.push([1, l0, u0, lp]);
     }
-    const d10 = DEFINE_POLY_DATA('d10', v10, f10, 0.922, { cols: 4, rows: 3, w: 768, h: 576 });
+    const d10 = DEFINE_POLY_DATA('d10', v10, f10, 0.924, { cols: 4, rows: 3, w: 1536, h: 1152 });
 
     const v20Raw = [
       [-1, phi, 0], [1, phi, 0], [-1, -phi, 0], [1, -phi, 0],
@@ -804,7 +861,7 @@
       [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9],
       [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]
     ];
-    const d20 = DEFINE_POLY_DATA('d20', v20Raw, f20Raw, 0.928, { cols: 5, rows: 4, w: 768, h: 640 });
+    const d20 = DEFINE_POLY_DATA('d20', v20Raw, f20Raw, 0.928, { cols: 5, rows: 4, w: 1600, h: 1280 });
 
     const v20n = v20Raw.map(v3Norm);
     const v12Raw = f20Raw.map(f => v3Norm([
@@ -823,12 +880,189 @@
       inc.sort((a, b) => Math.atan2(v3Dot(v12Raw[a], w), v3Dot(v12Raw[a], u)) - Math.atan2(v3Dot(v12Raw[b], w), v3Dot(v12Raw[b], u)));
       f12Raw.push(inc);
     }
-    const d12 = DEFINE_POLY_DATA('d12', v12Raw, f12Raw, 0.926, { cols: 4, rows: 3, w: 768, h: 576 });
+    const d12 = DEFINE_POLY_DATA('d12', v12Raw, f12Raw, 0.926, { cols: 4, rows: 3, w: 1536, h: 1152 });
 
     return { 4: d4, 6: d6, 8: d8, 10: d10, 12: d12, 20: d20 };
   })();
 
   const GEOM_CACHE = {};
+  const EDGE_GEOM_CACHE = {};
+  const PROP_GEOM_CACHE = {};
+
+  function GET_PROP_GEOM(THREE, key) {
+    if (PROP_GEOM_CACHE[key]) return PROP_GEOM_CACHE[key];
+    let g;
+    if (key === 'ico_core')       g = new THREE.IcosahedronGeometry(0.56, 0);
+    else if (key === 'oct_core')  g = new THREE.OctahedronGeometry(0.54, 0);
+    else if (key === 'orb_core')  g = new THREE.SphereGeometry(0.46, 14, 12);
+    else if (key === 'bubble')    g = new THREE.SphereGeometry(0.09, 10, 8);
+    else if (key === 'star_dot')  g = new THREE.OctahedronGeometry(0.065, 0);
+    else if (key === 'shard')     g = new THREE.OctahedronGeometry(0.14, 0);
+    else if (key === 'claw')      g = new THREE.ConeGeometry(0.085, 0.22, 5);
+    else if (key === 'ring_sm')   g = new THREE.TorusGeometry(0.48, 0.035, 6, 20);
+    else if (key === 'ring_med')  g = new THREE.TorusGeometry(1.18, 0.026, 6, 28);
+    else if (key === 'ring_wide') g = new THREE.TorusGeometry(1.36, 0.022, 6, 32);
+    else if (key === 'vine_knot') g = new THREE.TorusKnotGeometry(0.86, 0.042, 44, 6, 2, 3);
+    else if (key === 'plasma_cage') g = new THREE.IcosahedronGeometry(1.16, 0);
+    else g = new THREE.OctahedronGeometry(0.12, 0);
+    PROP_GEOM_CACHE[key] = g;
+    return g;
+  }
+
+  function ATTACH_TIER_3D_DETAILS(THREE, mesh, geom, sidesKey, prof, dimmed) {
+    const animParts = { core: null, spinParts: [] };
+    if (dimmed) return animParts;
+    const tempMats = [];
+
+    // 1. ВНУТРЕННЕЕ 3D-ЯДРО (для Редких и Эпических полупрозрачных кристаллов и механизмов!)
+    const coreType = prof.innerCore || 'none';
+    if (coreType !== 'none') {
+      if (coreType === 'bubbles') {
+        const bMat = new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color(prof.innerCol || '#99f6e4'),
+          emissive: new THREE.Color(prof.innerEm || '#14b8a6'),
+          emissiveIntensity: 0.45, roughness: 0.08, clearcoat: 1.0,
+          transparent: true, opacity: 0.75
+        });
+        tempMats.push(bMat);
+        const grp = new THREE.Group();
+        const bGeom = GET_PROP_GEOM(THREE, 'bubble');
+        [[0.22,0.18,-0.12],[-0.26,-0.14,0.18],[0.12,-0.25,0.20],[-0.16,0.28,0.10],[0.26,-0.06,-0.24],[-0.08,-0.06,-0.26]].forEach(([bx,by,bz], bi) => {
+          const bm = new THREE.Mesh(bGeom, bMat);
+          bm.position.set(bx, by, bz);
+          bm.scale.setScalar(0.7 + (bi % 3) * 0.35);
+          grp.add(bm);
+        });
+        grp.renderOrder = 1;
+        mesh.add(grp);
+        animParts.core = grp;
+      } else if (coreType === 'stars_inside') {
+        const sMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(prof.innerCol || '#e0f2fe') });
+        const nMat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(prof.innerEm || '#2563eb'),
+          transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false
+        });
+        tempMats.push(sMat, nMat);
+        const grp = new THREE.Group();
+        const neb = new THREE.Mesh(GET_PROP_GEOM(THREE, 'orb_core'), nMat);
+        grp.add(neb);
+        const stG = GET_PROP_GEOM(THREE, 'star_dot');
+        for (let k = 0; k < 12; k++) {
+          const phi = Math.acos(1 - 2 * (k + 0.5) / 12);
+          const th = Math.PI * (1 + Math.sqrt(5)) * k;
+          const r = 0.28 + (k % 3) * 0.14;
+          const sm = new THREE.Mesh(stG, sMat);
+          sm.position.set(r * Math.sin(phi) * Math.cos(th), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(th));
+          sm.scale.setScalar(0.65 + (k % 3) * 0.25);
+          grp.add(sm);
+        }
+        grp.renderOrder = 1;
+        mesh.add(grp);
+        animParts.core = grp;
+      } else if (coreType === 'gears') {
+        const gMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(prof.innerCol || '#f0c46c'),
+          emissive: new THREE.Color(prof.innerEm || '#8a5a18'),
+          emissiveIntensity: 0.35, metalness: 0.85, roughness: 0.24
+        });
+        tempMats.push(gMat);
+        const grp = new THREE.Group();
+        const rG = GET_PROP_GEOM(THREE, 'ring_sm');
+        const r1 = new THREE.Mesh(rG, gMat);
+        const r2 = new THREE.Mesh(rG, gMat); r2.rotation.x = Math.PI / 2; r2.scale.setScalar(0.84);
+        const r3 = new THREE.Mesh(rG, gMat); r3.rotation.y = Math.PI / 2; r3.scale.setScalar(0.68);
+        grp.add(r1, r2, r3);
+        mesh.add(grp);
+        animParts.core = grp;
+        animParts.spinParts.push({ obj: r1, ax: 'z', spd: 2.2 }, { obj: r2, ax: 'y', spd: -2.8 });
+      } else {
+        const cGeom = (coreType === 'ice_shard' || coreType === 'ruby_heart')
+          ? GET_PROP_GEOM(THREE, 'oct_core')
+          : (coreType === 'aether_orb' || coreType === 'void_heart' || coreType === 'plasma')
+          ? GET_PROP_GEOM(THREE, 'orb_core')
+          : GET_PROP_GEOM(THREE, 'ico_core');
+        const cMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(prof.innerCol || '#ffffff'),
+          emissive: new THREE.Color(prof.innerEm || prof.innerCol || '#ffffff'),
+          emissiveIntensity: prof.tierFx === 'epic' ? 1.15 : 0.72,
+          roughness: 0.14, metalness: 0.18, flatShading: true
+        });
+        tempMats.push(cMat);
+        const cMesh = new THREE.Mesh(cGeom, cMat);
+        mesh.add(cMesh);
+        animParts.core = cMesh;
+      }
+    }
+
+    // 2. СКУЛЬПТУРНЫЙ 3D-ОБВЕС / ОПРАВА / ЛОЗЫ / КОГТИ НА САМОМ КУБЕ!
+    const cageType = prof.cage3d || 'none';
+    if (cageType !== 'none') {
+      if (!EDGE_GEOM_CACHE[sidesKey]) {
+        EDGE_GEOM_CACHE[sidesKey] = new THREE.EdgesGeometry(geom, 24);
+      }
+      if (cageType === 'filigree_silver' || cageType === 'brass_frame' || cageType === 'steel_storm' || cageType === 'frost_edges' || cageType === 'glow_edges') {
+        const isGlow = (cageType === 'glow_edges' || cageType === 'frost_edges');
+        const eMat = new THREE.LineBasicMaterial({
+          color: new THREE.Color(prof.cageCol || '#ffffff'),
+          transparent: true, opacity: isGlow ? 0.85 : 0.72,
+          blending: isGlow ? THREE.AdditiveBlending : THREE.NormalBlending
+        });
+        tempMats.push(eMat);
+        const wire = new THREE.LineSegments(EDGE_GEOM_CACHE[sidesKey], eMat);
+        wire.scale.setScalar(1.008);
+        mesh.add(wire);
+      } else if (cageType === 'gold_claws' || cageType === 'cursed_claws') {
+        // 3D-оправа + скульптурные когти на вершинах куба (Тайный Аметист, Кровавый Рубин, Проклятый Изумруд!)
+        const clawMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(prof.cageCol || '#eab854'),
+          emissive: new THREE.Color(cageType === 'cursed_claws' ? '#4c1d95' : '#6b4208'),
+          emissiveIntensity: 0.32, metalness: 0.86, roughness: 0.20
+        });
+        const wireMat = new THREE.LineBasicMaterial({ color: new THREE.Color(prof.cageCol || '#eab854'), transparent: true, opacity: 0.90 });
+        tempMats.push(clawMat, wireMat);
+        const wire = new THREE.LineSegments(EDGE_GEOM_CACHE[sidesKey], wireMat);
+        wire.scale.setScalar(1.01);
+        mesh.add(wire);
+        const def = POLY_DEFS[sidesKey] || POLY_DEFS[20];
+        const cGeom = GET_PROP_GEOM(THREE, 'claw');
+        const up = new THREE.Vector3(0, 1, 0);
+        const step = Math.max(1, Math.floor(def.verts.length / 8));
+        for (let vi = 0; vi < def.verts.length; vi += step) {
+          const v = def.verts[vi];
+          const dir = new THREE.Vector3(v[0], v[1], v[2]).normalize();
+          const cm2 = new THREE.Mesh(cGeom, clawMat);
+          cm2.position.copy(dir).multiplyScalar(0.95);
+          cm2.quaternion.setFromUnitVectors(up, dir);
+          mesh.add(cm2);
+        }
+      } else if (cageType === 'thorny_vines') {
+        // 3D-переплетённые тёмно-зелёные шипастые лозы прямо вокруг куба Живого Терновника!
+        const vineMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color('#1d3d18'),
+          emissive: new THREE.Color('#2d6b22'),
+          emissiveIntensity: 0.35, roughness: 0.72, metalness: 0.08
+        });
+        tempMats.push(vineMat);
+        const vMesh = new THREE.Mesh(GET_PROP_GEOM(THREE, 'vine_knot'), vineMat);
+        vMesh.scale.setScalar(1.06);
+        mesh.add(vMesh);
+      } else if (cageType === 'plasma_spikes') {
+        // 3D-игольчатая плазменная решётка для Сферы Шторма!
+        const pWire = new THREE.EdgesGeometry(GET_PROP_GEOM(THREE, 'plasma_cage'));
+        const pMat = new THREE.LineBasicMaterial({
+          color: new THREE.Color(prof.cageCol || '#38f2ff'),
+          transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending
+        });
+        tempMats.push(pMat);
+        const pLines = new THREE.LineSegments(pWire, pMat);
+        mesh.add(pLines);
+        animParts.spinParts.push({ obj: pLines, ax: 'y', spd: 2.6, disposeGeom: pWire });
+      }
+    }
+
+    animParts.tempMats = tempMats;
+    return animParts;
+  }
   function GET_BEVELED_GEOMETRY(THREE, sidesKey) {
     if (GEOM_CACHE[sidesKey]) return GEOM_CACHE[sidesKey];
     const def = POLY_DEFS[sidesKey] || POLY_DEFS[20];
@@ -937,10 +1171,10 @@
     const def = POLY_DEFS[sidesKey] || POLY_DEFS[20];
     const prof = RESOLVE_SKIN_PROFILE(skin);
     const { w: W, h: H } = def.atlasGrid;
-    // Вспомогательные карты (bump / rough / emissive) в 0.35× без генерации mipmaps — 0 мс фриз на GPU!
-    const auxScale = 0.35;
-    const AW = Math.max(192, Math.round(W * auxScale));
-    const AH = Math.max(192, Math.round(H * auxScale));
+    // Чёткие HD-карты рельефа, шероховатости и свечения (0.65× — никакой пиксельности!)
+    const auxScale = 0.65;
+    const AW = Math.max(512, Math.round(W * auxScale));
+    const AH = Math.max(512, Math.round(H * auxScale));
 
     const cMap = document.createElement('canvas'); cMap.width = W; cMap.height = H;
     const cm = cMap.getContext('2d');
@@ -1303,11 +1537,17 @@
 
       // --- 9 СКИНОВ EPIC (ЭТАП 5: КАСТОМНЫЕ ДЕТАЛЬНЫЕ ПОВЕРХНОСТИ!) ---
       } else if (pat === 'epic_amethyst') {
-        drawCrystalFacets(cxPx, cyPx, radPx, 'rgba(186,104,200,0.40)', 'rgba(54,18,64,0.56)', '#b855cc');
-        drawCornerFiligree(cxPx, cyPx, polyPx, '#d49ab8');
+        // Глубокий фиолетовый кристалл аметиста + богатая ЗОЛОТАЯ филигрань (1-в-1 с иконкой Тайного Аметиста!)
+        drawCrystalFacets(cxPx, cyPx, radPx, 'rgba(168,85,247,0.38)', 'rgba(32,10,58,0.66)', '#c026d3');
+        drawCornerFiligree(cxPx, cyPx, polyPx, '#f0c05a');
+        traceShrink(cm, 0.84); cm.strokeStyle = 'rgba(240,192,90,0.72)'; cm.lineWidth = 2.4; cm.stroke();
+        traceShrink(cb, 0.84); cb.strokeStyle = '#ffffff'; cb.lineWidth = 3.2; cb.stroke();
       } else if (pat === 'epic_blood_ruby') {
-        drawCrystalFacets(cxPx, cyPx, radPx, 'rgba(168,36,38,0.44)', 'rgba(38,7,6,0.62)', '#dc2626');
-        drawCornerFiligree(cxPx, cyPx, polyPx, '#c29268');
+        // Глубокий рубиново-кровавый кристалл + золотые когти и оправа (1-в-1 с иконкой Кровавого Рубина!)
+        drawCrystalFacets(cxPx, cyPx, radPx, 'rgba(220,28,38,0.48)', 'rgba(42,3,5,0.72)', '#ef4444');
+        drawCornerFiligree(cxPx, cyPx, polyPx, '#eab55a');
+        traceShrink(cm, 0.86); cm.strokeStyle = 'rgba(234,181,90,0.78)'; cm.lineWidth = 2.6; cm.stroke();
+        traceShrink(cb, 0.86); cb.strokeStyle = '#ffffff'; cb.lineWidth = 3.2; cb.stroke();
       } else if (pat === 'epic_storm' || pat === 'epic_lightning') {
         const isOrb = pat === 'epic_lightning';
         // Грозовая облачность + яркие ветвящиеся молнии-трещины
@@ -1520,27 +1760,40 @@
       cm.restore(); cb.restore(); cr.restore(); ce.restore();
     });
 
+    const maxAniso = (ENGINE && ENGINE.renderer && ENGINE.renderer.capabilities)
+      ? Math.min(8, ENGINE.renderer.capabilities.getMaxAnisotropy() || 4)
+      : 4;
+
     const mapTex = new THREE.CanvasTexture(cMap);
     mapTex.encoding = THREE.sRGBEncoding;
-    mapTex.generateMipmaps = false;
-    mapTex.minFilter = THREE.LinearFilter;
+    mapTex.generateMipmaps = true;
+    mapTex.minFilter = THREE.LinearMipmapLinearFilter;
     mapTex.magFilter = THREE.LinearFilter;
+    mapTex.anisotropy = maxAniso;
 
     const bumpTex = new THREE.CanvasTexture(cBump);
-    bumpTex.generateMipmaps = false; bumpTex.minFilter = THREE.LinearFilter;
+    bumpTex.generateMipmaps = true;
+    bumpTex.minFilter = THREE.LinearMipmapLinearFilter;
+    bumpTex.anisotropy = Math.min(4, maxAniso);
 
     const roughTex = new THREE.CanvasTexture(cRough);
-    roughTex.generateMipmaps = false; roughTex.minFilter = THREE.LinearFilter;
+    roughTex.generateMipmaps = true;
+    roughTex.minFilter = THREE.LinearMipmapLinearFilter;
+    roughTex.anisotropy = Math.min(4, maxAniso);
 
     const emTex = new THREE.CanvasTexture(cEm);
     emTex.encoding = THREE.sRGBEncoding;
-    emTex.generateMipmaps = false; emTex.minFilter = THREE.LinearFilter;
+    emTex.generateMipmaps = true;
+    emTex.minFilter = THREE.LinearMipmapLinearFilter;
 
-    // ЕДИНАЯ сигнатура шейдера для ВСЕХ 55 скинов (0 мс перекомпиляции WebGL!)
+    const isTranslucent = typeof prof.faceOpacity === 'number' && prof.faceOpacity < 0.99;
+
+    // Кристальные Редкие и Эпические кубы имеют настоящую полупрозрачную стеклянную оболочку,
+    // сквозь которую видно внутреннее 3D-ядро, пузырьки, шестерни и звёзды!
     const faceMat = new THREE.MeshPhysicalMaterial({
       map: mapTex,
       bumpMap: bumpTex,
-      bumpScale: 0.045,
+      bumpScale: 0.042,
       roughnessMap: roughTex,
       roughness: 1.0,
       emissive: new THREE.Color('#ffffff'),
@@ -1548,9 +1801,12 @@
       emissiveIntensity: prof.emissiveInt || 0,
       metalness: prof.metalness,
       clearcoat: Math.max(0.01, prof.clearcoat || 0),
-      clearcoatRoughness: 0.18,
+      clearcoatRoughness: isTranslucent ? 0.06 : 0.18,
       iridescence: prof.iridescence || 0.001,
-      iridescenceIOR: 1.48
+      iridescenceIOR: 1.48,
+      transparent: isTranslucent,
+      opacity: isTranslucent ? prof.faceOpacity : 1.0,
+      depthWrite: true
     });
 
     const isMono = (prof.edgeStyle || 'monolithic') === 'monolithic';
@@ -1855,11 +2111,16 @@
       // Однократная предкомпиляция единого PBR-шейдера на скрытом меше (0 мс при смене скина и Помехе!)
       const dummy = new THREE.Mesh(g20, [a20.faceMat, a20.bevelMat]);
       dummy.position.set(0, -10, 0);
-      eng.diceGroup.add(dummy);
+      const transDummyMat = a20.faceMat.clone();
+      transDummyMat.transparent = true; transDummyMat.opacity = 0.80;
+      const dummyTrans = new THREE.Mesh(g20, [transDummyMat, a20.bevelMat]);
+      dummyTrans.position.set(0, -12, 0);
+      eng.diceGroup.add(dummy, dummyTrans);
       eng.renderer.setSize(64, 64, false);
       eng.renderer.compile(eng.scene, eng.camera);
       eng.renderer.render(eng.scene, eng.camera);
-      eng.diceGroup.remove(dummy);
+      eng.diceGroup.remove(dummy, dummyTrans);
+      transDummyMat.dispose();
     }).catch(() => {});
   }
 
@@ -2966,10 +3227,12 @@
 
       const mesh = new THREE.Mesh(geom, [fMat, bMat]);
       mesh.scale.setScalar(dieScale);
+      if (typeof prof.faceOpacity === 'number' && prof.faceOpacity < 0.99) mesh.renderOrder = 2;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
 
-
+      // Прикрепляем 3D-ядро и 3D-оправу/когти/лозы для Редких и Эпических скинов!
+      const tier3d = ATTACH_TIER_3D_DETAILS(THREE, mesh, geom, sp.sidesKey, prof, sp.dimmed);
       eng.diceGroup.add(mesh);
 
       // Находим индекс грани с нужным числом sp.targetVal
@@ -2988,7 +3251,7 @@
         qTarget.premultiply(qYaw);
       }
 
-      return { mesh, qTarget, restY: targetFace.restYUnit * dieScale, dimmed: sp.dimmed };
+      return { mesh, qTarget, restY: targetFace.restYUnit * dieScale, dimmed: sp.dimmed, tier3d };
     });
 
     // Предварительная 3D-симуляция физики (стенки + отскоки + столкновения кубов) за < 0.3 мс!
@@ -3012,10 +3275,12 @@
       const baseS = dieScale * scaleMul;
       dm.scale.set(baseS * 0.35, baseS * 0.35, 1);
       eng.decalGroup.add(dm);
+      const persistMin = (isFinal && (rarRank >= 4)) ? 0.62 : ((isFinal && rarRank === 3) ? 0.34 : 0);
       activeDecals.push({
-        mesh: dm, mat, targetS: baseS, life: 1,
-        decay: isFinal ? 0.0042 : 0.022,
-        spin: (decalKind === 'void_vortex' || decalKind === 'chrono_dial' || decalKind === 'star_prism') ? 0.45 : 0
+        mesh: dm, mat, targetS: baseS * (isFinal && rarRank >= 4 ? 1.22 : 1.0), life: 1,
+        persistMin,
+        decay: isFinal ? (rarRank >= 4 ? 0.003 : 0.0048) : 0.024,
+        spin: (decalKind === 'void_vortex' || decalKind === 'chrono_dial' || decalKind === 'star_prism' || (isFinal && rarRank >= 4)) ? 0.52 : 0
       });
     };
 
@@ -3052,10 +3317,72 @@
       eng.pGeom.attributes.color.needsUpdate = true;
     };
 
-    // === ЖИВЫЕ 3D-ЭФФЕКТЫ ЭПИКОВ ОТ КАЖДОГО БРОШЕННОГО КУБА (+ ЦЕПНЫЕ МОЛНИИ МЕЖДУ КУБАМИ!) ===
+    // === ЖИВЫЕ 3D-ЭФФЕКТЫ ЭПИКОВ ОТ КАЖДОГО БРОШЕННОГО КУБА (ОСКОЛКИ, КОЛЬЦА, МОЛНИИ, ЗВЁЗДЫ, КАПЛИ!) ===
     const liveFx = prof.live3dFx || 'none';
+    const activeDiceIdxList = diceRuntime.map((d, i) => d.dimmed ? -1 : i).filter(i => i >= 0);
+    const fxTargets = activeDiceIdxList.length ? activeDiceIdxList : [0];
+    const epicFloaters = []; // { dieIdx, grp, kind, mats, phase }
+
+    if (liveFx === 'amethyst_shards' || liveFx === 'blood_droplets' || liveFx === 'starlight_orbit') {
+      const isRuby = liveFx === 'blood_droplets';
+      const isStar = liveFx === 'starlight_orbit';
+      const shGeom = GET_PROP_GEOM(THREE, 'shard');
+      const shMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(isRuby ? '#ef4444' : (isStar ? '#fef08a' : '#c084fc')),
+        emissive: new THREE.Color(isRuby ? '#b91c1c' : (isStar ? '#60a5fa' : '#9333ea')),
+        emissiveIntensity: 0.95, roughness: 0.10, metalness: isStar ? 0.65 : 0.18, flatShading: true
+      });
+      const rMat = isStar ? new THREE.MeshBasicMaterial({
+        color: 0xbae6fd, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending
+      }) : null;
+      const cntPerDie = fxTargets.length <= 2 ? 6 : 4;
+      fxTargets.forEach((dieIdx, oIdx) => {
+        const grp = new THREE.Group();
+        const items = [];
+        for (let k = 0; k < cntPerDie; k++) {
+          const m = new THREE.Mesh(shGeom, shMat);
+          const a = (Math.PI * 2 * k) / cntPerDie;
+          const rad = dieScale * (isStar ? 1.28 : 1.18);
+          m.position.set(Math.cos(a) * rad, 0.25 + (k % 2) * 0.22, Math.sin(a) * rad);
+          m.scale.set(isRuby ? 0.65 : (isStar ? 0.72 : 0.62), isRuby ? 1.15 : (isStar ? 0.72 : 1.48), isRuby ? 0.65 : (isStar ? 0.72 : 0.62));
+          grp.add(m);
+          items.push({ m, baseA: a, rad, bobPh: k * 1.3 });
+        }
+        if (isStar && rMat) {
+          const ring = new THREE.Mesh(GET_PROP_GEOM(THREE, 'ring_med'), rMat);
+          ring.scale.setScalar(dieScale);
+          ring.rotation.x = Math.PI * 0.38;
+          grp.add(ring);
+        }
+        eng.liveFxGroup.add(grp);
+        epicFloaters.push({ dieIdx, grp, items, kind: liveFx, phase: oIdx * 1.1, mats: rMat ? [shMat, rMat] : [shMat] });
+      });
+    } else if (liveFx === 'void_rings' || liveFx === 'necrotic_wisps' || liveFx === 'druid_fireflies') {
+      const c1 = liveFx === 'void_rings' ? 0x2dd4bf : (liveFx === 'necrotic_wisps' ? 0x4ade80 : 0xd9f99d);
+      const c2 = liveFx === 'void_rings' ? 0xa855f7 : (liveFx === 'necrotic_wisps' ? 0x9333ea : 0x4ade80);
+      const m1 = new THREE.MeshBasicMaterial({ color: c1, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending });
+      const m2 = new THREE.MeshBasicMaterial({ color: c2, transparent: true, opacity: 0.68, blending: THREE.AdditiveBlending });
+      fxTargets.forEach((dieIdx, oIdx) => {
+        const grp = new THREE.Group();
+        const r1 = new THREE.Mesh(GET_PROP_GEOM(THREE, 'ring_med'), m1);
+        r1.scale.setScalar(dieScale);
+        r1.rotation.x = Math.PI * 0.42;
+        grp.add(r1);
+        let r2 = null;
+        if (liveFx !== 'druid_fireflies') {
+          r2 = new THREE.Mesh(GET_PROP_GEOM(THREE, 'ring_wide'), m2);
+          r2.scale.setScalar(dieScale);
+          r2.rotation.x = -Math.PI * 0.36;
+          r2.rotation.y = Math.PI * 0.25;
+          grp.add(r2);
+        }
+        eng.liveFxGroup.add(grp);
+        epicFloaters.push({ dieIdx, grp, r1, r2, kind: liveFx, phase: oIdx * 0.9, mats: [m1, m2] });
+      });
+    }
+
     const boltLines = [];
-    if (liveFx === 'lightning_arcs') {
+    if (liveFx === 'lightning_arcs' || liveFx === 'storm_sphere') {
       // По 2 разряда на каждый активный куб + цепные дуги между соседними кубами!
       const activeIndices = diceRuntime.map((d, i) => d.dimmed ? -1 : i).filter(i => i >= 0);
       const targets = activeIndices.length ? activeIndices : [0];
@@ -3108,20 +3435,20 @@
       for (let i = 0; i < eng.maxPts; i++) {
         if (pData[i].active) continue;
         const ang = Math.random() * Math.PI * 2;
-        if (liveFx === 'void_vortex' || liveFx === 'necrotic_mist') {
+        if (liveFx === 'void_vortex' || liveFx === 'void_rings' || liveFx === 'necrotic_mist' || liveFx === 'necrotic_wisps') {
           const r = dieScale * (0.48 + Math.random() * 0.65);
           pData[i] = {
             active: true, mode: 'vortex', dieIdx, ang, rad: r,
             x: x + Math.cos(ang) * r, y: 0.06 + Math.random() * 0.12, z: z + Math.sin(ang) * r,
             vx: 0, vy: 0.017 + Math.random() * 0.016, vz: 0, life: 1.0
           };
-        } else if (liveFx === 'nature_spores' || liveFx === 'blood_pulse') {
+        } else if (liveFx === 'nature_spores' || liveFx === 'bramble_spores' || liveFx === 'druid_fireflies' || liveFx === 'blood_pulse' || liveFx === 'blood_droplets') {
           pData[i] = {
             active: true, mode: 'float', dieIdx, ang, rad: 0,
             x: x + (Math.random() - 0.5) * dieScale * 1.45, y: 0.08 + Math.random() * 0.28, z: z + (Math.random() - 0.5) * dieScale * 1.45,
             vx: (Math.random() - 0.5) * 0.012, vy: 0.014 + Math.random() * 0.014, vz: (Math.random() - 0.5) * 0.012, life: 1.0
           };
-        } else if (liveFx === 'arcane_orbit') {
+        } else if (liveFx === 'arcane_orbit' || liveFx === 'amethyst_shards' || liveFx === 'starlight_orbit') {
           const r = dieScale * (0.85 + Math.random() * 0.45);
           pData[i] = {
             active: true, mode: 'orbit', dieIdx, ang, rad: r,
@@ -3165,11 +3492,19 @@
       cancelAnimationFrame(eng.rafId);
       window.removeEventListener('resize', updateViewport);
       activeDecals.forEach(d => { eng.decalGroup.remove(d.mesh); d.mat.dispose(); });
+      diceRuntime.forEach(d => {
+        if (d.tier3d && d.tier3d.tempMats) d.tier3d.tempMats.forEach(m => m.dispose());
+        if (d.tier3d && d.tier3d.spinParts) d.tier3d.spinParts.forEach(sp => { if (sp.disposeGeom) sp.disposeGeom.dispose(); });
+      });
+      const disposedSet = new Set();
+      epicFloaters.forEach(ef => {
+        (ef.mats || []).forEach(m => { if (!disposedSet.has(m)) { disposedSet.add(m); m.dispose(); } });
+      });
       while (eng.liveFxGroup.children.length) {
         const ch = eng.liveFxGroup.children[0];
         eng.liveFxGroup.remove(ch);
-        if (ch.geometry) ch.geometry.dispose();
-        if (ch.material) ch.material.dispose();
+        if (ch.isLine && ch.geometry) ch.geometry.dispose();
+        if (ch.isLine && ch.material) ch.material.dispose();
       }
       while (eng.diceGroup.children.length) eng.diceGroup.remove(eng.diceGroup.children[0]);
       if (eng.renderer.domElement.parentElement === box) box.removeChild(eng.renderer.domElement);
@@ -3235,14 +3570,19 @@
         d.mesh.quaternion.copy(a.q).slerp(b.q, frac);
       });
 
-      // Анимация стихийных декалей на бархате
+      // Анимация стихийных декалей на бархате (у Редких и Эпиков остаётся живая светящаяся аура!)
       for (let i = activeDecals.length - 1; i >= 0; i--) {
         const dc = activeDecals[i];
-        dc.life -= dc.decay;
-        if (dc.life <= 0) { eng.decalGroup.remove(dc.mesh); dc.mat.dispose(); activeDecals.splice(i, 1); continue; }
+        if (dc.persistMin > 0) {
+          dc.life = Math.max(dc.persistMin, dc.life - dc.decay);
+          dc.mat.opacity = Math.min(0.95, dc.life + Math.sin(rawSec * 3.2 + i) * 0.08);
+        } else {
+          dc.life -= dc.decay;
+          if (dc.life <= 0) { eng.decalGroup.remove(dc.mesh); dc.mat.dispose(); activeDecals.splice(i, 1); continue; }
+          dc.mat.opacity = Math.min(1, dc.life * 1.15);
+        }
         const curS = dc.mesh.scale.x + (dc.targetS - dc.mesh.scale.x) * 0.16;
         dc.mesh.scale.set(curS, curS, 1);
-        dc.mat.opacity = Math.min(1, dc.life * 1.15);
         if (dc.spin) dc.mesh.rotation.z += dc.spin * 0.016;
       }
 
@@ -3250,7 +3590,71 @@
       const heroDie = diceRuntime.find(d => !d.dimmed) || diceRuntime[0];
       const hx = heroDie.mesh.position.x, hy = heroDie.mesh.position.y, hz = heroDie.mesh.position.z;
 
-      if (liveFx === 'lightning_arcs' && boltLines.length) {
+      // Анимация внутренних 3D-ядер (Редкие/Эпики) и 3D-шестерёнок/плазмы
+      diceRuntime.forEach((d, idx) => {
+        if (d.tier3d) {
+          if (d.tier3d.core) {
+            d.tier3d.core.rotation.y += frameDt * 0.9;
+            d.tier3d.core.rotation.x += frameDt * 0.55;
+            if (prof.innerCore === 'ruby_heart' || prof.innerCore === 'aether_orb' || prof.innerCore === 'plasma') {
+              const pScale = 0.92 + 0.14 * Math.sin(rawSec * (prof.innerCore === 'ruby_heart' ? 5.2 : 3.6) + idx);
+              d.tier3d.core.scale.setScalar(pScale);
+            }
+          }
+          (d.tier3d.spinParts || []).forEach(sp => {
+            sp.obj.rotation[sp.ax] += frameDt * sp.spd;
+          });
+        }
+      });
+
+      // Светящийся 3D-шлейф во время полёта/качения для Редких (мягкий) и Эпических (насыщенный)!
+      if (prof.rollTrail && !settled && Math.random() < (rarRank >= 4 ? 0.72 : 0.42)) {
+        fxTargets.forEach((di) => {
+          const td = diceRuntime[di];
+          if (!td) return;
+          for (let i = 0; i < eng.maxPts; i++) {
+            if (pData[i].active) continue;
+            pData[i] = {
+              active: true, mode: 'float', dieIdx: di,
+              x: td.mesh.position.x + (Math.random() - 0.5) * dieScale * 0.55,
+              y: Math.max(0.08, td.mesh.position.y + (Math.random() - 0.5) * 0.25),
+              z: td.mesh.position.z + (Math.random() - 0.5) * dieScale * 0.55,
+              vx: (Math.random() - 0.5) * 0.014,
+              vy: 0.010 + Math.random() * 0.015,
+              vz: (Math.random() - 0.5) * 0.014,
+              life: rarRank >= 4 ? 0.92 : 0.65
+            };
+            const tc = new THREE.Color(Math.random() < 0.65 ? prof.particleCol : prof.secondCol);
+            eng.pCol[i * 3] = tc.r; eng.pCol[i * 3 + 1] = tc.g; eng.pCol[i * 3 + 2] = tc.b;
+            eng.pGeom.attributes.color.needsUpdate = true;
+            break;
+          }
+        });
+      }
+
+      // Анимация парящих 3D-обвесов Эпиков (осколки аметиста, кольца Бездны, капли рубина, звёзды)
+      epicFloaters.forEach((ef) => {
+        const own = diceRuntime[ef.dieIdx] || heroDie;
+        ef.grp.position.set(own.mesh.position.x, own.mesh.position.y, own.mesh.position.z);
+        if (ef.items) {
+          const spd = settled ? 1.05 : 2.6;
+          ef.grp.rotation.y = rawSec * spd + ef.phase;
+          ef.items.forEach((it) => {
+            it.m.position.y = 0.14 + Math.sin(rawSec * 3.0 + it.bobPh) * 0.18;
+            it.m.rotation.y += frameDt * 2.4;
+            it.m.rotation.x += frameDt * 1.4;
+          });
+        } else if (ef.r1) {
+          ef.r1.rotation.z += frameDt * 2.1;
+          ef.r1.rotation.y += frameDt * 1.1;
+          if (ef.r2) {
+            ef.r2.rotation.z -= frameDt * 1.7;
+            ef.r2.rotation.x += frameDt * 0.9;
+          }
+        }
+      });
+
+      if ((liveFx === 'lightning_arcs' || liveFx === 'storm_sphere') && boltLines.length) {
         boltLines.forEach((bl) => {
           if (rawSec >= bl.nextT) {
             bl.life = 1.0;
@@ -3289,7 +3693,7 @@
         });
       }
 
-      if (liveFx !== 'none' && liveFx !== 'lightning_arcs' && rawSec >= nextEpicSpawn) {
+      if (liveFx !== 'none' && liveFx !== 'lightning_arcs' && liveFx !== 'storm_sphere' && rawSec >= nextEpicSpawn) {
         const activeDice = diceRuntime.map((d, i) => d.dimmed ? -1 : i).filter(i => i >= 0);
         const list = activeDice.length ? activeDice : [0];
         nextEpicSpawn = rawSec + (settled ? 0.095 : 0.065);
@@ -3346,10 +3750,10 @@
       // Сбалансированный стихийный свет (никогда не засвечивает куб!) + сердцебиение Кровавого Рубина!
       eng.elemPointLight.position.set(hx, hy + 1.8, hz + 0.5);
       let elemInt = prof.element === 'none' ? 0.16 : 0.68;
-      if (liveFx === 'blood_pulse') {
+      if (liveFx === 'blood_pulse' || liveFx === 'blood_droplets') {
         const beat = Math.pow(Math.max(0, Math.sin(rawSec * 4.4)), 6) + 0.55 * Math.pow(Math.max(0, Math.sin(rawSec * 4.4 - 0.85)), 8);
         elemInt = 0.35 + beat * 1.15;
-      } else if (liveFx === 'lightning_arcs' && boltLines.some(b => b.life > 0.4)) {
+      } else if ((liveFx === 'lightning_arcs' || liveFx === 'storm_sphere') && boltLines.some(b => b.life > 0.4)) {
         elemInt = 1.25;
       } else if (settled && isNat20) {
         elemInt = 1.35 + Math.sin(afterSec * 6) * 0.25;
