@@ -1,5 +1,5 @@
 // ================================================================
-// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАП 2 (dice_fx.js v6.5)
+// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАП 3 (dice_fx.js v7.0 — 18 PBR-материалов Common+Uncommon + тяжёлая физика)
 // • Мгновенный запуск без лагов: постоянный WebGL-движок (Singleton + фоновый прогрев)
 //   и единый PBR Texture Atlas (2 draw-call вместо 21, кэш атласов на скин+грань)
 // • Полноэкранная 3D-сцена без обрезки деревянно-бархатного лотка на любом мониторе/экране
@@ -252,47 +252,197 @@
         pattern: 'gem', fontStyle: 'astral', particleCol: '#c084fc', secondCol: '#f5d0fe'
       };
     }
-    if (id.includes('bramble') || id.includes('forest') || id.includes('necrotic') || id.includes('jade')) {
+    // --- 9 СКИНОВ COMMON: ИНДИВИДУАЛЬНЫЕ PBR-МАТЕРИАЛЫ ---
+    if (id === 'dc_com_stone') {
+      return {
+        element: 'none', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🪨 Треснувший гранит (матовый камень)', sfxMat: 'stone', matWeight: 'heavy',
+        baseHex: '#3b3d42', faceAccent: '#5d6068', edgeHex: '#8d929c', inkHex: '#f1f5f9',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.05, roughness: 0.92, clearcoat: 0.0,
+        pattern: 'cracked_stone', fontStyle: 'serif', particleCol: '#9ca3af', secondCol: '#64748b'
+      };
+    }
+    if (id === 'dc_com_wood') {
+      return {
+        element: 'none', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🪵 Выдержанный старый дуб', sfxMat: 'wood', matWeight: 'light',
+        baseHex: '#3b2212', faceAccent: '#693f22', edgeHex: '#9e6b3e', inkHex: '#fef3c7',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.04, roughness: 0.68, clearcoat: 0.14,
+        pattern: 'old_oak', fontStyle: 'serif', particleCol: '#b45309', secondCol: '#d6b48a'
+      };
+    }
+    if (id === 'dc_com_iron') {
+      return {
+        element: 'metal', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '⚒️ Кованое ржавое железо', sfxMat: 'metal', matWeight: 'heavy',
+        baseHex: '#2f3237', faceAccent: '#535861', edgeHex: '#9a5a32', inkHex: '#e2e8f0',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.78, roughness: 0.56, clearcoat: 0.06,
+        pattern: 'rusted_iron', fontStyle: 'gothic', particleCol: '#9a5a32', secondCol: '#94a3b8'
+      };
+    }
+    if (id === 'dc_com_bone') {
+      return {
+        element: 'none', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🦴 Состаренная резная кость', sfxMat: 'wood', matWeight: 'medium',
+        baseHex: '#9e8d72', faceAccent: '#d6c7ab', edgeHex: '#efe4cf', inkHex: '#27190e',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.04, roughness: 0.50, clearcoat: 0.24,
+        pattern: 'carved_bone', fontStyle: 'serif', particleCol: '#e7d5b8', secondCol: '#a68b67'
+      };
+    }
+    if (id === 'dc_com_wood_cube') {
+      return {
+        element: 'none', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🪵 Дубовый брус с железными клёпками', sfxMat: 'wood', matWeight: 'light',
+        baseHex: '#4f2f17', faceAccent: '#82522c', edgeHex: '#64686e', inkHex: '#fff7e6',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.08, roughness: 0.62, clearcoat: 0.18,
+        pattern: 'oak_timber', fontStyle: 'serif', particleCol: '#b45309', secondCol: '#d9a466'
+      };
+    }
+    if (id === 'dc_com_slate') {
+      return {
+        element: 'none', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🪨 Слоистый тёмный сланец', sfxMat: 'stone', matWeight: 'heavy',
+        baseHex: '#242b35', faceAccent: '#3d4756', edgeHex: '#7d8a9c', inkHex: '#e2e8f0',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.10, roughness: 0.78, clearcoat: 0.08,
+        pattern: 'layered_slate', fontStyle: 'serif', particleCol: '#94a3b8', secondCol: '#64748b'
+      };
+    }
+    if (id === 'dc_com_terracotta') {
+      return {
+        element: 'none', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🏺 Обожжённая терракотовая глина', sfxMat: 'stone', matWeight: 'medium',
+        baseHex: '#733520', faceAccent: '#ad5736', edgeHex: '#d68963', inkHex: '#fff3e0',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.02, roughness: 0.88, clearcoat: 0.04,
+        pattern: 'terracotta_clay', fontStyle: 'serif', particleCol: '#c27849', secondCol: '#e0a57c'
+      };
+    }
+    if (id === 'dc_com_ivory') {
+      return {
+        element: 'none', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🦴 Полированная слоновая кость', sfxMat: 'wood', matWeight: 'medium',
+        baseHex: '#c8b89a', faceAccent: '#f2e8d5', edgeHex: '#d9b56c', inkHex: '#3a2713',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.05, roughness: 0.26, clearcoat: 0.62,
+        pattern: 'polished_ivory', fontStyle: 'serif', particleCol: '#f2e8d5', secondCol: '#d4af37'
+      };
+    }
+    if (id === 'dc_com_rustrock') {
+      return {
+        element: 'metal', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🥉 Медный самородок в породе', sfxMat: 'stone', matWeight: 'heavy',
+        baseHex: '#2e2521', faceAccent: '#4a3a32', edgeHex: '#c97843', inkHex: '#ffedd5',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.52, roughness: 0.64, clearcoat: 0.12,
+        pattern: 'copper_ore', fontStyle: 'rune', particleCol: '#c97843', secondCol: '#f59e0b'
+      };
+    }
+
+    // --- 9 СКИНОВ UNCOMMON: ИНДИВИДУАЛЬНЫЕ PBR-МАТЕРИАЛЫ ---
+    if (id === 'dc_unc_jade') {
       return {
         element: 'nature', inspectFx: 'nature_spores', impactDecal: 'nature_vines',
-        elemTitle: '🌿 Магия леса и изумрудные споры', sfxMat: 'crystal',
+        elemTitle: '🌿 Императорский лесной нефрит', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#0f3d29', faceAccent: '#257550', edgeHex: '#d4af37', inkHex: '#fef3c7',
+        emissiveHex: '#10b981', emissiveInt: 0.12, metalness: 0.12, roughness: 0.16, clearcoat: 0.94,
+        pattern: 'imperial_jade', fontStyle: 'serif', particleCol: '#4ade80', secondCol: '#bbf7d0'
+      };
+    }
+    if (id === 'dc_unc_copper') {
+      return {
+        element: 'metal', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🪙 Медь с бирюзовой патиной в стыках', sfxMat: 'metal', matWeight: 'heavy',
+        baseHex: '#7d4427', faceAccent: '#be7146', edgeHex: '#3db89e', inkHex: '#ecfdf5',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.82, roughness: 0.36, clearcoat: 0.22,
+        pattern: 'patina_copper', fontStyle: 'serif', particleCol: '#2dd4bf', secondCol: '#d97706'
+      };
+    }
+    if (id === 'dc_unc_obsidian') {
+      return {
+        element: 'none', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🌑 Зеркальный вулканический обсидиан', sfxMat: 'crystal', matWeight: 'heavy',
+        baseHex: '#0c0e14', faceAccent: '#1f2636', edgeHex: '#64748b', inkHex: '#f8fafc',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.22, roughness: 0.08, clearcoat: 1.0,
+        pattern: 'volcanic_obsidian', fontStyle: 'gothic', particleCol: '#94a3b8', secondCol: '#cbd5e1'
+      };
+    }
+    if (id === 'dc_unc_leather') {
+      return {
+        element: 'none', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🥾 Прошитая седельная кожа и рог', sfxMat: 'wood', matWeight: 'light',
+        baseHex: '#3b2114', faceAccent: '#633822', edgeHex: '#dfd0b8', inkHex: '#f5ebd6',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.04, roughness: 0.74, clearcoat: 0.16,
+        pattern: 'stitched_leather', fontStyle: 'serif', particleCol: '#d97706', secondCol: '#e7d5b8'
+      };
+    }
+    if (id === 'dc_unc_patina_cube') {
+      return {
+        element: 'metal', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🌿 Окисленная патина на кованой меди', sfxMat: 'metal', matWeight: 'heavy',
+        baseHex: '#1f5e52', faceAccent: '#389683', edgeHex: '#c97843', inkHex: '#fef3c7',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.65, roughness: 0.52, clearcoat: 0.14,
+        pattern: 'heavy_patina', fontStyle: 'serif', particleCol: '#34d399', secondCol: '#c97843'
+      };
+    }
+    if (id === 'dc_unc_slate_bronze') {
+      return {
+        element: 'metal', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🪨 Тёмный сланец в бронзовой оправе', sfxMat: 'stone', matWeight: 'heavy',
+        baseHex: '#252a32', faceAccent: '#3b434f', edgeHex: '#b88a4c', inkHex: '#fde68a',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.34, roughness: 0.62, clearcoat: 0.16,
+        pattern: 'slate_bronze', fontStyle: 'gothic', particleCol: '#b88a4c', secondCol: '#94a3b8'
+      };
+    }
+    if (id === 'dc_unc_bone_rune') {
+      return {
+        element: 'none', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '🦴 Ритуальная кость с резными рунами', sfxMat: 'wood', matWeight: 'medium',
+        baseHex: '#948368', faceAccent: '#d4c4a8', edgeHex: '#8a2c1c', inkHex: '#2b140d',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.05, roughness: 0.48, clearcoat: 0.25,
+        pattern: 'rune_bone', fontStyle: 'rune', particleCol: '#d6c3a5', secondCol: '#b45309'
+      };
+    }
+    if (id === 'dc_unc_brass') {
+      return {
+        element: 'metal', inspectFx: 'none', impactDecal: 'dust',
+        elemTitle: '⚙️ Шлифованная старинная латунь', sfxMat: 'metal', matWeight: 'heavy',
+        baseHex: '#6e5520', faceAccent: '#c49d45', edgeHex: '#f0d27a', inkHex: '#241806',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.92, roughness: 0.26, clearcoat: 0.35,
+        pattern: 'aged_brass', fontStyle: 'steampunk', particleCol: '#d4af37', secondCol: '#fef08a'
+      };
+    }
+    if (id === 'dc_unc_teal_jade') {
+      return {
+        element: 'nature', inspectFx: 'nature_spores', impactDecal: 'nature_vines',
+        elemTitle: '🌿 Узорчатый изумрудный малахит', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#0a3d33', faceAccent: '#188068', edgeHex: '#5eead4', inkHex: '#fefce8',
+        emissiveHex: '#10b981', emissiveInt: 0.14, metalness: 0.14, roughness: 0.14, clearcoat: 0.96,
+        pattern: 'banded_malachite', fontStyle: 'serif', particleCol: '#10b981', secondCol: '#5eead4'
+      };
+    }
+
+    // --- ОСТАЛЬНЫЕ СТИХИЙНЫЕ / МЕТАЛЛИЧЕСКИЕ (RARE / EPIC) ---
+    if (id.includes('bramble') || id.includes('forest') || id.includes('necrotic')) {
+      return {
+        element: 'nature', inspectFx: 'nature_spores', impactDecal: 'nature_vines',
+        elemTitle: '🌿 Магия леса и изумрудные споры', sfxMat: 'crystal', matWeight: 'medium',
         baseHex: '#113022', faceAccent: '#1e5c3d', edgeHex: glow, inkHex: '#ecfccb',
         emissiveHex: '#16a34a', emissiveInt: rar === 'epic' ? 0.36 : 0.14, metalness: 0.18, roughness: 0.28, clearcoat: 0.55,
         pattern: 'rune_ring', fontStyle: 'rune', particleCol: glow, secondCol: '#bbf7d0'
       };
     }
-    if (id.includes('clockwork') || id.includes('steampunk') || id.includes('brass') || id.includes('copper') || id.includes('patina') || id.includes('iron') || id.includes('bronze') || id.includes('rustrock')) {
-      const isSteam = id.includes('clockwork') || id.includes('steampunk');
+    if (id.includes('clockwork') || id.includes('steampunk')) {
       return {
-        element: 'metal', inspectFx: (rar === 'rare' ? 'chrono_clock' : 'none'), impactDecal: (rar === 'rare' ? 'gear_imprint' : 'dust'),
-        elemTitle: isSteam ? '⚙️ Латунные шестерни и пар' : '⚒️ Кованый металл', sfxMat: 'metal',
-        baseHex: '#332b24', faceAccent: '#574736', edgeHex: glow, inkHex: '#fffbeb',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.84, roughness: 0.32, clearcoat: 0.25,
-        pattern: isSteam ? 'clockwork' : 'metal',
-        fontStyle: isSteam ? 'steampunk' : 'serif', particleCol: glow, secondCol: '#fef3c7'
+        element: 'metal', inspectFx: 'chrono_clock', impactDecal: 'gear_imprint',
+        elemTitle: '⚙️ Латунные шестерни и пар', sfxMat: 'metal', matWeight: 'heavy',
+        baseHex: '#332b24', faceAccent: '#634f38', edgeHex: glow, inkHex: '#fffbeb',
+        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.86, roughness: 0.28, clearcoat: 0.32,
+        pattern: 'clockwork', fontStyle: 'steampunk', particleCol: glow, secondCol: '#fef3c7'
       };
     }
-    if (id.includes('wood') || id.includes('bone') || id.includes('ivory') || id.includes('leather')) {
-      const isBone = id.includes('bone') || id.includes('ivory');
-      return {
-        element: 'none', inspectFx: 'none', impactDecal: 'dust',
-        elemTitle: isBone ? '🦴 Резная кость' : '🪵 Натуральное дерево / кожа', sfxMat: 'wood',
-        baseHex: isBone ? '#8a7a63' : '#3d2415', faceAccent: isBone ? '#cfc0a5' : '#6b4024',
-        edgeHex: isBone ? '#f5ead6' : '#b88652', inkHex: isBone ? '#24180f' : '#fef3c7',
-        emissiveHex: '#000000', emissiveInt: 0, metalness: 0.06, roughness: 0.72, clearcoat: isBone ? 0.22 : 0.1,
-        pattern: isBone ? 'bone' : 'wood', fontStyle: 'serif', particleCol: '#d6c3a5', secondCol: '#a68b67'
-      };
-    }
-    const isObs = id.includes('obsidian');
-    const isTer = id.includes('terracotta');
     return {
       element: 'none', inspectFx: 'none', impactDecal: 'dust',
-      elemTitle: isObs ? '🌑 Вулканический обсидиан' : '🪨 Резной камень', sfxMat: 'stone',
-      baseHex: isObs ? '#12151f' : (isTer ? '#5c2e1f' : '#33343a'),
-      faceAccent: isObs ? '#272f42' : (isTer ? '#944f34' : '#575963'),
-      edgeHex: glow, inkHex: '#f1f5f9',
-      emissiveHex: '#000000', emissiveInt: 0, metalness: isObs ? 0.28 : 0.1, roughness: isObs ? 0.16 : 0.78, clearcoat: isObs ? 0.9 : 0.05,
-      pattern: 'stone', fontStyle: 'serif', particleCol: glow, secondCol: '#cbd5e1'
+      elemTitle: '🪨 Резной камень', sfxMat: 'stone', matWeight: 'heavy',
+      baseHex: '#33343a', faceAccent: '#575963', edgeHex: glow, inkHex: '#f1f5f9',
+      emissiveHex: '#000000', emissiveInt: 0, metalness: 0.1, roughness: 0.82, clearcoat: 0.05,
+      pattern: 'cracked_stone', fontStyle: 'serif', particleCol: glow, secondCol: '#cbd5e1'
     };
   }
 
@@ -564,7 +714,6 @@
   const ATLAS_CACHE_MAX = 18;
 
   function GET_DIE_ATLAS_MATERIALS(THREE, skin, sidesKey, labelMode = 'normal') {
-    // labelMode: 'normal' (1..N) | 'tens' (00..90) | 'ones' (0..9)
     const cacheKey = `${skin.id || 'def'}_${sidesKey}_${labelMode}`;
     if (ATLAS_CACHE.has(cacheKey)) {
       const hit = ATLAS_CACHE.get(cacheKey);
@@ -581,11 +730,20 @@
     const cm = cMap.getContext('2d');
     const cBump = document.createElement('canvas'); cBump.width = W; cBump.height = H;
     const cb = cBump.getContext('2d');
+    const cRough = document.createElement('canvas'); cRough.width = W; cRough.height = H;
+    const cr = cRough.getContext('2d');
     const cEm = document.createElement('canvas'); cEm.width = W; cEm.height = H;
     const ce = cEm.getContext('2d');
 
+    const baseRoughByte = Math.round(Math.max(0.06, Math.min(0.98, prof.roughness ?? 0.5)) * 255);
+    const roughFill = (val01) => {
+      const b = Math.round(Math.max(0, Math.min(1, val01)) * 255);
+      return `rgb(${b},${b},${b})`;
+    };
+
     cm.fillStyle = prof.baseHex; cm.fillRect(0, 0, W, H);
     cb.fillStyle = '#a8a8a8'; cb.fillRect(0, 0, W, H);
+    cr.fillStyle = `rgb(${baseRoughByte},${baseRoughByte},${baseRoughByte})`; cr.fillRect(0, 0, W, H);
     ce.fillStyle = '#000000'; ce.fillRect(0, 0, W, H);
 
     const fontMap = {
@@ -597,42 +755,288 @@
     };
     const fontFam = fontMap[prof.fontStyle] || fontMap.serif;
 
-    // Псевдослучайный детерминированный генератор, чтобы фактура была стабильной и красивой
     let seed = 1337;
+    const skinIdStr = String((skin && skin.id) || 'def');
+    for (let k = 0; k < skinIdStr.length; k++) seed = (seed * 31 + skinIdStr.charCodeAt(k)) % 2147483647;
     const srnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
     def.faces.forEach((f, fi) => {
       const { cxPx, cyPx, radPx, polyPx } = f;
       const cellR = radPx * 1.12;
 
-      // 1. Фон грани + клип по чуть расширенному полигону клетки
-      cm.save(); cb.save(); ce.save();
+      cm.save(); cb.save(); cr.save(); ce.save();
       const gBg = cm.createRadialGradient(cxPx - radPx * 0.16, cyPx - radPx * 0.22, radPx * 0.08, cxPx, cyPx, cellR);
       gBg.addColorStop(0, prof.faceAccent);
       gBg.addColorStop(1, prof.baseHex);
       cm.fillStyle = gBg;
       cm.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
 
-      // 2. Фактура материала внутри клетки
-      const pat = prof.pattern || 'stone';
-      if (pat === 'wood' || pat === 'bone') {
-        for (let k = -10; k <= 10; k++) {
-          const y = cyPx + k * (cellR * 0.1);
-          cm.strokeStyle = pat === 'bone' ? 'rgba(60,45,30,0.08)' : 'rgba(18,8,3,0.22)';
-          cm.lineWidth = 1.4;
-          cm.beginPath(); cm.moveTo(cxPx - cellR, y); cm.quadraticCurveTo(cxPx, y + (srnd() - 0.5) * 10, cxPx + cellR, y); cm.stroke();
-          cb.strokeStyle = 'rgba(68,68,68,0.25)'; cb.lineWidth = 1.2;
-          cb.beginPath(); cb.moveTo(cxPx - cellR, y); cb.lineTo(cxPx + cellR, y); cb.stroke();
-        }
-      } else if (pat === 'stone' || pat === 'metal') {
-        for (let i = 0; i < 65; i++) {
+      const traceShrink = (ctx2, shrink) => {
+        ctx2.beginPath();
+        polyPx.forEach((p, idx) => {
+          const x = cxPx + (p[0] - cxPx) * shrink;
+          const y = cyPx + (p[1] - cyPx) * shrink;
+          if (idx === 0) ctx2.moveTo(x, y); else ctx2.lineTo(x, y);
+        });
+        ctx2.closePath();
+      };
+
+      // === ДЕТАЛЬНЫЕ ПРОЦЕДУРНЫЕ PBR-ПОВЕРХНОСТИ (ALBEDO + BUMP + ROUGHNESS) ===
+      const pat = prof.pattern || 'cracked_stone';
+
+      if (pat === 'cracked_stone') {
+        // 🪨 Треснувший камень: пористая крошка + ветвящиеся глубокие трещины + тёмная пыль в сколах
+        for (let i = 0; i < 120; i++) {
           const x = cxPx + (srnd() - 0.5) * cellR * 1.9, y = cyPx + (srnd() - 0.5) * cellR * 1.9;
-          const sz = 1.5 + srnd() * 2.5;
-          cm.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.13)';
+          const sz = 1.2 + srnd() * 3.4;
+          cm.fillStyle = i % 3 === 0 ? 'rgba(220,225,232,0.08)' : 'rgba(12,13,16,0.18)';
           cm.fillRect(x, y, sz, sz);
-          cb.fillStyle = i % 2 === 0 ? 'rgba(205,205,205,0.28)' : 'rgba(60,60,60,0.28)';
+          cb.fillStyle = i % 2 === 0 ? 'rgba(218,218,218,0.34)' : 'rgba(42,42,42,0.34)';
           cb.fillRect(x, y, sz, sz);
+          cr.fillStyle = roughFill(0.84 + srnd() * 0.14);
+          cr.fillRect(x, y, sz + 2, sz + 2);
         }
+        // Глубокие разломы камня
+        for (let k = 0; k < 3; k++) {
+          let px = cxPx + (srnd() - 0.5) * radPx * 1.35, py = cyPx + (srnd() - 0.5) * radPx * 1.35;
+          cm.strokeStyle = 'rgba(10,11,14,0.72)'; cm.lineWidth = 1.9;
+          cb.strokeStyle = '#141414'; cb.lineWidth = 3.4;
+          cr.strokeStyle = roughFill(0.98); cr.lineWidth = 4;
+          cm.beginPath(); cb.beginPath(); cr.beginPath();
+          cm.moveTo(px, py); cb.moveTo(px, py); cr.moveTo(px, py);
+          for (let s = 0; s < 4; s++) {
+            px += (srnd() - 0.5) * radPx * 0.58; py += (srnd() - 0.5) * radPx * 0.58;
+            cm.lineTo(px, py); cb.lineTo(px, py); cr.lineTo(px, py);
+          }
+          cm.stroke(); cb.stroke(); cr.stroke();
+        }
+      } else if (pat === 'old_oak' || pat === 'oak_timber') {
+        // 🪵 Старый Дуб / Дубовый Куб: слоистые годовые волокна, прожилки и сучок
+        const isTimber = pat === 'oak_timber';
+        const knotX = cxPx + (srnd() - 0.5) * radPx * 0.85, knotY = cyPx + (srnd() - 0.5) * radPx * 0.85;
+        for (let k = -15; k <= 15; k++) {
+          const y0 = cyPx + k * (cellR * 0.068);
+          const dark = (k % 3 === 0);
+          cm.strokeStyle = dark ? 'rgba(20,9,3,0.34)' : 'rgba(155,102,52,0.16)';
+          cm.lineWidth = dark ? 2.1 : 1.2;
+          cb.strokeStyle = dark ? 'rgba(48,48,48,0.42)' : 'rgba(195,195,195,0.22)';
+          cb.lineWidth = 1.5;
+          cr.strokeStyle = roughFill(dark ? 0.84 : 0.54);
+          cr.lineWidth = 2;
+          const bend = isTimber ? (srnd() - 0.5) * 4 : Math.sin(k * 0.45) * 9;
+          cm.beginPath(); cb.beginPath(); cr.beginPath();
+          cm.moveTo(cxPx - cellR, y0); cb.moveTo(cxPx - cellR, y0); cr.moveTo(cxPx - cellR, y0);
+          cm.bezierCurveTo(cxPx - cellR * 0.35, y0 + bend, cxPx + cellR * 0.35, y0 - bend * 0.7, cxPx + cellR, y0);
+          cb.bezierCurveTo(cxPx - cellR * 0.35, y0 + bend, cxPx + cellR * 0.35, y0 - bend * 0.7, cxPx + cellR, y0);
+          cr.bezierCurveTo(cxPx - cellR * 0.35, y0 + bend, cxPx + cellR * 0.35, y0 - bend * 0.7, cxPx + cellR, y0);
+          cm.stroke(); cb.stroke(); cr.stroke();
+        }
+        if (!isTimber) {
+          cm.strokeStyle = 'rgba(24,11,4,0.42)'; cm.lineWidth = 1.6;
+          cm.beginPath(); cm.ellipse(knotX, knotY, radPx * 0.14, radPx * 0.08, 0.3, 0, Math.PI * 2); cm.stroke();
+          cb.strokeStyle = '#303030'; cb.lineWidth = 2;
+          cb.beginPath(); cb.ellipse(knotX, knotY, radPx * 0.14, radPx * 0.08, 0.3, 0, Math.PI * 2); cb.stroke();
+        }
+      } else if (pat === 'rusted_iron') {
+        // ⚒️ Ржавое Железо: блестящий кованый металл + матовые ржавые пятна окисла!
+        cr.fillStyle = roughFill(0.30); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        // Следы ковки молотом
+        for (let i = 0; i < 40; i++) {
+          const x = cxPx + (srnd() - 0.5) * cellR * 1.7, y = cyPx + (srnd() - 0.5) * cellR * 1.7;
+          const r = 3 + srnd() * 7;
+          cm.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.16)';
+          cm.beginPath(); cm.arc(x, y, r, 0, Math.PI * 2); cm.fill();
+          cb.fillStyle = i % 2 === 0 ? 'rgba(195,195,195,0.22)' : 'rgba(85,85,85,0.25)';
+          cb.beginPath(); cb.arc(x, y, r, 0, Math.PI * 2); cb.fill();
+        }
+        // Пятна матовой рыже-бурой ржавчины (roughness = 0.96!)
+        for (let i = 0; i < 16; i++) {
+          const ang = srnd() * Math.PI * 2, dist = radPx * (0.35 + srnd() * 0.55);
+          const rx = cxPx + Math.cos(ang) * dist, ry = cyPx + Math.sin(ang) * dist;
+          const rr = 6 + srnd() * 14;
+          const rg = cm.createRadialGradient(rx, ry, 1, rx, ry, rr);
+          rg.addColorStop(0, i % 2 === 0 ? 'rgba(154,68,26,0.78)' : 'rgba(115,44,18,0.72)');
+          rg.addColorStop(1, 'rgba(120,50,20,0)');
+          cm.fillStyle = rg; cm.beginPath(); cm.arc(rx, ry, rr, 0, Math.PI * 2); cm.fill();
+          cr.fillStyle = roughFill(0.95); cr.beginPath(); cr.arc(rx, ry, rr * 0.85, 0, Math.PI * 2); cr.fill();
+          cb.fillStyle = 'rgba(135,135,135,0.45)'; cb.beginPath(); cb.arc(rx, ry, rr * 0.6, 0, Math.PI * 2); cb.fill();
+        }
+      } else if (pat === 'carved_bone' || pat === 'rune_bone' || pat === 'polished_ivory') {
+        // 🦴 Кость / Руническая Кость / Слоновая Кость
+        const isIvory = pat === 'polished_ivory';
+        const isRune = pat === 'rune_bone';
+        if (isIvory) {
+          // Тонкая перекрёстная штриховка слоновой кости (линии Шрегера)
+          cm.strokeStyle = 'rgba(148,118,76,0.14)'; cm.lineWidth = 1;
+          for (let k = -10; k <= 10; k++) {
+            const off = k * (cellR * 0.12);
+            cm.beginPath(); cm.moveTo(cxPx - cellR, cyPx + off); cm.lineTo(cxPx + cellR, cyPx + off - cellR * 0.35); cm.stroke();
+            cm.beginPath(); cm.moveTo(cxPx - cellR, cyPx + off); cm.lineTo(cxPx + cellR, cyPx + off + cellR * 0.35); cm.stroke();
+          }
+        } else {
+          // Поры и микротрещины натуральной кости
+          for (let i = 0; i < 85; i++) {
+            const x = cxPx + (srnd() - 0.5) * cellR * 1.8, y = cyPx + (srnd() - 0.5) * cellR * 1.8;
+            cm.fillStyle = i % 3 === 0 ? 'rgba(72,48,24,0.18)' : 'rgba(255,248,235,0.10)';
+            cm.fillRect(x, y, 1.5 + srnd() * 2.5, 1.1);
+            cb.fillStyle = 'rgba(70,70,70,0.30)'; cb.fillRect(x, y, 1.8, 1.2);
+          }
+          // Пара тонких волосяных трещинок
+          for (let c2 = 0; c2 < 2; c2++) {
+            let px = cxPx + (srnd() - 0.5) * radPx, py = cyPx + (srnd() - 0.5) * radPx;
+            cm.strokeStyle = 'rgba(66,42,20,0.42)'; cm.lineWidth = 1.1;
+            cb.strokeStyle = '#323232'; cb.lineWidth = 1.8;
+            cm.beginPath(); cb.beginPath(); cm.moveTo(px, py); cb.moveTo(px, py);
+            for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.5; py += (srnd() - 0.5) * radPx * 0.5; cm.lineTo(px, py); cb.lineTo(px, py); }
+            cm.stroke(); cb.stroke();
+          }
+        }
+        if (isRune) {
+          // Ритуальные насечки вдоль периметра грани
+          const m = polyPx.length;
+          cm.strokeStyle = 'rgba(138,44,28,0.72)'; cm.lineWidth = 1.6;
+          cb.strokeStyle = '#242424'; cb.lineWidth = 2.4;
+          for (let j = 0; j < m; j++) {
+            const p0 = polyPx[j], p1 = polyPx[(j + 1) % m];
+            for (const t of [0.35, 0.5, 0.65]) {
+              const ex = cxPx + ((p0[0] + (p1[0] - p0[0]) * t) - cxPx) * 0.80;
+              const ey = cyPx + ((p0[1] + (p1[1] - p0[1]) * t) - cyPx) * 0.80;
+              const ix = cxPx + (ex - cxPx) * 0.86, iy = cyPx + (ey - cyPx) * 0.86;
+              cm.beginPath(); cm.moveTo(ex, ey); cm.lineTo(ix, iy); cm.stroke();
+              cb.beginPath(); cb.moveTo(ex, ey); cb.lineTo(ix, iy); cb.stroke();
+            }
+          }
+        }
+      } else if (pat === 'layered_slate' || pat === 'slate_bronze') {
+        // 🪨 Слоистый сланец: диагональные ступеньки расслоения породы
+        for (let k = -12; k <= 12; k++) {
+          const d = k * (cellR * 0.09);
+          cm.strokeStyle = k % 2 === 0 ? 'rgba(200,215,235,0.09)' : 'rgba(8,12,18,0.28)';
+          cm.lineWidth = 2.2;
+          cb.strokeStyle = k % 2 === 0 ? 'rgba(210,210,210,0.32)' : 'rgba(55,55,55,0.38)';
+          cb.lineWidth = 2.4;
+          cm.beginPath(); cm.moveTo(cxPx - cellR, cyPx + d - 16); cm.lineTo(cxPx + cellR, cyPx + d + 16); cm.stroke();
+          cb.beginPath(); cb.moveTo(cxPx - cellR, cyPx + d - 16); cb.lineTo(cxPx + cellR, cyPx + d + 16); cb.stroke();
+        }
+      } else if (pat === 'terracotta_clay') {
+        // 🏺 Терракота: мелкая песчаная пористость + двойная античная кайма
+        for (let i = 0; i < 160; i++) {
+          const x = cxPx + (srnd() - 0.5) * cellR * 1.9, y = cyPx + (srnd() - 0.5) * cellR * 1.9;
+          cm.fillStyle = i % 2 === 0 ? 'rgba(255,214,175,0.09)' : 'rgba(54,20,8,0.16)';
+          cm.fillRect(x, y, 1.8, 1.8);
+          cb.fillStyle = i % 2 === 0 ? 'rgba(205,205,205,0.28)' : 'rgba(70,70,70,0.28)';
+          cb.fillRect(x, y, 2, 2);
+        }
+        traceShrink(cm, 0.76); cm.strokeStyle = 'rgba(245,196,155,0.38)'; cm.lineWidth = 1.4; cm.stroke();
+      } else if (pat === 'copper_ore') {
+        // 🥉 Медный самородок: матовая тёмная порода + блестящие металлические жилы самородной меди!
+        cr.fillStyle = roughFill(0.90); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        for (let i = 0; i < 90; i++) {
+          const x = cxPx + (srnd() - 0.5) * cellR * 1.8, y = cyPx + (srnd() - 0.5) * cellR * 1.8;
+          cm.fillStyle = 'rgba(0,0,0,0.18)'; cm.fillRect(x, y, 2.5, 2.5);
+          cb.fillStyle = 'rgba(55,55,55,0.32)'; cb.fillRect(x, y, 2.5, 2.5);
+        }
+        // Жилы блестящей меди (roughness = 0.20!)
+        for (let v = 0; v < 4; v++) {
+          let px = cxPx + (srnd() - 0.5) * radPx * 1.2, py = cyPx + (srnd() - 0.5) * radPx * 1.2;
+          cm.strokeStyle = '#d98245'; cm.lineWidth = 3.2;
+          cb.strokeStyle = '#e5e5e5'; cb.lineWidth = 3.5;
+          cr.strokeStyle = roughFill(0.20); cr.lineWidth = 4.2;
+          cm.beginPath(); cb.beginPath(); cr.beginPath();
+          cm.moveTo(px, py); cb.moveTo(px, py); cr.moveTo(px, py);
+          for (let s = 0; s < 3; s++) {
+            px += (srnd() - 0.5) * radPx * 0.65; py += (srnd() - 0.5) * radPx * 0.65;
+            cm.lineTo(px, py); cb.lineTo(px, py); cr.lineTo(px, py);
+          }
+          cm.stroke(); cb.stroke(); cr.stroke();
+        }
+      } else if (pat === 'imperial_jade') {
+        // 🌿 Лесной Нефрит: полупрозрачные облачные прожилки салатового и тёмного жада
+        for (let i = 0; i < 9; i++) {
+          const x = cxPx + (srnd() - 0.5) * radPx * 1.1, y = cyPx + (srnd() - 0.5) * radPx * 1.1;
+          const r = radPx * (0.28 + srnd() * 0.35);
+          const jg = cm.createRadialGradient(x, y, 2, x, y, r);
+          jg.addColorStop(0, i % 2 === 0 ? 'rgba(110,231,183,0.30)' : 'rgba(6,44,28,0.40)');
+          jg.addColorStop(1, 'rgba(0,0,0,0)');
+          cm.fillStyle = jg; cm.beginPath(); cm.arc(x, y, r, 0, Math.PI * 2); cm.fill();
+        }
+        // Тонкие белёсые минеральные жилки нефрита
+        cm.strokeStyle = 'rgba(209,250,229,0.26)'; cm.lineWidth = 1.2;
+        for (let k = 0; k < 2; k++) {
+          cm.beginPath();
+          cm.moveTo(cxPx - radPx * 0.8, cyPx + (srnd() - 0.5) * radPx);
+          cm.quadraticCurveTo(cxPx, cyPx + (srnd() - 0.5) * radPx * 0.8, cxPx + radPx * 0.8, cyPx + (srnd() - 0.5) * radPx);
+          cm.stroke();
+        }
+      } else if (pat === 'patina_copper' || pat === 'heavy_patina') {
+        // 🪙 Патинированная Медь: блестящая медь + матовый бирюзовый налёт патины в углублениях и углах!
+        const heavy = pat === 'heavy_patina';
+        cr.fillStyle = roughFill(heavy ? 0.78 : 0.24);
+        cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        // Налёт бирюзовой патины вдоль углов и стыков (roughness = 0.92!)
+        traceShrink(cm, 0.88);
+        cm.strokeStyle = heavy ? 'rgba(195,115,65,0.75)' : 'rgba(45,212,191,0.76)';
+        cm.lineWidth = heavy ? 5.5 : 8.5; cm.stroke();
+        traceShrink(cr, 0.88);
+        cr.strokeStyle = roughFill(heavy ? 0.25 : 0.94); cr.lineWidth = 9; cr.stroke();
+        for (let i = 0; i < 14; i++) {
+          const ang = srnd() * Math.PI * 2, d = radPx * (heavy ? 0.25 : 0.45) + srnd() * radPx * 0.45;
+          const x = cxPx + Math.cos(ang) * d, y = cyPx + Math.sin(ang) * d, r = 5 + srnd() * 12;
+          const pg = cm.createRadialGradient(x, y, 1, x, y, r);
+          pg.addColorStop(0, heavy ? 'rgba(190,115,62,0.45)' : 'rgba(52,211,184,0.58)');
+          pg.addColorStop(1, 'rgba(0,0,0,0)');
+          cm.fillStyle = pg; cm.beginPath(); cm.arc(x, y, r, 0, Math.PI * 2); cm.fill();
+          cr.fillStyle = roughFill(heavy ? 0.28 : 0.92); cr.beginPath(); cr.arc(x, y, r * 0.75, 0, Math.PI * 2); cr.fill();
+        }
+      } else if (pat === 'volcanic_obsidian') {
+        // 🌑 Обсидиан: зеркальное вулканическое стекло с раковистыми дугами излома!
+        cr.fillStyle = roughFill(0.07); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        for (let k = 0; k < 5; k++) {
+          const r = radPx * (0.3 + k * 0.18);
+          cm.strokeStyle = 'rgba(148,163,184,0.14)'; cm.lineWidth = 1.6;
+          cb.strokeStyle = 'rgba(195,195,195,0.22)'; cb.lineWidth = 1.8;
+          cm.beginPath(); cm.arc(cxPx - radPx * 0.45, cyPx - radPx * 0.45, r, 0.1, 1.35); cm.stroke();
+          cb.beginPath(); cb.arc(cxPx - radPx * 0.45, cyPx - radPx * 0.45, r, 0.1, 1.35); cb.stroke();
+        }
+      } else if (pat === 'stitched_leather') {
+        // 🥾 Кожа и Рог: зернистая фактура кожи + настоящая бежевая прошивка стежками по периметру!
+        for (let i = 0; i < 160; i++) {
+          const x = cxPx + (srnd() - 0.5) * cellR * 1.85, y = cyPx + (srnd() - 0.5) * cellR * 1.85;
+          const r = 1.4 + srnd() * 2.2;
+          cm.fillStyle = i % 2 === 0 ? 'rgba(255,210,165,0.06)' : 'rgba(16,7,3,0.18)';
+          cm.beginPath(); cm.arc(x, y, r, 0, Math.PI * 2); cm.fill();
+          cb.fillStyle = i % 2 === 0 ? 'rgba(210,210,210,0.34)' : 'rgba(65,65,65,0.32)';
+          cb.beginPath(); cb.arc(x, y, r, 0, Math.PI * 2); cb.fill();
+        }
+        // Пунктирная прошивка по внутреннему краю каждой грани!
+        cm.save(); cb.save();
+        cm.setLineDash([6, 5]); cb.setLineDash([6, 5]);
+        traceShrink(cm, 0.80); cm.strokeStyle = '#e7d5b8'; cm.lineWidth = 2.0; cm.stroke();
+        traceShrink(cb, 0.80); cb.strokeStyle = '#ffffff'; cb.lineWidth = 2.8; cb.stroke();
+        cm.restore(); cb.restore();
+      } else if (pat === 'aged_brass') {
+        // ⚙️ Старинная латунь: радиальная шлифовка металла + лёгкое потемнение по краям
+        cr.fillStyle = roughFill(0.24); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        for (let r = 8; r < cellR; r += 4) {
+          cm.strokeStyle = r % 8 === 0 ? 'rgba(255,242,190,0.12)' : 'rgba(40,28,8,0.12)';
+          cm.lineWidth = 1.1;
+          cb.strokeStyle = r % 8 === 0 ? 'rgba(185,185,185,0.22)' : 'rgba(120,120,120,0.22)';
+          cb.lineWidth = 1;
+          cm.beginPath(); cm.arc(cxPx, cyPx, r, 0, Math.PI * 2); cm.stroke();
+          cb.beginPath(); cb.arc(cxPx, cyPx, r, 0, Math.PI * 2); cb.stroke();
+        }
+      } else if (pat === 'banded_malachite') {
+        // 🌿 Изумрудный Малахит: культовые концентрические изумрудно-бирюзовые минеральные кольца!
+        const ox = cxPx + (srnd() - 0.5) * radPx * 0.65, oy = cyPx + (srnd() - 0.5) * radPx * 0.65;
+        const bands = ['#052e23', '#0f5c47', '#10b981', '#0b4a3b', '#34d399', '#063327', '#147a5e'];
+        for (let b = 12; b >= 1; b--) {
+          const r = (b / 12) * cellR * 1.45;
+          cm.fillStyle = bands[b % bands.length];
+          cm.beginPath();
+          cm.ellipse(ox, oy, r, r * (0.72 + (b % 3) * 0.08), 0.35 + fi * 0.2, 0, Math.PI * 2);
+          cm.fill();
+        }
+        cr.fillStyle = roughFill(0.12); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
       } else if (pat === 'cracks_fire' || pat === 'cracks_void' || pat === 'cracks_bolt') {
         const crCol = pat === 'cracks_fire' ? '#fb923c' : (pat === 'cracks_void' ? '#c084fc' : '#7dd3fc');
         for (let k = 0; k < 3; k++) {
@@ -669,38 +1073,34 @@
         }
       }
 
-      // 3. Рельефная окантовка грани + уголковые акценты (филигрань)
-      const traceShrink = (ctx2, shrink) => {
-        ctx2.beginPath();
-        polyPx.forEach((p, idx) => {
-          const x = cxPx + (p[0] - cxPx) * shrink;
-          const y = cyPx + (p[1] - cyPx) * shrink;
-          if (idx === 0) ctx2.moveTo(x, y); else ctx2.lineTo(x, y);
-        });
-        ctx2.closePath();
-      };
+      // 3. Рельефная окантовка грани + уголковые заклёпки
+      const borderWidth = pat === 'slate_bronze' ? 4.2 : 2.6;
       traceShrink(cm, 0.87);
-      cm.strokeStyle = HEX_RGBA(prof.edgeHex, 0.78); cm.lineWidth = 2.6; cm.stroke();
+      cm.strokeStyle = HEX_RGBA(prof.edgeHex, pat === 'stitched_leather' ? 0.38 : 0.80);
+      cm.lineWidth = borderWidth; cm.stroke();
       traceShrink(cb, 0.87);
-      cb.strokeStyle = '#2a2a2a'; cb.lineWidth = 3.8; cb.stroke();
+      cb.strokeStyle = pat === 'slate_bronze' ? '#e0e0e0' : '#2a2a2a';
+      cb.lineWidth = borderWidth + 1.2; cb.stroke();
+      if (pat === 'slate_bronze') {
+        traceShrink(cr, 0.87); cr.strokeStyle = roughFill(0.28); cr.lineWidth = 5; cr.stroke();
+      }
       if (prof.emissiveInt > 0.12) {
-        traceShrink(ce, 0.87);
-        ce.strokeStyle = prof.emissiveHex; ce.lineWidth = 2.4; ce.stroke();
+        traceShrink(ce, 0.87); ce.strokeStyle = prof.emissiveHex; ce.lineWidth = 2.4; ce.stroke();
       }
 
-      // Угловые декоративные точки / заклёпки на фаске
-      if (prof.fontStyle === 'steampunk' || prof.fontStyle === 'gothic' || prof.pattern === 'ornate_gold') {
+      if (prof.fontStyle === 'steampunk' || prof.fontStyle === 'gothic' || prof.pattern === 'ornate_gold' || pat === 'oak_timber' || pat === 'slate_bronze') {
         polyPx.forEach(p => {
-          const dx = cxPx + (p[0] - cxPx) * 0.77;
-          const dy = cyPx + (p[1] - cyPx) * 0.77;
-          cm.fillStyle = HEX_RGBA(prof.edgeHex, 0.85);
-          cm.beginPath(); cm.arc(dx, dy, 2.4, 0, Math.PI * 2); cm.fill();
+          const dx = cxPx + (p[0] - cxPx) * 0.77, dy = cyPx + (p[1] - cyPx) * 0.77;
+          cm.fillStyle = HEX_RGBA(prof.edgeHex, 0.88);
+          cm.beginPath(); cm.arc(dx, dy, 2.5, 0, Math.PI * 2); cm.fill();
           cb.fillStyle = '#ffffff';
-          cb.beginPath(); cb.arc(dx, dy, 2.6, 0, Math.PI * 2); cb.fill();
+          cb.beginPath(); cb.arc(dx, dy, 2.7, 0, Math.PI * 2); cb.fill();
+          cr.fillStyle = roughFill(0.24);
+          cr.beginPath(); cr.arc(dx, dy, 2.8, 0, Math.PI * 2); cr.fill();
         });
       }
 
-      // 4. Гравированная ЦИФРА (с вдавленной фаской на bumpMap!)
+      // 4. Гравированная ЦИФРА (вдавленная на bumpMap + контраст под материал!)
       let labelVal = f.value;
       if (labelMode === 'tens') labelVal = String(((f.value - 1) % 10) * 10).padStart(2, '0');
       else if (labelMode === 'ones') labelVal = String((f.value - 1) % 10);
@@ -710,27 +1110,30 @@
       const fontPx = Math.round(radPx * sizeMul * (txt.length >= 2 ? 0.82 : 1.0));
       const weight = prof.fontStyle === 'rune' ? '900' : '800';
       const yOff = cyPx + (sidesKey === 4 ? radPx * 0.08 : radPx * 0.03);
+      const isDarkInk = ['#27190e', '#3a2713', '#2b140d', '#241806', '#24180f'].includes(prof.inkHex);
 
-      // Вдавленная гравировка на bumpMap: светлый край фаски + чёрная глубина внутри
       cb.font = `${weight} ${fontPx}px ${fontFam}`;
       cb.textAlign = 'center'; cb.textBaseline = 'middle';
       cb.strokeStyle = '#efefef'; cb.lineWidth = Math.max(4, fontPx * 0.09); cb.strokeText(txt, cxPx, yOff);
       cb.fillStyle = '#0c0c0c'; cb.fillText(txt, cxPx, yOff);
 
-      // Albedo цифры с тёмным контуром глубины
       cm.font = `${weight} ${fontPx}px ${fontFam}`;
       cm.textAlign = 'center'; cm.textBaseline = 'middle';
-      cm.strokeStyle = 'rgba(0,0,0,0.68)'; cm.lineWidth = Math.max(4, fontPx * 0.095); cm.strokeText(txt, cxPx, yOff);
+      cm.strokeStyle = isDarkInk ? 'rgba(255,248,230,0.45)' : 'rgba(0,0,0,0.68)';
+      cm.lineWidth = Math.max(3.5, fontPx * 0.09); cm.strokeText(txt, cxPx, yOff);
       cm.fillStyle = prof.inkHex; cm.fillText(txt, cxPx, yOff);
 
-      // Свечение цифры для магических скинов
+      // Вдавленная цифра чуть более матовая внутри канавки
+      cr.font = `${weight} ${fontPx}px ${fontFam}`;
+      cr.textAlign = 'center'; cr.textBaseline = 'middle';
+      cr.fillStyle = roughFill(0.68); cr.fillText(txt, cxPx, yOff);
+
       if (prof.emissiveInt > 0.14) {
         ce.font = `${weight} ${fontPx}px ${fontFam}`;
         ce.textAlign = 'center'; ce.textBaseline = 'middle';
         ce.fillStyle = prof.inkHex; ce.fillText(txt, cxPx, yOff);
       }
 
-      // Подчёркивание для 6 и 9
       if (txt === '6' || txt === '9') {
         const bw = fontPx * 0.44, bh = Math.max(3.5, fontPx * 0.08), by = yOff + fontPx * 0.47;
         cm.fillStyle = prof.inkHex; cm.fillRect(cxPx - bw / 2, by, bw, bh);
@@ -740,24 +1143,26 @@
         }
       }
 
-      cm.restore(); cb.restore(); ce.restore();
+      cm.restore(); cb.restore(); cr.restore(); ce.restore();
     });
 
     const mapTex = new THREE.CanvasTexture(cMap); mapTex.encoding = THREE.sRGBEncoding; mapTex.anisotropy = 4;
     const bumpTex = new THREE.CanvasTexture(cBump); bumpTex.anisotropy = 4;
+    const roughTex = new THREE.CanvasTexture(cRough); roughTex.anisotropy = 4;
     const emTex = new THREE.CanvasTexture(cEm); emTex.encoding = THREE.sRGBEncoding;
 
     const faceOpts = {
       map: mapTex,
       bumpMap: bumpTex,
-      bumpScale: 0.048,
+      bumpScale: 0.052,
+      roughnessMap: roughTex,
+      roughness: 1.0, // управляется картой roughnessMap (0..1)!
       emissive: new THREE.Color(prof.emissiveInt > 0 ? '#ffffff' : '#000000'),
       emissiveMap: emTex,
       emissiveIntensity: prof.emissiveInt || 0,
       metalness: prof.metalness,
-      roughness: prof.roughness,
       clearcoat: prof.clearcoat || 0,
-      clearcoatRoughness: 0.15
+      clearcoatRoughness: 0.14
     };
     if (prof.iridescence) {
       faceOpts.iridescence = prof.iridescence;
@@ -769,12 +1174,12 @@
       color: new THREE.Color(prof.edgeHex),
       emissive: new THREE.Color(prof.emissiveInt > 0.25 ? prof.emissiveHex : '#000000'),
       emissiveIntensity: prof.emissiveInt * 0.55,
-      metalness: Math.max(0.55, prof.metalness),
-      roughness: Math.min(0.26, prof.roughness),
-      clearcoat: 0.78
+      metalness: Math.max(0.22, prof.metalness),
+      roughness: Math.min(0.65, Math.max(0.16, prof.roughness * 0.82)),
+      clearcoat: Math.max(0.15, prof.clearcoat || 0)
     });
 
-    const entry = { faceMat, bevelMat, textures: [mapTex, bumpTex, emTex] };
+    const entry = { faceMat, bevelMat, textures: [mapTex, bumpTex, roughTex, emTex] };
     if (ATLAS_CACHE.size >= ATLAS_CACHE_MAX) {
       const oldestKey = ATLAS_CACHE.keys().next().value;
       const old = ATLAS_CACHE.get(oldestKey);
@@ -1213,13 +1618,15 @@
   // ================================================================
   // 5. РЕАЛЬНАЯ 3D-ФИЗИКА БРОСКА (8 БОРТИКОВ + СТОЛКНОВЕНИЯ КУБОВ + ТОЧНАЯ ПОСАДКА!)
   // ================================================================
-  function SIMULATE_DICE_PHYSICS(THREE, diceSpecs, dieScale) {
+  function SIMULATE_DICE_PHYSICS(THREE, diceSpecs, dieScale, matWeight = 'heavy') {
     const dt = 1 / 120;
-    const maxSteps = 168; // до 1.40 сек макс.
-    const gravity = -22.5;
-    const innerApothem = 3.55 * Math.cos(Math.PI / 8) - 0.14; // ~3.14
+    const maxSteps = 156; // плотный, весомый бросок ~0.95–1.30 сек
+    // Тяжёлая гравитация и гашение отскока бархатом — кубы чувствуются массивными и плотными!
+    const gravity = matWeight === 'heavy' ? -49.0 : (matWeight === 'light' ? -40.5 : -45.0);
+    const floorBounce = matWeight === 'heavy' ? 0.24 : (matWeight === 'light' ? 0.34 : 0.28);
+    const wallBounce = matWeight === 'heavy' ? 0.44 : 0.50;
+    const innerApothem = 3.55 * Math.cos(Math.PI / 8) - 0.30; // надёжный запас, чтобы куб не врезался в фаску бортика
 
-    // 8 внутренних нормалей стенок восьмиугольного лотка (направлены к центру)
     const walls = [];
     for (let k = 0; k < 8; k++) {
       const ang = k * (Math.PI / 4);
@@ -1227,31 +1634,30 @@
     }
 
     const n = diceSpecs.length;
-    const throwSide = Math.random() < 0.5 ? -1 : 1; // кидаем то слева-снизу, то справа-снизу для разнообразия!
+    const throwSide = Math.random() < 0.5 ? -1 : 1;
 
     const bodies = diceSpecs.map((sp, i) => {
-      const rad = dieScale * 0.88;
-      const spread = (i - (n - 1) / 2) * (dieScale * 1.65);
-      // Точка старта у ближнего бортика
-      let x = throwSide * (1.85 + Math.random() * 0.35) + spread * 0.45;
-      let z = 1.45 + Math.random() * 0.4 + spread * 0.25;
+      const rad = dieScale * 0.90;
+      const spread = (i - (n - 1) / 2) * (dieScale * 1.58);
+      let x = throwSide * (1.72 + Math.random() * 0.28) + spread * 0.42;
+      let z = 1.38 + Math.random() * 0.32 + spread * 0.22;
       const lenXZ = Math.hypot(x, z);
-      if (lenXZ > innerApothem - rad - 0.1) {
-        const sc = (innerApothem - rad - 0.12) / lenXZ;
+      if (lenXZ > innerApothem - rad - 0.08) {
+        const sc = (innerApothem - rad - 0.10) / lenXZ;
         x *= sc; z *= sc;
       }
-      const y = sp.restY + 1.9 + i * 0.22 + Math.random() * 0.35;
+      // Бросок вниз с ладони в лоток (без «зависания» вверх!)
+      const y = sp.restY + 1.48 + (i % 3) * 0.16 + Math.random() * 0.22;
 
-      // Импульс в сторону противоположного деревянного бортика, чтобы кубы реально от него отскакивали!
-      const vx = -throwSide * (4.6 + Math.random() * 2.1) + (Math.random() - 0.5) * 1.4;
-      const vz = -(3.4 + Math.random() * 2.2) + (Math.random() - 0.5) * 1.2;
-      const vy = 0.6 + Math.random() * 1.2;
+      const vx = -throwSide * (4.4 + Math.random() * 1.8) + (Math.random() - 0.5) * 1.25;
+      const vz = -(3.1 + Math.random() * 1.9) + (Math.random() - 0.5) * 1.1;
+      const vy = -(1.1 + Math.random() * 1.2); // весомый бросок вниз!
 
       return {
         x, y, z, vx, vy, vz,
-        wx: (Math.random() - 0.5) * 16 + 7,
+        wx: (Math.random() - 0.5) * 18 + 8,
         wy: (Math.random() - 0.5) * 14,
-        wz: (Math.random() - 0.5) * 16 - 6,
+        wz: (Math.random() - 0.5) * 18 - 7,
         q: new THREE.Quaternion(),
         rad, restY: sp.restY,
         frames: [],
@@ -1266,9 +1672,8 @@
 
     for (let step = 0; step < maxSteps; step++) {
       const tSec = step * dt;
-      let allCalm = step > 85;
+      let allCalm = step > 76;
 
-      // 1. Интеграция позиций, гравитации, отскоков от пола и 8 деревянных стенок
       for (let i = 0; i < n; i++) {
         const b = bodies[i];
         b.vy += gravity * dt;
@@ -1276,36 +1681,33 @@
         b.y += b.vy * dt;
         b.z += b.vz * dt;
 
-        // Отскок от бархатного пола
+        // Тяжёлый удар о бархат с плотным прижатием
         if (b.y < b.restY) {
           b.y = b.restY;
           const impactV = -b.vy;
-          if (impactV > 1.35) {
-            b.vy = impactV * 0.44;
-            b.vx *= 0.80; b.vz *= 0.80;
-            // При ударе о бархат кручение перенаправляется по вектору качения!
-            b.wx = b.vz * 2.2 + (Math.random() - 0.5) * 3.5;
-            b.wz = -b.vx * 2.2 + (Math.random() - 0.5) * 3.5;
-            b.wy *= 0.68;
-            if (tSec - b.lastFloorTime > 0.08) {
+          if (impactV > 1.75) {
+            b.vy = impactV * floorBounce;
+            b.vx *= 0.76; b.vz *= 0.76;
+            b.wx = b.vz * 2.4 + (Math.random() - 0.5) * 3.0;
+            b.wz = -b.vx * 2.4 + (Math.random() - 0.5) * 3.0;
+            b.wy *= 0.62;
+            if (tSec - b.lastFloorTime > 0.075) {
               b.lastFloorTime = tSec;
-              events.push({ t: tSec, type: 'floor', x: b.x, z: b.z, power: Math.min(1, impactV / 9), dieIdx: i });
+              events.push({ t: tSec, type: 'floor', x: b.x, z: b.z, power: Math.min(1.1, impactV / 10.5), dieIdx: i });
             }
           } else {
             b.vy = 0;
-            // Трение качения по бархату
-            b.vx *= 0.935; b.vz *= 0.935;
-            b.wx *= 0.91; b.wy *= 0.90; b.wz *= 0.91;
+            // Плотное бархатное трение качения (быстрая уверенная остановка)
+            b.vx *= 0.905; b.vz *= 0.905;
+            b.wx *= 0.88; b.wy *= 0.87; b.wz *= 0.88;
           }
         } else {
-          // Сопротивление воздуха
           b.vx *= 0.996; b.vz *= 0.996;
         }
 
-        // Отскоки от 8 деревянных бортиков лотка!
+        // Отскоки от 8 деревянных бортиков
         for (let w = 0; w < 8; w++) {
           const wl = walls[w];
-          // Расстояние от центра вдоль внешней нормали (-nx, -nz)
           const distOut = -(b.x * wl.nx + b.z * wl.nz);
           const limit = innerApothem - b.rad;
           if (distOut > limit) {
@@ -1315,19 +1717,18 @@
             const vn = b.vx * wl.nx + b.vz * wl.nz;
             if (vn < 0) {
               const impactW = -vn;
-              b.vx -= (1 + 0.62) * vn * wl.nx;
-              b.vz -= (1 + 0.62) * vn * wl.nz;
-              b.wy += (Math.random() - 0.5) * impactW * 2.6;
-              b.wx *= 0.85; b.wz *= 0.85;
-              if (impactW > 0.9 && tSec - b.lastWallTime > 0.09) {
+              b.vx -= (1 + wallBounce) * vn * wl.nx;
+              b.vz -= (1 + wallBounce) * vn * wl.nz;
+              b.wy += (Math.random() - 0.5) * impactW * 2.2;
+              b.wx *= 0.82; b.wz *= 0.82;
+              if (impactW > 0.85 && tSec - b.lastWallTime > 0.09) {
                 b.lastWallTime = tSec;
-                events.push({ t: tSec, type: 'wall', x: b.x - wl.nx * b.rad * 0.7, z: b.z - wl.nz * b.rad * 0.7, power: Math.min(1, impactW / 7), dieIdx: i });
+                events.push({ t: tSec, type: 'wall', x: b.x - wl.nx * b.rad * 0.65, z: b.z - wl.nz * b.rad * 0.65, power: Math.min(1, impactW / 7), dieIdx: i });
               }
             }
           }
         }
 
-        // Интеграция 3D-вращения
         const wMag = Math.hypot(b.wx, b.wy, b.wz);
         if (wMag > 0.02) {
           tmpAxis.set(b.wx / wMag, b.wy / wMag, b.wz / wMag);
@@ -1336,13 +1737,13 @@
         }
       }
 
-      // 2. Упругие столкновения кубов друг с другом!
+      // Упругие столкновения кубов друг с другом
       for (let i = 0; i < n; i++) {
         for (let j = i + 1; j < n; j++) {
           const a = bodies[i], b = bodies[j];
           const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
           const dist = Math.hypot(dx, dy, dz) || 0.001;
-          const minDist = (a.rad + b.rad) * 1.06;
+          const minDist = (a.rad + b.rad) * 1.07;
           if (dist < minDist) {
             const nx = dx / dist, ny = dy / dist, nz = dz / dist;
             const overlap = (minDist - dist) * 0.52;
@@ -1351,10 +1752,10 @@
             const rvx = b.vx - a.vx, rvy = b.vy - a.vy, rvz = b.vz - a.vz;
             const relN = rvx * nx + rvy * ny + rvz * nz;
             if (relN < 0) {
-              const imp = -relN * 0.76;
-              a.vx -= imp * nx; a.vy -= imp * ny * 0.35; a.vz -= imp * nz;
-              b.vx += imp * nx; b.vy += imp * ny * 0.35; b.vz += imp * nz;
-              a.wy += imp * 1.8; b.wy -= imp * 1.8;
+              const imp = -relN * 0.72;
+              a.vx -= imp * nx; a.vy -= imp * ny * 0.3; a.vz -= imp * nz;
+              b.vx += imp * nx; b.vy += imp * ny * 0.3; b.vz += imp * nz;
+              a.wy += imp * 1.6; b.wy -= imp * 1.6;
               if (-relN > 0.85) {
                 events.push({ t: tSec, type: 'clack', x: (a.x + b.x) * 0.5, z: (a.z + b.z) * 0.5, power: Math.min(1, -relN / 6), dieIdx: i });
               }
@@ -1363,21 +1764,16 @@
         }
       }
 
-      // Запись кадра и проверка остановки
       for (let i = 0; i < n; i++) {
         const b = bodies[i];
         b.frames.push({ x: b.x, y: b.y, z: b.z, q: b.q.clone() });
         const spd = Math.hypot(b.vx, b.vy, b.vz) + Math.hypot(b.wx, b.wy, b.wz) * 0.14;
-        if (spd > 0.24 || b.y > b.restY + 0.025) allCalm = false;
+        if (spd > 0.22 || b.y > b.restY + 0.02) allCalm = false;
       }
       if (allCalm) { finalStep = step; break; }
     }
 
-    // Гарантируем, что кубы не прилипли впритык друг к другу в финале и ровно лежат на restY
-    const durSec = Math.max(0.82, finalStep * dt);
-
-    // Магия точного приземления: q(t) = qSim(t) * (qSimEnd^-1 * qTarget)
-    // Сохраняет 100% физические отскоки, смену спина о бортики и замедление, и приземляет ТОЧНО нужной гранью вверх!
+    const durSec = Math.max(0.74, finalStep * dt);
     const tracks = bodies.map((b, i) => {
       const qEndInv = b.frames[finalStep].q.clone().invert();
       const qOffset = qEndInv.multiply(diceSpecs[i].qTarget);
@@ -1385,7 +1781,6 @@
         x: fr.x, y: fr.y, z: fr.z,
         q: fr.q.clone().multiply(qOffset).normalize()
       }));
-      // Финальный кадр идеально прижат к restY и qTarget
       const last = baked[baked.length - 1];
       last.y = b.restY;
       last.q.copy(diceSpecs[i].qTarget);
@@ -1851,6 +2246,13 @@
         g.gain.setValueAtTime(0.075 * gainK, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
         o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.065);
       } else if (kind === 'bounce') {
+        // Низкочастотный глухой удар тяжёлого куба о бархат на дереве
+        const subO = ctx.createOscillator(), subG = ctx.createGain();
+        subO.type = 'sine';
+        subO.frequency.setValueAtTime(108, now); subO.frequency.exponentialRampToValueAtTime(42, now + 0.075);
+        subG.gain.setValueAtTime(0.11 * gainK, now); subG.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+        subO.connect(subG); subG.connect(ctx.destination); subO.start(now); subO.stop(now + 0.09);
+
         const o = ctx.createOscillator(), g = ctx.createGain();
         if (sfxMat === 'crystal' || sfxMat === 'arcane') {
           o.type = 'sine';
@@ -1944,7 +2346,8 @@
     ENSURE_DICE_FX_CSS();
     const sides = [4, 6, 8, 10, 12, 20, 100].includes(Number(opts.sides)) ? Number(opts.sides) : 20;
     const mode = (sides === 20 && (opts.mode === 'adv' || opts.mode === 'dis')) ? opts.mode : 'normal';
-    const count = mode !== 'normal' ? 2 : (sides === 100 ? 1 : Math.max(1, Math.min(6, parseInt(opts.count, 10) || 1)));
+    const reqCount = parseInt(opts.count, 10) || 1;
+    const count = sides === 100 ? 1 : (mode !== 'normal' ? Math.max(2, Math.min(6, reqCount)) : Math.max(1, Math.min(6, reqCount)));
     const mod = parseInt(opts.mod, 10) || 0;
     const skin = GET_EQUIPPED_SKIN(opts.skinOverride);
     const rar = skin.rarity || 'common';
@@ -1957,8 +2360,16 @@
 
     const raw = Array.from({ length: count }, () => 1 + Math.floor(Math.random() * sides));
     let kept = raw.slice();
-    if (mode === 'adv') kept = [Math.max(raw[0], raw[1])];
-    else if (mode === 'dis') kept = [Math.min(raw[0], raw[1])];
+    let winIdx = -1;
+    if (mode === 'adv') {
+      const best = Math.max(...raw);
+      winIdx = raw.indexOf(best);
+      kept = [best];
+    } else if (mode === 'dis') {
+      const worst = Math.min(...raw);
+      winIdx = raw.indexOf(worst);
+      kept = [worst];
+    }
 
     const sumKept = kept.reduce((a, b) => a + b, 0);
     const total = sumKept + mod;
@@ -2088,10 +2499,7 @@
       visualSpecs.push({ sidesKey: 10, targetVal: onesIdxVal, labelMode: 'ones', dimmed: false });
     } else {
       raw.forEach((fv, idx) => {
-        const dimmed = mode !== 'normal' && (
-          (mode === 'adv' && fv !== Math.max(raw[0], raw[1]) && (idx === 1 || raw[0] !== raw[1])) ||
-          (mode === 'dis' && fv !== Math.min(raw[0], raw[1]) && (idx === 1 || raw[0] !== raw[1]))
-        );
+        const dimmed = (mode !== 'normal' && idx !== winIdx);
         visualSpecs.push({ sidesKey: sides, targetVal: fv, labelMode: 'normal', dimmed });
       });
     }
@@ -2139,7 +2547,7 @@
     });
 
     // Предварительная 3D-симуляция физики (стенки + отскоки + столкновения кубов) за < 0.3 мс!
-    const sim = SIMULATE_DICE_PHYSICS(THREE, diceRuntime, dieScale);
+    const sim = SIMULATE_DICE_PHYSICS(THREE, diceRuntime, dieScale, prof.matWeight || (prof.sfxMat === 'wood' ? 'light' : (prof.sfxMat === 'crystal' ? 'medium' : 'heavy')));
     const evFired = new Array(sim.events.length).fill(false);
 
     // 3D-декали стихий на бархате
@@ -2199,8 +2607,8 @@
     };
 
     // Точка обзора, при которой весь восьмиугольный лоток целиком выше карточки результата и НЕ обрезается!
-    const camBase = new THREE.Vector3(0, 9.5, 6.4);
-    const camLook = new THREE.Vector3(0, -0.25, 0.72);
+    const camBase = new THREE.Vector3(0, 10.3, 6.7);
+    const camLook = new THREE.Vector3(0, -0.35, 0.78);
     const t0 = performance.now();
     let settled = false;
     let shake = 0;
@@ -2491,8 +2899,8 @@
         <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:9px; padding:8px 10px;">
           <small style="color:var(--ui-muted,#aaa);">Количество кубов:</small>
           <div style="display:flex; align-items:center; gap:6px; margin-top:4px;">
-            <button class="btn-small" ${st.sides === 100 ? 'disabled' : ''} onclick="window._diceState.count=Math.max(1,window._diceState.count-1); RENDER_DICE_TRAY();">−</button>
-            <b style="min-width:26px; text-align:center;">${st.sides === 100 ? 1 : st.count}</b>
+            <button class="btn-small" ${st.sides === 100 ? 'disabled' : ''} onclick="window._diceState.count=Math.max(window._diceState.mode!=='normal'?2:1,window._diceState.count-1); RENDER_DICE_TRAY();">−</button>
+            <b style="min-width:26px; text-align:center;">${st.sides === 100 ? 1 : (st.mode !== 'normal' ? Math.max(2, st.count) : st.count)}</b>
             <button class="btn-small" ${st.sides === 100 ? 'disabled' : ''} onclick="window._diceState.count=Math.min(6,window._diceState.count+1); RENDER_DICE_TRAY();">+</button>
           </div>
         </div>
@@ -2509,8 +2917,8 @@
       ${st.sides === 20 ? `
         <div style="display:flex; gap:5px; justify-content:center; margin-bottom:9px;">
           <button class="btn-small ${st.mode === 'normal' ? 'btn-save' : ''}" onclick="window._diceState.mode='normal'; RENDER_DICE_TRAY();">Обычный d20</button>
-          <button class="btn-small ${st.mode === 'adv' ? 'btn-save' : ''}" onclick="window._diceState.mode='adv'; RENDER_DICE_TRAY();">⬆️ Преимущество</button>
-          <button class="btn-small ${st.mode === 'dis' ? 'btn-save' : ''}" onclick="window._diceState.mode='dis'; RENDER_DICE_TRAY();">⬇️ Помеха</button>
+          <button class="btn-small ${st.mode === 'adv' ? 'btn-save' : ''}" onclick="window._diceState.mode='adv'; if(window._diceState.count<2) window._diceState.count=2; RENDER_DICE_TRAY();">⬆️ Преимущество</button>
+          <button class="btn-small ${st.mode === 'dis' ? 'btn-save' : ''}" onclick="window._diceState.mode='dis'; if(window._diceState.count<2) window._diceState.count=2; RENDER_DICE_TRAY();">⬇️ Помеха</button>
         </div>` : ''}
 
       <div style="display:flex; gap:6px; margin-bottom:9px;">
@@ -2533,7 +2941,7 @@
       </div>
 
       <button class="btn-save" style="width:100%; padding:11px; font-size:1.02rem; margin-bottom:11px;" onclick="DICE_TRAY_ROLL_NOW()">
-        🎲 БРОСИТЬ ${st.mode !== 'normal' ? '2d20 (' + (st.mode === 'adv' ? 'Преимущество' : 'Помеха') + ')' : (st.sides === 100 ? '1d100' : st.count + 'd' + st.sides)}${st.mod > 0 ? ' + ' + st.mod : (st.mod < 0 ? ' − ' + Math.abs(st.mod) : '')}
+        🎲 БРОСИТЬ ${st.mode !== 'normal' ? Math.max(2, st.count) + 'd20 (' + (st.mode === 'adv' ? 'Преимущество' : 'Помеха') + ')' : (st.sides === 100 ? '1d100' : st.count + 'd' + st.sides)}${st.mod > 0 ? ' + ' + st.mod : (st.mod < 0 ? ' − ' + Math.abs(st.mod) : '')}
       </button>
 
       <div style="text-align:left;">
