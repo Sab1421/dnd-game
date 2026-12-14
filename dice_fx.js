@@ -1,5 +1,5 @@
 // ================================================================
-// 🎲 dice_fx.js v18.0 — СВЕРХЛЁГКИЙ ЗАГРУЗЧИК (~6 КБ, 0 МС НА F5!)
+// 🎲 dice_fx.js v19.0 — СВЕРХЛЁГКИЙ ЗАГРУЗЧИК (~6 КБ, 0 МС НА F5!)
 // • При загрузке сайта НЕ качает Three.js, НЕ парсит 3D-движок и НЕ трогает WebGL!
 // • Вся 3D-графика и 55 скинов (dice_fx_3d.js + three.min.js) подгружаются
 //   параллельно и мгновенно ТОЛЬКО при наведении/клике на «Кубы», «Осмотр» или броске!
@@ -14,28 +14,30 @@
     img: 'assets/dice/dc_com_stone.webp', hasPedestal: true, glow: '#9ca3af'
   };
 
-  let savedThrowPower = 'normal', savedLightPreset = 'standard';
+  let savedThrowPower = 'normal', savedLightPreset = 'standard', savedSoundOn = true;
   try {
     const sp = localStorage.getItem('dnd_dice_throw_power_v1');
     if (['light', 'normal', 'strong'].includes(sp)) savedThrowPower = sp;
     const lp = localStorage.getItem('dnd_dice_light_preset_v1');
     if (['soft', 'standard', 'bright'].includes(lp)) savedLightPreset = lp;
+    const sx = localStorage.getItem('dnd_dice_sfx_v1');
+    if (sx === '0' || sx === 'false') savedSoundOn = false;
   } catch (e) {}
 
   window._diceState = Object.assign({
     sides: 20, count: 1, mod: 0, mode: 'normal',
-    throwPower: savedThrowPower, lightPreset: savedLightPreset,
+    throwPower: savedThrowPower, lightPreset: savedLightPreset, soundOn: savedSoundOn,
     postToChat: true, gmSecret: false, showSkinPicker: false,
     skinFilter: 'all', formulaDraft: '', inspectSides: 20, history: []
   }, window._diceState || {});
 
   // Запоминаем путь и ?v=... прямо из тега <script src="dice_fx.js?v=...">
   const _me = document.currentScript || document.querySelector('script[src*="dice_fx.js"]');
-  let _baseDir = '', _verQ = '?v=27';
+  let _baseDir = '', _verQ = '?v=28';
   if (_me && _me.src) {
     const qIdx = _me.src.indexOf('?');
     const clean = qIdx >= 0 ? _me.src.slice(0, qIdx) : _me.src;
-    _verQ = qIdx >= 0 ? _me.src.slice(qIdx) : '?v=27';
+    _verQ = qIdx >= 0 ? _me.src.slice(qIdx) : '?v=28';
     const sl = clean.lastIndexOf('/');
     _baseDir = sl >= 0 ? clean.slice(0, sl + 1) : '';
   }
@@ -160,6 +162,11 @@
     const clean = ['soft', 'standard', 'bright'].includes(lp) ? lp : 'standard';
     window._diceState.lightPreset = clean;
     try { localStorage.setItem('dnd_dice_light_preset_v1', clean); } catch (e) {}
+  };
+  window.DICE_TOGGLE_SOUND = function() {
+    const next = window._diceState.soundOn === false;
+    window._diceState.soundOn = next;
+    try { localStorage.setItem('dnd_dice_sfx_v1', next ? '1' : '0'); } catch (e) {}
   };
 
   function INJECT_DICE_BUTTONS() {

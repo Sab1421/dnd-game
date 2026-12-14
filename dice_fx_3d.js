@@ -1,4 +1,4 @@
-// dice_fx_3d.js v18.0 — AAA 3D WebGL Engine (Lazy-loaded, zero F5 impact!)
+// dice_fx_3d.js v19.0 — Stage 11 Cinematic Nat 20 / Nat 1 (Bullet-Time, Table Shatter, Heaven Beam & Multi-Layer Material Audio Engine!)
 (function INIT_DICE_FX_3D() {
 if (window.__DICE_FX_3D_LOADED) return;
 window.__DICE_FX_3D_LOADED = true;
@@ -14,11 +14,14 @@ glow: '#9ca3af'
 };
 let savedThrowPower = 'normal';
 let savedLightPreset = 'standard';
+let savedSoundOn = true;
 try {
 const sp = localStorage.getItem('dnd_dice_throw_power_v1');
 if (['light', 'normal', 'strong'].includes(sp)) savedThrowPower = sp;
 const lp = localStorage.getItem('dnd_dice_light_preset_v1');
 if (['soft', 'standard', 'bright'].includes(lp)) savedLightPreset = lp;
+const sx = localStorage.getItem('dnd_dice_sfx_v1');
+if (sx === '0' || sx === 'false') savedSoundOn = false;
 } catch (e) {}
 window._diceState = Object.assign({
 sides: 20,
@@ -27,6 +30,7 @@ mod: 0,
 mode: 'normal',
 throwPower: savedThrowPower,
 lightPreset: savedLightPreset,
+soundOn: savedSoundOn,
 postToChat: true,
 gmSecret: false,
 showSkinPicker: false,
@@ -54,15 +58,39 @@ if (ENGINE.keyLight) ENGINE.keyLight.intensity = c.key;
 if (ENGINE.hemiLight) ENGINE.hemiLight.intensity = c.hemi;
 if (ENGINE.rimLight) ENGINE.rimLight.intensity = c.rim;
 }
+function APPLY_ENGINE_LIGHT_MOD(dimMul = 1.0) {
+if (!ENGINE || !ENGINE.renderer) return;
+const preset = window._diceState.lightPreset || 'standard';
+const map = {
+soft:     { exp: 0.80, key: 0.96, hemi: 0.42, rim: 0.36 },
+standard: { exp: 1.04, key: 1.24, hemi: 0.56, rim: 0.48 },
+bright:   { exp: 1.28, key: 1.48, hemi: 0.72, rim: 0.58 }
+};
+const c = map[preset] || map.standard;
+ENGINE.renderer.toneMappingExposure = c.exp * dimMul;
+if (ENGINE.keyLight) ENGINE.keyLight.intensity = c.key * dimMul;
+if (ENGINE.hemiLight) ENGINE.hemiLight.intensity = c.hemi * (0.55 + 0.45 * dimMul);
+if (ENGINE.rimLight) ENGINE.rimLight.intensity = c.rim * (0.70 + 0.30 * dimMul);
+}
 window.DICE_SET_LIGHT_PRESET = function(preset) {
 const clean = ['soft', 'standard', 'bright'].includes(preset) ? preset : 'standard';
 window._diceState.lightPreset = clean;
 try { localStorage.setItem('dnd_dice_light_preset_v1', clean); } catch (e) {}
 APPLY_ENGINE_LIGHT_PRESET(clean);
-document.querySelectorAll('.dfx-light-btn').forEach(btn => {
+document.querySelectorAll('.dfx-light-btn[data-lp]').forEach(btn => {
 btn.classList.toggle('is-active', btn.dataset.lp === clean);
 });
 RENDER_DICE_TRAY_IF_OPEN();
+};
+window.DICE_TOGGLE_SOUND = function() {
+const next = window._diceState.soundOn === false;
+window._diceState.soundOn = next;
+try { localStorage.setItem('dnd_dice_sfx_v1', next ? '1' : '0'); } catch (e) {}
+document.querySelectorAll('.dfx-sfx-btn').forEach(btn => {
+btn.textContent = next ? '🔊' : '🔇';
+btn.title = next ? 'Звук бросков включён (нажмите, чтобы выключить)' : 'Звук бросков выключен (нажмите, чтобы включить)';
+btn.classList.toggle('is-active', next);
+});
 };
 const IS_IN_SESSION = () => (typeof window.GET_SESSION === 'function') && !!window.GET_SESSION();
 const IS_GM_ROLE = () => {
@@ -4576,6 +4604,211 @@ ownedMats: null
 }
 return items;
 }
+
+const CRIT_NAT20_FLOOR_FRAG = `
+precision mediump float;
+varying vec2 vUv;
+varying vec3 vWorldPos;
+uniform float uTime;
+uniform float uAlpha;
+float sq(float x) { return x * x; }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+float noise(vec2 p) {
+vec2 i = floor(p); vec2 f = fract(p);
+f = f * f * (3.0 - 2.0 * f);
+return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+float octD = max(max(abs(vWorldPos.x), abs(vWorldPos.z)), (abs(vWorldPos.x) + abs(vWorldPos.z)) * 0.70710678);
+float trayMask = smoothstep(3.22, 2.88, octD);
+if (trayMask < 0.01) discard;
+vec2 p = vUv * 2.0 - 1.0;
+float r = length(p);
+if (r > 1.0) discard;
+float ang = atan(p.y, p.x);
+float edgeFade = smoothstep(1.0, 0.14, r);
+float rays16 = pow(max(0.0001, 0.5 + 0.5 * cos(ang * 16.0 - uTime * 0.95)), 6.0) * smoothstep(0.98, 0.12, r);
+float rays8  = pow(max(0.0001, 0.5 + 0.5 * cos(ang * 8.0 + uTime * 0.52)), 10.0) * smoothstep(0.92, 0.10, r);
+float ringOut = exp(-sq((r - 0.84) * 32.0));
+float ringIn  = exp(-sq((r - 0.58) * 30.0));
+float ticks = pow(max(0.0001, 0.5 + 0.5 * cos(ang * 24.0 + uTime * 0.8)), 16.0) * smoothstep(0.56, 0.62, r) * (1.0 - smoothstep(0.80, 0.86, r));
+float pulseWave = exp(-sq((r - fract(uTime * 0.48) * 0.96) * 18.0)) * edgeFade;
+float sparkles = pow(max(0.0001, noise(p * 24.0 - vec2(0.0, uTime * 0.25))), 10.0) * edgeFade;
+float core = exp(-r * r * 5.2);
+vec3 goldDeep = vec3(0.96, 0.62, 0.06);
+vec3 goldHi   = vec3(1.00, 0.88, 0.34);
+vec3 whiteHot = vec3(1.00, 0.99, 0.90);
+vec3 col = goldDeep * (rays16 * 0.95 + pulseWave * 0.72)
++ goldHi * (ringOut * 1.25 + ringIn * 1.05 + ticks * 1.35 + rays8 * 1.15)
++ whiteHot * (core * 1.15 + sparkles * 3.4 + ringOut * 0.45);
+float a = clamp((rays16 * 0.68 + rays8 * 0.62 + ringOut * 0.92 + ringIn * 0.84 + ticks * 0.78 + pulseWave * 0.56 + sparkles * 1.4 + core * 0.78) * uAlpha * trayMask, 0.0, 0.96);
+gl_FragColor = vec4(col, a);
+}
+`;
+const CRIT_NAT1_CRACK_FRAG = `
+precision mediump float;
+varying vec2 vUv;
+varying vec3 vWorldPos;
+uniform float uTime;
+uniform float uAlpha;
+float sq(float x) { return x * x; }
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+float noise(vec2 p) {
+vec2 i = floor(p); vec2 f = fract(p);
+f = f * f * (3.0 - 2.0 * f);
+return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+float fbm(vec2 p) {
+float v = 0.0; float a = 0.5;
+for (int i = 0; i < 4; i++) {
+v += a * noise(p);
+p = p * 2.08 + vec2(9.1, 5.7);
+a *= 0.5;
+}
+return v;
+}
+void main() {
+float octD = max(max(abs(vWorldPos.x), abs(vWorldPos.z)), (abs(vWorldPos.x) + abs(vWorldPos.z)) * 0.70710678);
+float trayMask = smoothstep(3.22, 2.90, octD);
+if (trayMask < 0.01) discard;
+vec2 p = vUv * 2.0 - 1.0;
+float r = length(p);
+if (r > 1.0) discard;
+float ang = atan(p.y, p.x);
+float n = fbm(p * 5.2);
+float n2 = fbm(p * 11.0 + vec2(4.2, -3.1));
+float jag = (n - 0.5) * 0.34 + (n2 - 0.5) * 0.14;
+float spoke8 = abs(sin((ang + jag) * 4.0));
+float crackMain = exp(-spoke8 * (18.0 + r * 24.0)) * smoothstep(0.98, 0.18, r);
+float spokeSub = abs(sin((ang * 7.0 - jag * 1.6 + 0.5)));
+float crackSub = exp(-spokeSub * (22.0 + r * 26.0)) * smoothstep(0.76, 0.24, r) * smoothstep(0.16, 0.30, r);
+float ringCrack = exp(-sq((r - 0.44 + (n - 0.5) * 0.10) * 26.0)) * smoothstep(0.0, 0.35, n2);
+float crackTotal = clamp(crackMain + crackSub * 0.85 + ringCrack * 0.78, 0.0, 1.0);
+float crater = smoothstep(0.42, 0.04, r + (n - 0.5) * 0.14);
+float scorch = smoothstep(0.92, 0.16, r + (n - 0.5) * 0.18) * 0.76;
+float emberPulse = 0.62 + 0.38 * sin(uTime * 3.8 - r * 5.0 + n * 4.0);
+float emberCore = pow(max(0.0001, crackTotal), 2.2) * smoothstep(0.92, 0.08, r) * emberPulse;
+vec3 woodDark = vec3(0.03, 0.015, 0.012);
+vec3 crimson  = vec3(0.78, 0.08, 0.06);
+vec3 emberHot = vec3(1.00, 0.36, 0.10);
+vec3 col = mix(woodDark, crimson, clamp(crackTotal * 0.85, 0.0, 1.0)) + emberHot * (emberCore * 1.25 + crater * 0.28 * emberPulse);
+float a = clamp((scorch * 0.72 + crater * 0.85 + crackTotal * 0.96) * uAlpha * trayMask, 0.0, 0.96);
+gl_FragColor = vec4(col, a);
+}
+`;
+const CRIT_BEAM_FRAG = `
+precision mediump float;
+varying vec2 vUv;
+varying vec3 vNormal;
+varying vec3 vViewDir;
+uniform float uTime;
+uniform float uOpacity;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+vec2 i = floor(p); vec2 f = fract(p);
+f = f * f * (3.0 - 2.0 * f);
+return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+}
+void main() {
+float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
+float softEdge = pow(max(0.0001, ndv), 1.35);
+float vFade = smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.45, 1.0, vUv.y));
+float streaks = pow(max(0.0001, 0.5 + 0.5 * sin(vUv.x * 37.699 + uTime * 1.8)), 3.0);
+float rise = noise(vec2(vUv.x * 12.0, vUv.y * 5.0 - uTime * 3.2));
+vec3 col = mix(vec3(1.0, 0.78, 0.24), vec3(1.0, 0.99, 0.88), streaks * 0.65 + rise * 0.35);
+float a = vFade * softEdge * (0.34 + 0.66 * streaks) * (0.65 + 0.35 * rise) * uOpacity;
+if (a < 0.01) discard;
+gl_FragColor = vec4(col, clamp(a, 0.0, 0.86));
+}
+`;
+function GET_CRIT_GEOM(THREE, key) {
+if (EPIC_GEOM_CACHE[key]) return EPIC_GEOM_CACHE[key];
+let g;
+if (key === 'crit_floor_plane') {
+g = new THREE.PlaneGeometry(4.55, 4.55);
+} else if (key === 'crit_beam_cyl') {
+g = new THREE.CylinderGeometry(0.92, 1.48, 6.2, 28, 1, true);
+g.translate(0, 3.1, 0);
+} else if (key === 'crit_splinter') {
+g = new THREE.BoxGeometry(0.085, 0.042, 0.34);
+} else if (key === 'crit_gold_star') {
+const pts = [
+new THREE.Vector2(0.001, -0.22),
+new THREE.Vector2(0.11,   0.0),
+new THREE.Vector2(0.001,  0.22)
+];
+g = new THREE.LatheGeometry(pts, 4);
+g.computeVertexNormals();
+} else {
+g = GET_EPIC_GEOM(THREE, key);
+}
+EPIC_GEOM_CACHE[key] = g;
+return g;
+}
+function CREATE_CRIT_FLOOR_MAT(THREE, isNat20) {
+return new THREE.ShaderMaterial({
+vertexShader: EPIC_FIELD_VERT,
+fragmentShader: isNat20 ? CRIT_NAT20_FLOOR_FRAG : CRIT_NAT1_CRACK_FRAG,
+customProgramCacheKey: () => isNat20 ? 'dfx_crit20_flr' : 'dfx_crit1_crk',
+uniforms: { uTime: { value: 0 }, uAlpha: { value: isNat20 ? 0.96 : 0.94 } },
+transparent: true,
+depthWrite: false,
+blending: isNat20 ? THREE.AdditiveBlending : THREE.NormalBlending
+});
+}
+function CREATE_CRIT_BEAM_MAT(THREE) {
+return new THREE.ShaderMaterial({
+vertexShader: EPIC_RIBBON_VERT,
+fragmentShader: CRIT_BEAM_FRAG,
+customProgramCacheKey: () => 'dfx_crit20_beam',
+uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.92 } },
+transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+});
+}
+function SPAWN_CRIT_3D_BURST(THREE, parentGroup, isNat20, x, y, z, dieScale) {
+const items = [];
+const bKey = isNat20 ? 'crit_nat20' : 'crit_nat1';
+if (!BURST_MAT_CACHE[bKey]) {
+if (isNat20) {
+BURST_MAT_CACHE[bKey] = [
+new THREE.MeshStandardMaterial({ envMapIntensity: 2.0, color: 0xfff6b8, emissive: 0xffc828, emissiveIntensity: 1.55, roughness: 0.05, metalness: 0.92 }),
+new THREE.MeshStandardMaterial({ envMapIntensity: 2.0, color: 0xffffff, emissive: 0xffe875, emissiveIntensity: 1.65, roughness: 0.04, metalness: 0.35 })
+];
+} else {
+BURST_MAT_CACHE[bKey] = [
+new THREE.MeshStandardMaterial({ color: 0x3b2214, emissive: 0x1a0804, emissiveIntensity: 0.25, roughness: 0.78, metalness: 0.06, flatShading: true }),
+new THREE.MeshStandardMaterial({ color: 0x261a16, emissive: 0xb91c1c, emissiveIntensity: 1.15, roughness: 0.42, metalness: 0.14, flatShading: true }),
+new THREE.MeshStandardMaterial({ color: 0x140d0c, emissive: 0xef4444, emissiveIntensity: 1.45, roughness: 0.32, flatShading: true })
+];
+}
+}
+const pool = BURST_MAT_CACHE[bKey];
+const geom = GET_CRIT_GEOM(THREE, isNat20 ? 'crit_gold_star' : 'crit_splinter');
+const cnt = isNat20 ? 32 : 26;
+for (let i = 0; i < cnt; i++) {
+const m = new THREE.Mesh(geom, pool[i % pool.length]);
+const ang = (Math.PI * 2 * i) / cnt + (Math.random() - 0.5) * 0.35;
+const rad = dieScale * (0.28 + Math.random() * 0.72);
+const sc = dieScale * (isNat20 ? (0.58 + Math.random() * 0.62) : (0.62 + Math.random() * 0.85));
+m.scale.setScalar(sc);
+m.position.set(x + Math.cos(ang) * rad, Math.max(0.08, y * 0.45 + Math.random() * 0.22), z + Math.sin(ang) * rad);
+m.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+parentGroup.add(m);
+const spd = isNat20 ? (0.048 + Math.random() * 0.068) : (0.044 + Math.random() * 0.064);
+items.push({
+mesh: m, isCritShard: true, isNat20Shard: isNat20,
+vx: Math.cos(ang) * spd,
+vy: isNat20 ? (0.072 + Math.random() * 0.095) : (0.082 + Math.random() * 0.115),
+vz: Math.sin(ang) * spd,
+rx: (Math.random() - 0.5) * (isNat20 ? 5.2 : 9.5),
+ry: (Math.random() - 0.5) * (isNat20 ? 5.2 : 9.5),
+rz: (Math.random() - 0.5) * (isNat20 ? 5.2 : 9.5),
+life: 1.0, ownedMats: null
+});
+}
+return items;
+}
+
 function GET_BEVELED_GEOMETRY(THREE, sidesKey) {
 if (GEOM_CACHE[sidesKey]) return GEOM_CACHE[sidesKey];
 const def = POLY_DEFS[sidesKey] || POLY_DEFS[20];
@@ -6981,6 +7214,64 @@ transition: border-color 0.14s ease, transform 0.14s ease;
 }
 .dfx5-skin-tile:hover { border-color: var(--ui-accent, #d2b278); transform: translateY(-1px); }
 .dfx5-skin-tile.is-eq { border: 1.5px solid #4d7c58; background: rgba(77,124,88,0.16); }
+@keyframes dfxCritFlash20 {
+0% { opacity: 0; }
+16% { opacity: 0.88; }
+100% { opacity: 0; }
+}
+@keyframes dfxCritFlash1 {
+0% { opacity: 0; }
+14% { opacity: 0.92; }
+60% { opacity: 0.36; }
+100% { opacity: 0.18; }
+}
+@keyframes dfxCritTitleIn {
+0% { opacity: 0; transform: translate(-50%, -18px) scale(0.84); letter-spacing: 5px; }
+22% { opacity: 1; transform: translate(-50%, 0) scale(1.03); letter-spacing: 2.2px; }
+100% { opacity: 1; transform: translate(-50%, 0) scale(1); letter-spacing: 1.8px; }
+}
+@keyframes dfxCritGlitch {
+0%, 100% { transform: translate(-50%, 0); }
+15% { transform: translate(calc(-50% - 4px), 1px); }
+30% { transform: translate(calc(-50% + 4px), -1px); }
+45% { transform: translate(calc(-50% - 2px), 0); }
+60% { transform: translate(calc(-50% + 2px), 1px); }
+}
+.dfx-crit-vignette {
+position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+}
+.dfx-crit-vignette.is-nat20 {
+background: radial-gradient(ellipse at 50% 48%, rgba(255,248,200,0.44) 0%, rgba(251,191,36,0.28) 42%, rgba(245,158,11,0.52) 100%);
+animation: dfxCritFlash20 1.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.dfx-crit-vignette.is-nat1 {
+background: radial-gradient(ellipse at 50% 48%, rgba(127,29,29,0.06) 28%, rgba(153,27,27,0.52) 72%, rgba(69,10,10,0.86) 100%);
+animation: dfxCritFlash1 1.65s ease-out forwards;
+}
+.dfx-crit-title {
+position: fixed; top: 54px; left: 50%; transform: translateX(-50%); z-index: 7;
+pointer-events: none; text-align: center; white-space: nowrap;
+padding: 7px 22px; border-radius: 999px;
+font-family: Georgia, "Times New Roman", serif;
+font-size: clamp(0.95rem, 2.2vw, 1.32rem); font-weight: 900;
+text-transform: uppercase; letter-spacing: 1.8px;
+}
+.dfx-crit-title.is-nat20 {
+color: #fffbeb;
+background: linear-gradient(90deg, rgba(120,53,15,0.22), rgba(180,83,9,0.78), rgba(120,53,15,0.22));
+border: 1.5px solid rgba(253,224,71,0.88);
+text-shadow: 0 0 18px rgba(253,224,71,0.95), 0 2px 6px rgba(0,0,0,0.95);
+box-shadow: 0 0 36px rgba(251,191,36,0.45), 0 10px 28px rgba(0,0,0,0.65);
+animation: dfxCritTitleIn 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.dfx-crit-title.is-nat1 {
+color: #fecaca;
+background: linear-gradient(90deg, rgba(69,10,10,0.26), rgba(127,29,29,0.84), rgba(69,10,10,0.26));
+border: 1.5px solid rgba(248,113,113,0.85);
+text-shadow: 0 0 16px rgba(239,68,68,0.95), 0 2px 6px rgba(0,0,0,0.95);
+box-shadow: 0 0 34px rgba(220,38,38,0.42), 0 10px 28px rgba(0,0,0,0.75);
+animation: dfxCritTitleIn 0.45s ease-out forwards, dfxCritGlitch 0.38s linear 0.05s 1;
+}
 `;
 document.head.appendChild(st);
 }
@@ -7280,6 +7571,10 @@ ${diceTypes.map(s => `<button class="btn-small ${curSides === s ? 'btn-save' : '
 </button>
 ${equipBtnHtml}
 </div>
+<div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:7px;">
+<button class="btn-small" style="flex:1; min-width:130px; padding:5px 10px; font-size:0.76rem; border-color:rgba(253,224,71,0.55); color:#fde047;" onclick="DICE_ROLL_VISUAL({ sides: 20, count: 1, mod: 0, forceVal: 20, skinOverride: window._dfxInspectSkin, isPreview: true, postToChat: false })">💥 Тест Нат 20</button>
+<button class="btn-small" style="flex:1; min-width:130px; padding:5px 10px; font-size:0.76rem; border-color:rgba(248,113,113,0.55); color:#fca5a5;" onclick="DICE_ROLL_VISUAL({ sides: 20, count: 1, mod: 0, forceVal: 1, skinOverride: window._dfxInspectSkin, isPreview: true, postToChat: false })">💀 Тест Нат 1</button>
+</div>
 `;
 const stage = document.getElementById('dfx6-inspect-stage');
 const tilt = document.getElementById('dfx6-inspect-tilt');
@@ -7293,83 +7588,154 @@ stage.addEventListener('mouseleave', () => { tilt.style.transform = ''; });
 }
 MOUNT_INSPECT_ELEMENT_FX(document.getElementById('dfx6-inspect-bg'), document.getElementById('dfx6-inspect-fg'), prof, skin);
 };
+let _sfxNoiseBuf = null;
+function GET_SFX_NOISE_BUF(ctx) {
+if (_sfxNoiseBuf && _sfxNoiseBuf.sampleRate === ctx.sampleRate) return _sfxNoiseBuf;
+const len = Math.floor(ctx.sampleRate * 0.65);
+const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+const ch = buf.getChannelData(0);
+for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+_sfxNoiseBuf = buf;
+return buf;
+}
+function SFX_TONE(ctx, t0, type, f0, f1, dur, vol, delay = 0) {
+const t = t0 + delay;
+const o = ctx.createOscillator(), g = ctx.createGain();
+o.type = type;
+o.frequency.setValueAtTime(Math.max(20, f0), t);
+if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+g.gain.setValueAtTime(0.0008, t);
+g.gain.linearRampToValueAtTime(Math.max(0.001, vol), t + Math.min(0.012, dur * 0.18));
+g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+o.connect(g); g.connect(ctx.destination);
+o.start(t); o.stop(t + dur + 0.02);
+}
+function SFX_NOISE(ctx, t0, dur, fType, freq0, freq1, qVal, vol, delay = 0) {
+const t = t0 + delay;
+const srcN = ctx.createBufferSource();
+srcN.buffer = GET_SFX_NOISE_BUF(ctx);
+const flt = ctx.createBiquadFilter();
+flt.type = fType;
+flt.frequency.setValueAtTime(Math.max(40, freq0), t);
+if (freq1 && freq1 !== freq0) flt.frequency.exponentialRampToValueAtTime(Math.max(40, freq1), t + dur);
+flt.Q.value = qVal || 1.2;
+const g = ctx.createGain();
+g.gain.setValueAtTime(0.0008, t);
+g.gain.linearRampToValueAtTime(Math.max(0.001, vol), t + Math.min(0.010, dur * 0.15));
+g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+srcN.connect(flt); flt.connect(g); g.connect(ctx.destination);
+srcN.start(t, Math.random() * 0.25, dur + 0.02);
+}
 function PLAY_DICE_SFX(kind, sfxMat = 'stone', rarity = 'common', power = 1) {
 try {
+if (window._diceState && window._diceState.soundOn === false) return;
 const AC = window.AudioContext || window.webkitAudioContext;
 if (!AC) return;
 const ctx = window._diceAudioCtx || (window._diceAudioCtx = new AC());
 if (ctx.state === 'suspended') ctx.resume().catch(() => {});
 const now = ctx.currentTime;
-const gainK = Math.max(0.35, Math.min(1.1, power));
+const k = Math.max(0.28, Math.min(1.15, power));
+const rnd = () => 0.92 + Math.random() * 0.16;
 if (kind === 'wall') {
-const o = ctx.createOscillator(), g = ctx.createGain();
-o.type = 'triangle';
-const f = 145 + Math.random() * 55;
-o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(64, now + 0.055);
-g.gain.setValueAtTime(0.095 * gainK, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
-o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.07);
-} else if (kind === 'clack') {
-const o = ctx.createOscillator(), g = ctx.createGain();
-o.type = (sfxMat === 'crystal' || sfxMat === 'metal') ? 'sine' : 'triangle';
-const f = (sfxMat === 'crystal' ? 980 : (sfxMat === 'metal' ? 760 : 520)) + Math.random() * 240;
-o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(f * 0.62, now + 0.05);
-g.gain.setValueAtTime(0.075 * gainK, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.065);
-} else if (kind === 'bounce') {
-const subO = ctx.createOscillator(), subG = ctx.createGain();
-subO.type = 'sine';
-subO.frequency.setValueAtTime(108, now); subO.frequency.exponentialRampToValueAtTime(42, now + 0.075);
-subG.gain.setValueAtTime(0.11 * gainK, now); subG.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
-subO.connect(subG); subG.connect(ctx.destination); subO.start(now); subO.stop(now + 0.09);
-const o = ctx.createOscillator(), g = ctx.createGain();
-if (sfxMat === 'crystal' || sfxMat === 'arcane') {
-o.type = 'sine';
-const f = 540 + Math.random() * 320;
-o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(f * 0.72, now + 0.09);
-g.gain.setValueAtTime(0.055 * gainK, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-} else if (sfxMat === 'metal') {
-o.type = 'triangle';
-const f = 410 + Math.random() * 240;
-o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(210, now + 0.08);
-g.gain.setValueAtTime(0.07 * gainK, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-} else if (sfxMat === 'wood') {
-o.type = 'triangle';
-const f = 220 + Math.random() * 110;
-o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(95, now + 0.045);
-g.gain.setValueAtTime(0.08 * gainK, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-} else {
-o.type = sfxMat === 'storm' ? 'sawtooth' : 'triangle';
-const f = 155 + Math.random() * 95;
-o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(58, now + 0.065);
-g.gain.setValueAtTime(0.075 * gainK, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.075);
+SFX_TONE(ctx, now, 'triangle', 175 * rnd(), 64, 0.068, 0.105 * k);
+SFX_NOISE(ctx, now, 0.045, 'bandpass', 780 * rnd(), 340, 2.2, 0.095 * k);
+if (sfxMat === 'metal') {
+SFX_TONE(ctx, now, 'sine', 1120 * rnd(), 960, 0.085, 0.036 * k);
+} else if (sfxMat === 'crystal' || sfxMat === 'arcane') {
+SFX_TONE(ctx, now, 'sine', 2080 * rnd(), 1780, 0.075, 0.032 * k);
 }
-o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.12);
+} else if (kind === 'clack') {
+if (sfxMat === 'crystal') {
+SFX_TONE(ctx, now, 'sine', 1840 * rnd(), 1520, 0.095, 0.055 * k);
+SFX_TONE(ctx, now, 'sine', 2780 * rnd(), 2380, 0.075, 0.032 * k, 0.006);
+SFX_NOISE(ctx, now, 0.024, 'highpass', 3200, 1800, 1.0, 0.045 * k);
+} else if (sfxMat === 'metal') {
+SFX_TONE(ctx, now, 'triangle', 820 * rnd(), 610, 0.11, 0.062 * k);
+SFX_TONE(ctx, now, 'sine', 1480 * rnd(), 1260, 0.095, 0.040 * k);
+SFX_NOISE(ctx, now, 0.028, 'bandpass', 2400, 1400, 2.5, 0.052 * k);
+} else if (sfxMat === 'wood') {
+SFX_TONE(ctx, now, 'triangle', 420 * rnd(), 210, 0.052, 0.078 * k);
+SFX_NOISE(ctx, now, 0.032, 'bandpass', 1050 * rnd(), 580, 3.0, 0.075 * k);
+} else if (sfxMat === 'storm') {
+SFX_TONE(ctx, now, 'sawtooth', 940 * rnd(), 260, 0.062, 0.045 * k);
+SFX_NOISE(ctx, now, 0.042, 'highpass', 2800, 1400, 1.4, 0.062 * k);
+} else if (sfxMat === 'fire') {
+SFX_TONE(ctx, now, 'triangle', 340 * rnd(), 145, 0.068, 0.065 * k);
+SFX_NOISE(ctx, now, 0.075, 'bandpass', 1850, 520, 1.6, 0.055 * k);
+} else if (sfxMat === 'arcane') {
+SFX_TONE(ctx, now, 'sine', 1180 * rnd(), 1320, 0.12, 0.044 * k);
+SFX_TONE(ctx, now, 'sine', 1760 * rnd(), 1580, 0.10, 0.028 * k, 0.01);
+} else {
+SFX_TONE(ctx, now, 'triangle', 330 * rnd(), 130, 0.058, 0.078 * k);
+SFX_NOISE(ctx, now, 0.036, 'bandpass', 1150 * rnd(), 460, 1.8, 0.072 * k);
+}
+} else if (kind === 'bounce') {
+SFX_TONE(ctx, now, 'sine', 96 * rnd(), 34, 0.088, 0.115 * k);
+SFX_NOISE(ctx, now, 0.048, 'lowpass', 380, 140, 0.8, 0.075 * k);
+if (sfxMat === 'crystal') {
+SFX_TONE(ctx, now, 'sine', 1560 * rnd(), 1390, 0.14, 0.042 * k);
+SFX_TONE(ctx, now, 'sine', 2380 * rnd(), 2120, 0.11, 0.026 * k, 0.008);
+SFX_TONE(ctx, now, 'sine', 3520 * rnd(), 3100, 0.08, 0.014 * k, 0.012);
+} else if (sfxMat === 'metal') {
+SFX_TONE(ctx, now, 'triangle', 680 * rnd(), 510, 0.12, 0.058 * k);
+SFX_TONE(ctx, now, 'sine', 1185 * rnd(), 1060, 0.14, 0.036 * k);
+SFX_TONE(ctx, now, 'sine', 1920 * rnd(), 1740, 0.09, 0.020 * k, 0.005);
+} else if (sfxMat === 'wood') {
+SFX_TONE(ctx, now, 'triangle', 235 * rnd(), 105, 0.056, 0.088 * k);
+SFX_NOISE(ctx, now, 0.036, 'bandpass', 640 * rnd(), 360, 3.2, 0.072 * k);
+} else if (sfxMat === 'fire') {
+SFX_TONE(ctx, now, 'triangle', 148 * rnd(), 52, 0.092, 0.078 * k);
+SFX_NOISE(ctx, now, 0.115, 'bandpass', 1950 * rnd(), 440, 1.5, 0.058 * k);
+} else if (sfxMat === 'storm') {
+SFX_TONE(ctx, now, 'sawtooth', 880 * rnd(), 190, 0.068, 0.044 * k);
+SFX_NOISE(ctx, now, 0.065, 'highpass', 3100, 1200, 1.2, 0.064 * k);
+} else if (sfxMat === 'arcane') {
+SFX_TONE(ctx, now, 'sine', 740 * rnd(), 790, 0.16, 0.044 * k);
+SFX_TONE(ctx, now, 'sine', 1110 * rnd(), 1040, 0.14, 0.028 * k, 0.012);
+SFX_TONE(ctx, now, 'sine', 1480 * rnd(), 1560, 0.11, 0.018 * k, 0.022);
+} else {
+SFX_TONE(ctx, now, 'triangle', 172 * rnd(), 56, 0.072, 0.082 * k);
+SFX_NOISE(ctx, now, 0.042, 'bandpass', 920 * rnd(), 320, 2.0, 0.074 * k);
+}
+} else if (kind === 'riser_nat20') {
+SFX_TONE(ctx, now, 'sine', 261.6, 523.25, 0.50, 0.055);
+SFX_TONE(ctx, now, 'triangle', 392.0, 783.99, 0.48, 0.032, 0.04);
+SFX_NOISE(ctx, now, 0.48, 'bandpass', 420, 2400, 2.8, 0.038);
+} else if (kind === 'riser_nat1') {
+SFX_TONE(ctx, now, 'sine', 112, 48, 0.44, 0.082);
+SFX_NOISE(ctx, now, 0.42, 'lowpass', 320, 110, 1.4, 0.055);
 } else if (kind === 'nat20') {
-[523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
-const o = ctx.createOscillator(), g = ctx.createGain();
-o.type = 'triangle';
-o.frequency.setValueAtTime(f, now + i * 0.055);
-g.gain.setValueAtTime(0.085, now + i * 0.055); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.62);
-o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.055); o.stop(now + i * 0.055 + 0.65);
+SFX_TONE(ctx, now, 'sine', 130, 38, 0.34, 0.18);
+SFX_NOISE(ctx, now, 0.18, 'bandpass', 1800, 5200, 1.4, 0.068);
+[523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => {
+SFX_TONE(ctx, now, 'triangle', f, f * 1.003, 0.88 - i * 0.05, 0.072, i * 0.048);
+SFX_TONE(ctx, now, 'sine', f * 2.0, f * 2.0, 0.58, 0.026, i * 0.048 + 0.02);
 });
+SFX_TONE(ctx, now, 'sine', 2093.0, 2088.0, 1.05, 0.034, 0.24);
+SFX_TONE(ctx, now, 'sine', 3135.96, 3130.0, 0.82, 0.018, 0.30);
 } else if (kind === 'nat1') {
-[195, 165, 122].forEach((f, i) => {
-const o = ctx.createOscillator(), g = ctx.createGain();
+SFX_TONE(ctx, now, 'sine', 108, 24, 0.46, 0.21);
+SFX_NOISE(ctx, now, 0.14, 'bandpass', 620, 180, 1.6, 0.165);
+SFX_NOISE(ctx, now, 0.11, 'highpass', 2400, 720, 1.2, 0.125, 0.032);
+SFX_NOISE(ctx, now, 0.16, 'bandpass', 1400, 320, 2.4, 0.088, 0.075);
+[[130.81, 118.0, 0.04], [92.50, 82.0, 0.16], [61.74, 53.0, 0.30]].forEach(([f0, f1, dl]) => {
+const o = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
 o.type = 'sawtooth';
-o.frequency.setValueAtTime(f, now + i * 0.11); o.frequency.exponentialRampToValueAtTime(f * 0.82, now + i * 0.11 + 0.26);
-g.gain.setValueAtTime(0.055, now + i * 0.11); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.28);
-o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.11); o.stop(now + i * 0.11 + 0.30);
+flt.type = 'lowpass'; flt.frequency.setValueAtTime(460, now + dl); flt.frequency.exponentialRampToValueAtTime(140, now + dl + 0.46);
+o.frequency.setValueAtTime(f0, now + dl); o.frequency.exponentialRampToValueAtTime(f1, now + dl + 0.46);
+g.gain.setValueAtTime(0.001, now + dl);
+g.gain.linearRampToValueAtTime(0.082, now + dl + 0.025);
+g.gain.exponentialRampToValueAtTime(0.0008, now + dl + 0.50);
+o.connect(flt); flt.connect(g); g.connect(ctx.destination);
+o.start(now + dl); o.stop(now + dl + 0.54);
 });
 } else if (kind === 'settle') {
 const notes = rarity === 'mythic' ? [523.25, 659.25, 987.77, 1318.5]
 : (rarity === 'legendary' ? [440, 554.37, 880]
 : (rarity === 'epic' ? [392, 587.33] : [330]));
+const toneType = (sfxMat === 'crystal' || sfxMat === 'arcane') ? 'sine' : 'triangle';
 notes.forEach((f, i) => {
-const o = ctx.createOscillator(), g = ctx.createGain();
-o.type = 'sine';
-o.frequency.setValueAtTime(f, now + i * 0.045);
-g.gain.setValueAtTime(0.052, now + i * 0.045); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.045 + 0.32);
-o.connect(g); g.connect(ctx.destination); o.start(now + i * 0.045); o.stop(now + i * 0.045 + 0.34);
+SFX_TONE(ctx, now, toneType, f, f, 0.36, 0.048, i * 0.044);
 });
 }
 } catch (e) {}
@@ -7418,7 +7784,10 @@ const accent = skin.glow || prof.edgeHex || '#d2b278';
 const label = opts.label || '';
 const isGm = IS_GM_ROLE();
 const isSecret = !!(opts.gmSecret && isGm);
-const raw = Array.from({ length: count }, () => 1 + Math.floor(Math.random() * sides));
+const forceV = (opts.isPreview && Number.isFinite(Number(opts.forceVal)))
+? Math.max(1, Math.min(sides, Math.round(Number(opts.forceVal))))
+: 0;
+const raw = Array.from({ length: count }, () => forceV || (1 + Math.floor(Math.random() * sides)));
 let kept = raw.slice();
 let winIdx = -1;
 if (mode === 'adv') {
@@ -7456,14 +7825,18 @@ const ov = document.createElement('div');
 ov.id = 'dice-fx-overlay';
 ov.className = 'dfx6-arena';
 const curLp = window._diceState.lightPreset || 'standard';
+const curSfx = window._diceState.soundOn !== false;
 ov.innerHTML = `
-<div class="dfx-light-bar" onclick="event.stopPropagation();" title="Свет 3D-сцены (сохраняется отдельно для ПК и телефона)">
+<div class="dfx-light-bar" onclick="event.stopPropagation();" title="Свет и звук 3D-сцены">
 <span style="font-size:0.68rem; color:#9e9689; padding:0 3px;">Свет:</span>
 <button class="dfx-light-btn ${curLp === 'soft' ? 'is-active' : ''}" data-lp="soft" onclick="DICE_SET_LIGHT_PRESET('soft')">🌙 Мягкий</button>
 <button class="dfx-light-btn ${curLp === 'standard' ? 'is-active' : ''}" data-lp="standard" onclick="DICE_SET_LIGHT_PRESET('standard')">☀️ Стандарт</button>
 <button class="dfx-light-btn ${curLp === 'bright' ? 'is-active' : ''}" data-lp="bright" onclick="DICE_SET_LIGHT_PRESET('bright')">✨ Яркий</button>
+<span style="width:1px; height:14px; background:rgba(210,178,120,0.28); margin:0 2px;"></span>
+<button class="dfx-light-btn dfx-sfx-btn ${curSfx ? 'is-active' : ''}" onclick="DICE_TOGGLE_SOUND()" title="${curSfx ? 'Звук бросков включён' : 'Звук бросков выключен'}">${curSfx ? '🔊' : '🔇'}</button>
 </div>
 <div class="dfx6-webgl-full" id="dice-fx-webgl-box"></div>
+<div id="dice-fx-crit-hud"></div>
 <div id="dice-fx-banner-host"></div>
 `;
 const closeArena = () => {
@@ -7521,13 +7894,15 @@ return;
 }
 cancelAnimationFrame(eng.rafId);
 box.appendChild(eng.renderer.domElement);
+let baseFov = 37;
 const updateViewport = () => {
 const vw = window.innerWidth || 1280;
 const vh = window.innerHeight || 720;
 eng.renderer.setSize(vw, vh, false);
 const asp = vw / Math.max(1, vh);
 eng.camera.aspect = asp;
-eng.camera.fov = asp < 1.15 ? Math.min(58, 38 / Math.max(0.65, asp)) : 37;
+baseFov = asp < 1.15 ? Math.min(58, 38 / Math.max(0.65, asp)) : 37;
+eng.camera.fov = baseFov;
 eng.camera.updateProjectionMatrix();
 };
 updateViewport();
@@ -7911,6 +8286,19 @@ addWarm(GET_EPIC_GEOM(THREE, 'field_plane'), CREATE_EPIC_FIELD_MAT(THREE, prof))
 addWarm(GET_EPIC_GEOM(THREE, 'shock_plane'), new THREE.ShaderMaterial({ vertexShader: EPIC_FIELD_VERT, fragmentShader: EPIC_SHOCK_FRAG, customProgramCacheKey: () => 'dfx_shock', uniforms: { uProg: { value: 0 }, uCol: { value: new THREE.Color('#ffffff') } }, transparent: true, depthWrite: false }));
 }
 }
+if (isNat20 && !COMPILED_SKIN_FX_SET.has('__crit20')) {
+COMPILED_SKIN_FX_SET.add('__crit20');
+const cm1 = CREATE_CRIT_FLOOR_MAT(THREE, true);
+const bm1 = CREATE_CRIT_BEAM_MAT(THREE);
+const wm1 = new THREE.Mesh(GET_CRIT_GEOM(THREE, 'crit_floor_plane'), cm1); wm1.position.set(0, -14, 0); wm1.scale.setScalar(0.01);
+const wm2 = new THREE.Mesh(GET_CRIT_GEOM(THREE, 'crit_beam_cyl'), bm1); wm2.position.set(0, -14, 0); wm2.scale.setScalar(0.01);
+eng.decalGroup.add(wm1, wm2); warmNodes.push(wm1, wm2); warmMats.push(cm1, bm1);
+} else if (isNat1 && !COMPILED_SKIN_FX_SET.has('__crit1')) {
+COMPILED_SKIN_FX_SET.add('__crit1');
+const cm0 = CREATE_CRIT_FLOOR_MAT(THREE, false);
+const wm0 = new THREE.Mesh(GET_CRIT_GEOM(THREE, 'crit_floor_plane'), cm0); wm0.position.set(0, -14, 0); wm0.scale.setScalar(0.01);
+eng.decalGroup.add(wm0); warmNodes.push(wm0); warmMats.push(cm0);
+}
 eng.camera.position.copy(camBase);
 eng.camera.lookAt(camLook);
 eng.renderer.shadowMap.needsUpdate = true;
@@ -7932,11 +8320,19 @@ let legendFlash = 0;
 let alive = true;
 let frameCounter = 0;
 let finalShadowBaked = false;
+let critRiserPlayed = false;
+let critBeamMesh = null;
+let critBeamMat = null;
+let critFloorMesh = null;
+let critFloorMat = null;
+let critFlashBoost = 0;
+let critCamFovOff = 0;
 const _liftAxisX = new THREE.Vector3(1, 0, 0);
 const _liftAxisZ = new THREE.Vector3(0, 0, 1);
 const _liftQ = new THREE.Quaternion();
 const _swayQ = new THREE.Quaternion();
 const _tmpCol = new THREE.Color();
+const _camLookCur = new THREE.Vector3().copy(camLook);
 activeRollCleanup = () => {
 alive = false;
 cancelAnimationFrame(eng.rafId);
@@ -7964,6 +8360,12 @@ boltLines.forEach(bl => {
 eng.liveFxGroup.remove(bl.vBolt.mesh);
 bl.vBolt.geom.dispose(); bl.vBolt.mat.dispose();
 });
+if (critBeamMesh) { eng.liveFxGroup.remove(critBeamMesh); critBeamMesh = null; }
+if (critBeamMat) { critBeamMat.dispose(); critBeamMat = null; }
+if (critFloorMesh) { eng.decalGroup.remove(critFloorMesh); critFloorMesh = null; }
+if (critFloorMat) { critFloorMat.dispose(); critFloorMat = null; }
+APPLY_ENGINE_LIGHT_PRESET(window._diceState.lightPreset || 'standard');
+eng.camera.fov = baseFov; eng.camera.updateProjectionMatrix();
 while (eng.liveFxGroup.children.length) eng.liveFxGroup.remove(eng.liveFxGroup.children[0]);
 while (eng.diceGroup.children.length) eng.diceGroup.remove(eng.diceGroup.children[0]);
 if (eng.renderer.domElement.parentElement === box) box.removeChild(eng.renderer.domElement);
@@ -7975,11 +8377,16 @@ if (!lastNow) { lastNow = now; return; }
 const frameDt = Math.min(0.033, Math.max(0.001, (now - lastNow) * 0.001));
 lastNow = now;
 rawSec += frameDt;
-const effDur = isNat20 ? sim.durSec * 1.18 : sim.durSec;
+const effDur = isNat20 ? sim.durSec * 1.38 : (isNat1 ? sim.durSec * 1.24 : sim.durSec);
 const uRaw = Math.min(1, rawSec / Math.max(0.3, effDur));
-const uSim = (isNat20 && uRaw > 0.72 && uRaw < 1)
-? 0.72 + Math.pow((uRaw - 0.72) / 0.28, 1.42) * 0.28
-: uRaw;
+let uSim = uRaw;
+if (isNat20 && uRaw > 0.62 && uRaw < 1) {
+uSim = 0.62 + Math.pow((uRaw - 0.62) / 0.38, 1.72) * 0.38;
+if (!critRiserPlayed && uRaw > 0.66) { critRiserPlayed = true; PLAY_DICE_SFX('riser_nat20', prof.sfxMat, rar, 1); }
+} else if (isNat1 && uRaw > 0.68 && uRaw < 1) {
+uSim = 0.68 + Math.pow((uRaw - 0.68) / 0.32, 1.48) * 0.32;
+if (!critRiserPlayed && uRaw > 0.72) { critRiserPlayed = true; PLAY_DICE_SFX('riser_nat1', prof.sfxMat, rar, 1); }
+}
 const simT = uSim * sim.durSec;
 for (let ei = 0; ei < sim.events.length; ei++) {
 if (evFired[ei]) continue;
@@ -8010,9 +8417,10 @@ diceRuntime.forEach((d, idx) => {
 const tr = sim.tracks[idx];
 const a = tr.frames[Math.min(f0, tr.frames.length - 1)];
 const b = tr.frames[Math.min(f1, tr.frames.length - 1)];
-const shv = (settled && isNat1 && afterSec < 0.4) ? Math.sin(rawSec * 85) * 0.09 * (1 - afterSec / 0.4) : 0;
+const shv = (settled && isNat1 && afterSec < 0.62) ? Math.sin(rawSec * 92) * 0.11 * (1 - afterSec / 0.62) : 0;
+const recoilY = (settled && isNat1 && afterSec < 0.24) ? Math.sin((afterSec / 0.24) * Math.PI) * 0.14 * dieScale : 0;
 let curX = a.x + (b.x - a.x) * frac + shv;
-let curY = a.y + (b.y - a.y) * frac;
+let curY = a.y + (b.y - a.y) * frac + recoilY;
 let curZ = a.z + (b.z - a.z) * frac;
 let liftK = 0;
 const smoothS = (x) => {
@@ -8371,6 +8779,22 @@ b.mesh.rotation.x += b.rx * frameDt * 0.95;
 b.mesh.rotation.y += b.ry * frameDt * 0.95;
 b.mesh.rotation.z += b.rz * frameDt * 0.95;
 b.life -= frameDt * 0.28;
+} else if (b.isCritShard) {
+b.mesh.position.x += b.vx;
+b.mesh.position.y += b.vy;
+b.mesh.position.z += b.vz;
+if (b.isNat20Shard) {
+b.vy -= 0.0020; b.vx *= 0.986; b.vz *= 0.986;
+if (b.mesh.position.y < 0.08) { b.mesh.position.y = 0.08; b.vy *= -0.45; }
+b.life -= frameDt * 0.34;
+} else {
+b.vy -= 0.0054; b.vx *= 0.988; b.vz *= 0.988;
+if (b.mesh.position.y < 0.04) { b.mesh.position.y = 0.04; b.vy *= -0.34; b.vx *= 0.66; b.vz *= 0.66; b.rx *= 0.7; b.rz *= 0.7; }
+b.life -= frameDt * 0.28;
+}
+b.mesh.rotation.x += b.rx * frameDt;
+b.mesh.rotation.y += b.ry * frameDt;
+b.mesh.rotation.z += b.rz * frameDt;
 } else if (b.isScale) {
 b.mesh.position.x += b.vx;
 b.mesh.position.y += b.vy * 0.45;
@@ -8493,16 +8917,62 @@ if (anyM) {
 eng.mGeom.attributes.position.needsUpdate = true;
 eng.mGeom.attributes.color.needsUpdate = true;
 }
-const zoomK = settled ? Math.min(1, afterSec * 2.0) : 0;
+const btFocus = (isNat20 && uRaw > 0.62) ? Math.min(1, (uRaw - 0.62) / 0.38)
+: ((isNat1 && uRaw > 0.68) ? Math.min(1, (uRaw - 0.68) / 0.32) : 0);
+const zoomK = settled ? Math.min(1, afterSec * 2.2) : (btFocus * 0.55);
+const critZoomExtra = isNat20 ? (0.48 * Math.min(1, btFocus + zoomK * 0.65)) : (isNat1 ? (0.34 * Math.min(1, btFocus + zoomK * 0.65)) : 0);
 const sxCam = shake > 0.004 ? (Math.random() - 0.5) * shake : 0;
 const syCam = shake > 0.004 ? (Math.random() - 0.5) * shake : 0;
-shake *= 0.85;
-eng.camera.position.set(
-camBase.x + sxCam,
-camBase.y - zoomK * 0.65 + syCam,
-camBase.z - zoomK * 0.42
+shake *= 0.86;
+const targetFovOff = isNat20 ? (-3.6 * Math.min(1, btFocus * 0.8 + zoomK * 0.6) * (settled && afterSec > 1.8 ? Math.max(0.35, 1 - (afterSec - 1.8) * 0.35) : 1))
+: (isNat1 ? (-2.4 * Math.min(1, btFocus * 0.8 + zoomK * 0.6)) : 0);
+critCamFovOff += (targetFovOff - critCamFovOff) * Math.min(1, frameDt * 6.5);
+if (Math.abs(eng.camera.fov - (baseFov + critCamFovOff)) > 0.03) {
+eng.camera.fov = baseFov + critCamFovOff;
+eng.camera.updateProjectionMatrix();
+}
+const focusPull = (isNat20 || isNat1) ? (0.36 * Math.min(1, btFocus * 0.75 + zoomK * 0.5)) : 0;
+_camLookCur.set(
+camLook.x + (hx - camLook.x) * focusPull,
+camLook.y + (Math.min(0.65, hy * 0.35) - camLook.y) * focusPull,
+camLook.z + (hz - camLook.z) * focusPull
 );
-eng.camera.lookAt(camLook);
+eng.camera.position.set(
+camBase.x + (hx * 0.16 * focusPull) + sxCam,
+camBase.y - (zoomK * 0.65 + critZoomExtra * 0.95) + syCam,
+camBase.z - (zoomK * 0.42 + critZoomExtra * 0.55)
+);
+eng.camera.lookAt(_camLookCur);
+if (isNat1) {
+const dimT = settled ? (0.68 + Math.min(0.24, afterSec * 0.10)) : (1.0 - btFocus * 0.32);
+APPLY_ENGINE_LIGHT_MOD(dimT);
+} else if (isNat20 && critFlashBoost > 0.01) {
+APPLY_ENGINE_LIGHT_MOD(1.0 + critFlashBoost * 0.24);
+}
+if (critFloorMat) {
+critFloorMat.uniforms.uTime.value = rawSec;
+const curCF = critFloorMesh.scale.x + ((dieScale * (isNat20 ? 1.36 : 1.18)) - critFloorMesh.scale.x) * 0.14;
+critFloorMesh.scale.set(curCF, curCF, 1);
+if (isNat20 && flyAnchorDie && prof.takeoffLift > 0) {
+critFloorMesh.position.x = flyAnchorDie.mesh.position.x;
+critFloorMesh.position.z = flyAnchorDie.mesh.position.z;
+}
+}
+if (critBeamMat && critBeamMesh) {
+critBeamMat.uniforms.uTime.value = rawSec;
+const bFade = afterSec < 0.28 ? (afterSec / 0.28) : Math.max(0, 1 - (afterSec - 0.28) / 2.35);
+critBeamMat.uniforms.uOpacity.value = bFade * 0.88;
+critBeamMesh.rotation.y += frameDt * 0.55;
+if (flyAnchorDie && prof.takeoffLift > 0) {
+critBeamMesh.position.x = flyAnchorDie.mesh.position.x;
+critBeamMesh.position.z = flyAnchorDie.mesh.position.z;
+}
+if (bFade <= 0.005) {
+eng.liveFxGroup.remove(critBeamMesh); critBeamMat.dispose();
+critBeamMesh = null; critBeamMat = null;
+}
+}
+critFlashBoost = Math.max(0, critFlashBoost - frameDt * 1.4);
 legendFlash = Math.max(0, legendFlash - frameDt * 2.2);
 eng.elemPointLight.position.set(hx, hy + 1.85, hz + 0.55);
 let elemInt = prof.element === 'none' ? 0.16 : (rarRank >= 5 ? 0.92 : 0.68);
@@ -8514,14 +8984,18 @@ elemInt = 0.82 + 0.34 * Math.sin(rawSec * 8.5) + 0.18 * Math.sin(rawSec * 14.3) 
 elemInt = 0.88 + 0.24 * Math.sin(rawSec * 3.6) + legendFlash * 1.25;
 } else if ((liveFx === 'lightning_arcs' || liveFx === 'plasma_arcs') && boltLines.some(b => b.life > 0.4)) {
 elemInt = 1.25;
-} else if (settled && isNat20) {
-elemInt = 1.35 + Math.sin(afterSec * 6) * 0.25;
+}
+if (settled && isNat20) {
+elemInt = Math.max(elemInt, 1.45 + Math.sin(afterSec * 5.2) * 0.28) + critFlashBoost * 1.45;
+} else if (settled && isNat1) {
+elemInt = 0.95 + Math.sin(afterSec * 6.5) * 0.24 + critFlashBoost * 0.95;
 }
 eng.elemPointLight.intensity = elemInt;
 if (!settled && uRaw >= 1) {
 settled = true;
 if (rarRank >= 5) legendFlash = 1.0;
-shake = isNat20 ? 0.24 : (isNat1 ? 0.16 : 0.07 + rarRank * 0.018);
+if (isNat20 || isNat1) critFlashBoost = 1.0;
+shake = isNat20 ? 0.32 : (isNat1 ? 0.28 : 0.07 + rarRank * 0.018);
 sim.tracks.forEach((tr, ti) => {
 if (rarRank >= 5) {
 if (ti === heroLegIdx) {
@@ -8548,6 +9022,48 @@ spawnVelvetDecal(tr.endX, tr.endZ, isNat20 ? 1.56 : 1.24, true, false);
 spawn3DSparks(tr.endX, tr.endZ, true, false);
 }
 });
+if (isNat20 || isNat1) {
+const cTr = sim.tracks[heroLegIdx] || sim.tracks[0];
+const cxC = cTr.endX, czC = cTr.endZ, cyC = cTr.restY;
+critFloorMat = CREATE_CRIT_FLOOR_MAT(THREE, isNat20);
+critFloorMesh = new THREE.Mesh(GET_CRIT_GEOM(THREE, 'crit_floor_plane'), critFloorMat);
+critFloorMesh.rotation.x = -Math.PI / 2;
+critFloorMesh.position.set(cxC, isNat20 ? 0.022 : 0.017, czC);
+critFloorMesh.scale.setScalar(dieScale * 0.25);
+eng.decalGroup.add(critFloorMesh);
+if (isNat20) {
+critBeamMat = CREATE_CRIT_BEAM_MAT(THREE);
+critBeamMesh = new THREE.Mesh(GET_CRIT_GEOM(THREE, 'crit_beam_cyl'), critBeamMat);
+critBeamMesh.position.set(cxC, 0.02, czC);
+critBeamMesh.scale.setScalar(dieScale);
+eng.liveFxGroup.add(critBeamMesh);
+spawnEpicShockwave(cxC, czC, '#fde047', 1.65);
+pendingSecondWaves.push({ x: cxC, z: czC, col: '#ffffff', scale: 2.25, fireAt: rawSec + 0.14 });
+spawn3DSparks(cxC, czC, true, false);
+spawn3DSparks(cxC, czC, true, false);
+} else {
+spawnEpicShockwave(cxC, czC, '#dc2626', 1.48);
+spawn3DSparks(cxC, czC, true, false);
+for (let mi = 0; mi < 10; mi++) {
+const a = Math.random() * Math.PI * 2;
+const idxM = mi % eng.maxMist;
+mData[idxM] = {
+active: true,
+x: cxC + Math.cos(a) * dieScale * 0.48, y: 0.14, z: czC + Math.sin(a) * dieScale * 0.48,
+vx: Math.cos(a) * (0.012 + Math.random() * 0.016), vy: 0.014 + Math.random() * 0.014, vz: Math.sin(a) * (0.012 + Math.random() * 0.016),
+r: 0.55, g: 0.08, b: 0.08, life: 1.0
+};
+}
+}
+const cBurst = SPAWN_CRIT_3D_BURST(THREE, eng.liveFxGroup, isNat20, cxC, cyC, czC, dieScale);
+cBurst.forEach(b => legend3dBursts.push(b));
+const critHud = document.getElementById('dice-fx-crit-hud');
+if (critHud) {
+critHud.innerHTML = isNat20
+? `<div class="dfx-crit-vignette is-nat20"></div><div class="dfx-crit-title is-nat20">💥 Критический Успех • Нат 20!</div>`
+: `<div class="dfx-crit-vignette is-nat1"></div><div class="dfx-crit-title is-nat1">💀 Критический Провал • Нат 1</div>`;
+}
+}
 PLAY_DICE_SFX(isNat20 ? 'nat20' : (isNat1 ? 'nat1' : 'settle'), prof.sfxMat, rar, 1);
 showResultBanner();
 setTimeout(RENDER_DICE_TRAY_IF_OPEN, 350);
