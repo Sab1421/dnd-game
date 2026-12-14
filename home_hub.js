@@ -281,10 +281,41 @@
             .hub-left-col { display: flex; flex-direction: column; gap: 14px; }
             .hub-updates-panel { display: flex; flex-direction: column; min-height: 290px; }
             .hub-updates-scroll { flex: 1; max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
-            .hub-feed-panel { display: flex; flex-direction: column; gap: 12px; min-height: 670px; text-align: left; }
+            .hub-feed-panel {
+                display: flex;
+                flex-direction: column;
+                gap: 12px;
+                height: clamp(670px, calc(100vh - 115px), 900px);
+                min-height: 540px;
+                text-align: left;
+                box-sizing: border-box;
+                overflow: hidden;
+            }
+            #hub-feed-stream {
+                flex: 1 1 auto;
+                min-height: 220px;
+                overflow-y: auto !important;
+                overflow-x: hidden;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                padding-right: 6px;
+                scrollbar-width: thin;
+                scrollbar-color: var(--ui-border-strong, #695c4c) transparent;
+            }
+            #hub-feed-stream::-webkit-scrollbar,
+            .hub-chat-messages::-webkit-scrollbar { width: 7px; }
+            #hub-feed-stream::-webkit-scrollbar-track,
+            .hub-chat-messages::-webkit-scrollbar-track { background: transparent; }
+            #hub-feed-stream::-webkit-scrollbar-thumb,
+            .hub-chat-messages::-webkit-scrollbar-thumb {
+                background: var(--ui-border-strong, #695c4c);
+                border-radius: 6px;
+            }
 
             /* Композер нового поста */
             .hub-composer {
+                flex-shrink: 0;
                 background: var(--ui-panel2, #161412);
                 border: 1px solid var(--ui-border-strong, #52483c);
                 border-radius: 11px;
@@ -304,7 +335,8 @@
             }
             .hub-composer-textarea {
                 width: 100% !important;
-                min-height: 112px !important;
+                min-height: 96px !important;
+                max-height: 240px;
                 padding: 10px 12px !important;
                 font-size: 0.92rem !important;
                 line-height: 1.48 !important;
@@ -347,25 +379,39 @@
             }
 
             .hub-feed-card {
+                flex-shrink: 0 !important;
                 background: var(--ui-panel2, #161412);
                 border: 1px solid var(--ui-border, #3e372f);
                 border-radius: 10px;
                 padding: 13px 15px;
                 text-align: left;
             }
-            .hub-chat-box { display: flex; flex-direction: column; height: 670px; min-height: 440px; }
+            .hub-chat-box {
+                display: flex;
+                flex-direction: column;
+                height: clamp(670px, calc(100vh - 115px), 900px);
+                min-height: 440px;
+                box-sizing: border-box;
+            }
             .hub-chat-messages {
-                flex: 1; overflow-y: auto;
+                flex: 1 1 auto;
+                min-height: 0;
+                overflow-y: auto;
+                overflow-x: hidden;
                 background: var(--ui-panel2, #161412);
                 border: 1px solid var(--ui-border, #3e372f);
                 border-radius: 9px; padding: 10px;
-                display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;
+                display: flex; flex-direction: column; gap: 9px; margin-bottom: 10px;
+                scrollbar-width: thin;
+                scrollbar-color: var(--ui-border-strong, #695c4c) transparent;
             }
             .hub-chat-msg {
+                flex-shrink: 0 !important;
+                box-sizing: border-box;
                 background: var(--ui-chat-msg, #24211d);
                 border: 1px solid var(--ui-border, #3e372f);
-                border-radius: 9px; padding: 8px 10px;
-                display: flex; gap: 9px; align-items: flex-start; text-align: left;
+                border-radius: 9px; padding: 10px 11px;
+                display: flex; gap: 10px; align-items: flex-start; text-align: left;
             }
             .hub-chat-msg.is-mine { border-left: 3px solid var(--ui-accent, #d2b278); }
             .hub-avatar-sm {
@@ -419,7 +465,8 @@
             }
             @media (max-width: 880px) {
                 .hub-home-grid { grid-template-columns: 1fr !important; }
-                .hub-feed-panel { min-height: 260px; }
+                .hub-feed-panel { height: auto !important; min-height: 320px; overflow: visible; }
+                #hub-feed-stream { max-height: 70vh; overflow-y: auto !important; }
                 .hub-stat-grid { grid-template-columns: repeat(2, 1fr) !important; }
                 .hub-dm-layout, .hub-dm-layout.with-profile { grid-template-columns: 1fr !important; height: 68vh; }
                 .hub-dm-layout.mob-list .hub-dm-chat-col,
@@ -1260,6 +1307,7 @@
     function RENDER_FEED_ITEMS_ONLY() {
         const box = document.getElementById('hub-feed-stream');
         if (!box) return;
+        const savedScrollTop = box.scrollTop;
         const savedCmtDrafts = {};
         const focusedCmtId = (document.activeElement && document.activeElement.id && document.activeElement.id.startsWith('hub-fp-cmt-')) ? document.activeElement.id : '';
         box.querySelectorAll('input[id^="hub-fp-cmt-"]').forEach(el => { if (el.value) savedCmtDrafts[el.id] = el.value; });
@@ -1398,6 +1446,7 @@
                 </div>`;
         }).join('');
         Object.entries(savedCmtDrafts).forEach(([cid, val]) => { const el = document.getElementById(cid); if (el) el.value = val; });
+        if (savedScrollTop > 0) box.scrollTop = savedScrollTop;
         if (focusedCmtId) { const fel = document.getElementById(focusedCmtId); if (fel) { fel.focus(); fel.setSelectionRange(fel.value.length, fel.value.length); } }
     }
 
@@ -1463,11 +1512,11 @@
                             <small style="color:var(--ui-muted,#888); font-size:0.72rem !important; cursor:pointer; margin-left:4px;" title="Обратиться" onclick="HUB_MENTION_USER('${ESC_JS(lk)}')">@${ESC(lk)}</small>
                         </div>
                         <div style="display:flex; align-items:center; gap:4px;">
-                            <small style="color:var(--ui-muted,#888); font-size:0.7rem !important;">${ESC(m.date || '')}</small>
-                            ${canDel ? `<button data-custom-bg="1" class="btn-small" onclick="HUB_DELETE_CHAT_MSG('${ESC_JS(m.id)}')" style="padding:1px 4px; font-size:0.68rem; background:transparent; color:var(--ui-muted,#888); border:none; box-shadow:none;">✕</button>` : ''}
+                            <small class="hub-chat-time" style="color:var(--ui-muted,#888); font-size:0.7rem !important;">${ESC(m.date || '')}</small>
+                            ${canDel ? `<button data-custom-bg="1" class="btn-small hub-chat-del" onclick="HUB_DELETE_CHAT_MSG('${ESC_JS(m.id)}')" style="padding:1px 4px; font-size:0.68rem; background:transparent; color:var(--ui-muted,#888); border:none; box-shadow:none;">✕</button>` : ''}
                         </div>
                     </div>
-                    <div style="font-size:0.88rem; color:var(--ui-text,#e5e0d7); word-break:break-word; white-space:pre-wrap; line-height:1.38;">${ESC(m.text)}</div>
+                    <div class="hub-chat-text" style="font-size:0.88rem; color:var(--ui-text,#e5e0d7); word-break:break-word; white-space:pre-wrap; line-height:1.38;">${ESC(m.text)}</div>
                 </div>
             </div>`;
     }
@@ -1797,7 +1846,7 @@
                         </div>
                     </div>
 
-                    <div id="hub-feed-stream" style="display:flex; flex-direction:column; gap:10px;"></div>
+                    <div id="hub-feed-stream"></div>
                 </div>
 
                 <!-- 3. ПРАВАЯ КОЛОНКА: ОБЩИЙ ЧАТ -->

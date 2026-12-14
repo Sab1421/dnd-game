@@ -1390,17 +1390,26 @@
 
             /* === СТИЛИ ЧАТА ПОЛЬЗОВАТЕЛЕЙ (РОВНАЯ ВЁРСТКА + АРТ-ТЕКСТУРЫ .WEBP) === */
             #hub-chat-messages .hub-chat-msg.pp-ch-row {
-                position: relative; overflow: hidden;
+                position: relative;
+                overflow: hidden;
+                flex-shrink: 0 !important;
+                min-height: 62px;
+                box-sizing: border-box !important;
                 border-radius: 10px !important;
-                padding: 9px 12px !important;
+                padding: 12px 13px !important;
                 display: flex !important;
                 align-items: flex-start !important;
-                gap: 11px !important;
+                gap: 13px !important;
                 text-align: left !important;
             }
             #hub-chat-messages .hub-chat-msg.pp-ch-row > .pp-fx-canvas {
                 border-radius: 10px;
                 z-index: 1;
+            }
+            #hub-chat-messages .hub-chat-msg.pp-ch-row > .pp-av-stage {
+                margin-top: 2px;
+                flex-shrink: 0;
+                z-index: 3;
             }
             .pp-ch-msg-body {
                 position: relative; z-index: 2;
@@ -1416,6 +1425,7 @@
                 color: var(--ui-text, #ece6dc);
                 font-size: 0.86rem; line-height: 1.42;
                 word-break: break-word;
+                white-space: pre-wrap;
                 text-shadow: 0 1px 3px rgba(0,0,0,0.85);
             }
             .pp-ch-art {
@@ -4513,19 +4523,24 @@
             if (!msgEl.getAttribute('data-pp-ch-built')) {
                 msgEl.setAttribute('data-pp-ch-built', '1');
                 const origName = (msgEl.querySelector('b')?.textContent || lk).trim();
-                const timeEl = msgEl.querySelector('span[style*="float:right"], small, .hub-chat-time');
+                const delBtnOrig = msgEl.querySelector('.hub-chat-del, button[onclick*="HUB_DELETE_CHAT_MSG"]');
+                let timeEl = msgEl.querySelector('.hub-chat-time, span[style*="float:right"]');
+                if (!timeEl) {
+                    const smalls = Array.from(msgEl.querySelectorAll('small')).filter(s => !s.textContent.trim().startsWith('@'));
+                    timeEl = smalls.length ? smalls[smalls.length - 1] : null;
+                }
                 const timeTxt = timeEl ? timeEl.textContent.trim() : '';
 
-                // Извлекаем чистый текст сообщения без старого заголовка и времени
-                const clone = msgEl.cloneNode(true);
-                clone.querySelectorAll('.hub-avatar-sm, b, span[style*="float:right"], small, [data-pp-chat-lv]').forEach(el => el.remove());
-                let bodyText = clone.textContent.replace(/^\s*[:—–-]\s*/, '').trim();
+                // Извлекаем чистый текст сообщения без старого заголовка, времени и кнопки удаления
+                const textNodeEl = msgEl.querySelector('.hub-chat-text');
+                let bodyText = textNodeEl ? textNodeEl.textContent.trim() : '';
                 if (!bodyText) {
-                    const rawAll = msgEl.textContent.trim();
-                    bodyText = rawAll.replace(origName, '').replace(timeTxt, '').replace(/^\s*[:—–-]\s*/, '').trim();
+                    const clone = msgEl.cloneNode(true);
+                    clone.querySelectorAll('.hub-avatar-sm, b, span[style*="float:right"], small, button, [data-pp-chat-lv]').forEach(el => el.remove());
+                    bodyText = clone.textContent.replace(/^\s*[:—–-]\s*/, '').trim();
                 }
 
-                // Размер аватара немного компактнее (38px), чтобы объёмная рамка смотрелась аккуратно
+                // Размер аватара компактный (38px), чтобы объёмная рамка смотрелась аккуратно и не обрезалась
                 av.style.width = '38px';
                 av.style.height = '38px';
                 av.style.marginRight = '0';
@@ -4543,12 +4558,18 @@
                 bodyDiv.className = 'pp-ch-msg-body';
                 bodyDiv.innerHTML = `
                     <div class="pp-ch-msg-top">
-                        <b style="color:${nameCol}; font-size:0.84rem; text-shadow:0 1px 4px rgba(0,0,0,0.9);">${badgePrefix}${ESC(origName)}</b>
+                        <b style="color:${nameCol}; font-size:0.84rem; cursor:pointer; text-shadow:0 1px 4px rgba(0,0,0,0.9);" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">${badgePrefix}${ESC(origName)}</b>
                         <span data-pp-chat-lv="1">${BUILD_DESIGNER_TITLE_HTML(ttObj, lvInfo.level, true)}</span>
-                        ${timeTxt ? `<span style="margin-left:auto; font-size:0.7rem; color:#c8c2b8; opacity:0.82; text-shadow:0 1px 3px #000;">${ESC(timeTxt)}</span>` : ''}
+                        <span class="pp-ch-msg-right" style="margin-left:auto; display:inline-flex; align-items:center; gap:4px;">
+                            ${timeTxt ? `<span style="font-size:0.7rem; color:#c8c2b8; opacity:0.86; text-shadow:0 1px 3px #000;">${ESC(timeTxt)}</span>` : ''}
+                        </span>
                     </div>
                     <div class="pp-ch-msg-text">${ESC(bodyText)}</div>
                 `;
+                if (delBtnOrig) {
+                    const rightSlot = bodyDiv.querySelector('.pp-ch-msg-right');
+                    if (rightSlot) rightSlot.appendChild(delBtnOrig);
+                }
                 msgEl.appendChild(bodyDiv);
             }
 
