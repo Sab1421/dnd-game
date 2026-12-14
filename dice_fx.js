@@ -1,5 +1,5 @@
 // ================================================================
-// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАПЫ 7–8 ПОЛИРОВКА (dice_fx.js v14.5 — Мировое 8-угольное обрезание всех аур строго внутри лотка + скульптурный Нефритовый Дракон, догоняющий Жемчужину + обсидиановые монолиты Повелителя Бездны + плавный вылет крылатых в центр + режим лучшего куба при мульти-броске)
+// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАПЫ 7–8 ФИНАЛ v15.0 (dice_fx.js v15.0 — Бархатный квинтический S-вылет крылатых в центр без рывка + полная переделка Куба Повелителя Бездны: раскрывающийся железный Саркофаг-Реликварий, двойной квадратный замок, 3D-параллакс шахта Бездны и парящие 3D-кубики)
 // • Мгновенный запуск без лагов: постоянный WebGL-движок (Singleton + фоновый прогрев)
 //   и единый PBR Texture Atlas (2 draw-call вместо 21, кэш атласов на скин+грань)
 // • Полноэкранная 3D-сцена без обрезки деревянно-бархатного лотка на любом мониторе/экране
@@ -673,17 +673,17 @@
     if (id === 'dc_leg_demon_cube') {
       return {
         element: 'hellfire', inspectFx: 'pentagram_fire', impactDecal: 'pentagram_fire', edgeStyle: 'metal_rim',
-        tierFx: 'legendary', rollTrail: 'glint', mistType: 'mist', mistCol: '#c92a14',
-        legendFieldStyle: 5, legendScorch: true, legendBurstKind: 'abyss_blades',
-        epicColA: '#ffba52', epicColB: '#df2810', epicColC: '#2b0806',
+        tierFx: 'legendary', rollTrail: 'glint', mistType: 'mist', mistCol: '#a61414',
+        legendFieldStyle: 5, legendScorch: true, legendBurstKind: 'abyss_cubes',
+        epicColA: '#ff7038', epicColB: '#b81414', epicColC: '#1a0406',
         legend3dRig: 'demon_overlord', live3dFx: 'legend_fire', dieEmPulse: 'lava',
         envMapInt: 2.25, clearcoatRough: 0.04, bevelClearcoat: 1.0, bevelEmInt: 0.42,
-        elemTitle: '😈 Куб Повелителя Бездны: 4 обсидиановых монолита-клинка, кольцо осколков и багровый X-разлом', sfxMat: 'metal', matWeight: 'heavy',
+        elemTitle: '😈 Куб Повелителя Бездны: раскрывающийся железный Саркофаг-Реликварий, двойной квадратный замок и бездонная шахта Бездны', sfxMat: 'metal', matWeight: 'heavy',
         baseHex: '#240f0c', faceAccent: '#6b3328', edgeHex: '#a36e60', inkHex: '#ffbe54',
         inkStroke: 'rgba(18,5,4,0.98)',
         emissiveHex: '#ff4812', emissiveInt: 0.72, metalness: 0.66, roughness: 0.09, clearcoat: 0.98,
         bevelMetal: 0.94, bevelRough: 0.12,
-        pattern: 'leg_demon_cube', fontStyle: 'gothic', particleCol: '#ff641c', secondCol: '#ffc85c'
+        pattern: 'leg_demon_cube', fontStyle: 'gothic', particleCol: '#ff4a24', secondCol: '#a8121c'
       };
     }
     if (id === 'dc_leg_seraph') {
@@ -1912,6 +1912,56 @@
       }
       c.stroke(); c.restore();
       tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+    } else if (key === 'overlord_vault_plate' || key === 'overlord_vault_em') {
+      // HD-текстура кованой железной створки Саркофага Повелителя Бездны (стиль Hellraiser / Diablo Vault!)
+      const isEm = (key === 'overlord_vault_em');
+      cv.width = 256; cv.height = 256;
+      const c = cv.getContext('2d');
+      if (isEm) {
+        c.fillStyle = '#000000'; c.fillRect(0, 0, 256, 256);
+      } else {
+        const bg = c.createLinearGradient(0, 0, 256, 256);
+        bg.addColorStop(0, '#3a2224'); bg.addColorStop(0.5, '#1d1012'); bg.addColorStop(1, '#0e0708');
+        c.fillStyle = bg; c.fillRect(0, 0, 256, 256);
+        // Внешняя кованая стальная рама со скосами и 4 угловыми заклёпками
+        c.strokeStyle = '#6e4e4a'; c.lineWidth = 14; c.strokeRect(10, 10, 236, 236);
+        c.strokeStyle = '#9e7c76'; c.lineWidth = 2.5; c.strokeRect(17, 17, 222, 222);
+        c.strokeStyle = '#120809'; c.lineWidth = 4; c.strokeRect(30, 30, 196, 196);
+        [[22,22],[234,22],[22,234],[234,234]].forEach(([rx,ry]) => {
+          c.fillStyle = '#8f6c66'; c.beginPath(); c.arc(rx, ry, 6, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#d4b4ad'; c.beginPath(); c.arc(rx - 1.5, ry - 1.5, 2, 0, Math.PI * 2); c.fill();
+        });
+      }
+      // Глубокие светящиеся багровые геометрические каналы-замки Реликвария (квадрат + ромб + ядро + проводники!)
+      c.save();
+      c.lineCap = 'round'; c.lineJoin = 'round';
+      const drawSigil = (col, lw, blur) => {
+        c.strokeStyle = col; c.lineWidth = lw;
+        c.shadowBlur = blur; c.shadowColor = '#ff2a08';
+        // Внешний контур канала
+        c.strokeRect(42, 42, 172, 172);
+        // Вписанный ромб
+        c.beginPath();
+        c.moveTo(128, 36); c.lineTo(220, 128); c.lineTo(128, 220); c.lineTo(36, 128); c.closePath();
+        c.stroke();
+        // Внутренний замочный квадрат
+        c.strokeRect(86, 86, 84, 84);
+        // 4 радиальных силовых канала от углов
+        c.beginPath();
+        c.moveTo(42, 42); c.lineTo(86, 86);
+        c.moveTo(214, 42); c.lineTo(170, 86);
+        c.moveTo(42, 214); c.lineTo(86, 170);
+        c.moveTo(214, 214); c.lineTo(170, 170);
+        c.stroke();
+        // Центральный символ-око замка
+        c.beginPath(); c.moveTo(128, 98); c.lineTo(148, 128); c.lineTo(128, 158); c.lineTo(108, 128); c.closePath(); c.stroke();
+      };
+      drawSigil('#d91c08', isEm ? 9.5 : 8.0, 16);
+      drawSigil('#ff6e24', isEm ? 4.2 : 3.4, 8);
+      drawSigil('#ffe088', isEm ? 1.8 : 1.4, 2);
+      c.restore();
+      tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+
     } else {
       tex = GET_EPIC_STAR_SPRITE(THREE);
     }
@@ -2155,20 +2205,21 @@
       g = new THREE.ExtrudeGeometry(sh, { depth: 0.022, bevelEnabled: false });
       g.translate(0, 0, -0.011);
       g.computeVertexNormals();
-    } else if (key === 'obsidian_monolith') {
-      // Массивный гранёный обсидианово-стальной монолит-клинок Повелителя Бездны!
-      const sh = new THREE.Shape();
-      sh.moveTo(-0.20, 0);
-      sh.lineTo( 0.20, 0);
-      sh.lineTo( 0.24, 0.56);
-      sh.lineTo( 0.12, 1.18);
-      sh.lineTo( 0.0,  1.62);
-      sh.lineTo(-0.12, 1.18);
-      sh.lineTo(-0.24, 0.56);
-      sh.closePath();
-      g = new THREE.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.03, bevelSegments: 1 });
-      g.translate(0, 0, -0.06);
-      g.computeVertexNormals();
+    } else if (key === 'vault_gate_plate') {
+      // Тяжёлая скошенная железная створка Саркофага Повелителя Бездны (шарнир ровно в y = 0!)
+      g = new THREE.BoxGeometry(0.92, 0.96, 0.09);
+      g.translate(0, 0.48, 0);
+    } else if (key === 'overlord_sq_frame') {
+      // Чёткий гранёный квадратный замок-рама Реликвария (4 стороны, кованая фаска!)
+      g = new THREE.TorusGeometry(1.52, 0.058, 6, 4);
+      g.rotateX(Math.PI / 2);
+    } else if (key === 'abyss_mini_cube') {
+      // Миниатюрный 3D-кубик Бездны для парящих частиц!
+      g = new THREE.BoxGeometry(0.15, 0.15, 0.15);
+    } else if (key === 'abyss_plume_strip') {
+      // Вертикальная слегка изогнутая лента тёмно-багрового дыма Бездны
+      g = new THREE.CylinderGeometry(0.26, 0.08, 1.55, 10, 4, true);
+      g.translate(0, 0.78, 0);
     } else if (key === 'dragon_pearl') {
       g = new THREE.IcosahedronGeometry(0.20, 2);
     } else if (key === 'halo_torus') {
@@ -2302,19 +2353,34 @@
         col = mix(uColC, uColB, n * 0.45 + wing6 * 0.72) + uColA * (cross4 * 0.92 + ring * 0.84 + ring2 * 0.62 + coreGlow * 0.55);
         alpha = ((wing6 * 0.56 + cross4 * 0.50 + n * 0.24) * edgeFade + ring * 0.76 + ring2 * 0.56 + coreGlow * 0.48) * uAlpha * 0.86;
       } else if (uStyle < 5.5) {
-        // 5: Куб Повелителя Бездны — БРИТВЕННО-ОСТРЫЙ БАГРОВЫЙ X-РАЗЛОМ и тёмная 8-угольная печать (0 жёлтого мусора!)
-        vec2 rp = rot2(uTime * 0.18) * p;
-        float dX = min(sdSeg(rp, vec2(-0.74, -0.74), vec2(0.74, 0.74)), sdSeg(rp, vec2(-0.74, 0.74), vec2(0.74, -0.74)));
-        float xCore = exp(-dX * 52.0);
-        float xHalo = exp(-dX * 15.0);
-        float oct = max(max(abs(rp.x), abs(rp.y)), (abs(rp.x) + abs(rp.y)) * 0.7071);
-        float octRim = exp(-sq((oct - 0.74) * 32.0));
-        float octIn  = exp(-sq((oct - 0.54) * 32.0));
-        float n = fbm(p * 5.0 - vec2(uTime * 0.42, -uTime * 0.34));
-        vec3 deepCrimson = vec3(0.76, 0.08, 0.04);
-        vec3 moltenCore  = vec3(1.0, 0.58, 0.18);
-        col = uColC * (n * 0.55) + deepCrimson * (xHalo * 1.15 + octRim * 0.95 + octIn * 0.65) + moltenCore * (xCore * 1.45 + octRim * 0.45);
-        alpha = clamp((xCore * 1.10 + xHalo * 0.62 + octRim * 0.82 + octIn * 0.52 + n * 0.34 * edgeFade + coreGlow * 0.35) * uAlpha, 0.0, 0.92);
+        // 5: Куб Повелителя Бездны — БЕЗДОННАЯ ГЕОМЕТРИЧЕСКАЯ ШАХТА-РЕЛИКВАРИЙ (4 уходящих в глубину яруса-квадрата с багровыми замками!)
+        float n = fbm(p * 4.6 - vec2(uTime * 0.32, uTime * 0.24));
+        float n2 = fbm(p * 9.0 + vec2(uTime * 0.52, -uTime * 0.40));
+        // 4 концентрических вращающихся квадратных яруса, бесконечно уходящих в бездну!
+        float tiers = 0.0;
+        float hotSeam = 0.0;
+        for (int k = 0; k < 4; k++) {
+          float kf = float(k);
+          float ph = fract(kf * 0.25 - uTime * 0.26);
+          float radSq = 0.18 + ph * 0.66;
+          float twist = ph * 0.7854 * (mod(kf, 2.0) < 0.5 ? 1.0 : -1.0) + uTime * 0.16;
+          vec2 qp = rot2(twist) * p;
+          float sqD = max(abs(qp.x), abs(qp.y));
+          float fadeT = smoothstep(0.0, 0.16, ph) * smoothstep(1.0, 0.72, ph);
+          tiers += exp(-sq((sqD - radSq) * 34.0)) * fadeT;
+          // 4 угловых замка-кристалла на каждом ярусе
+          float diag = abs(abs(qp.x) - abs(qp.y));
+          hotSeam += exp(-sq((sqD - radSq) * 42.0)) * exp(-diag * 22.0) * fadeT;
+        }
+        // Тонкие раскалённые трещины разлома по внешнему краю шахты
+        float rimMask = smoothstep(0.45, 0.76, r) * smoothstep(0.98, 0.78, r);
+        float fissure = exp(-abs(n2 - 0.50) * 34.0) * rimMask;
+        float rimRing = exp(-sq((r - 0.80 + (n - 0.5) * 0.04) * 28.0));
+        vec3 abyssDark   = vec3(0.24, 0.02, 0.04);
+        vec3 crimsonGlow = vec3(0.86, 0.10, 0.08);
+        vec3 moltenGold  = vec3(1.00, 0.52, 0.16);
+        col = abyssDark * (n * 0.55) + crimsonGlow * (tiers * 0.95 + rimRing * 0.85 + fissure * 1.15) + moltenGold * (hotSeam * 1.40 + fissure * 0.65);
+        alpha = clamp((tiers * 0.88 + hotSeam * 0.85 + rimRing * 0.78 + fissure * 0.82 + n * 0.28 * edgeFade) * uAlpha, 0.0, 0.92);
       } else if (uStyle < 6.5) {
         // 6: Огненная Руна — чёткая тройная золотая руническая астролябия с 12 делениями
         float n = fbm(p * 3.6 + uTime * 0.28);
@@ -2459,13 +2525,22 @@
         vec3 col = mix(uColB, uColA, hot * 0.85 + fres * 0.35);
         float endFade = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.86, vUv.x);
         gl_FragColor = vec4(col, clamp((0.68 + 0.32 * hot) * endFade * uOpacity, 0.0, 0.96));
-      } else {
+      } else if (uMode < 2.5) {
         // Нефритовый восточный туман-облако Ци
         float n = noise(vec2(vUv.x * 8.0 - uTime * 1.4, vUv.y * 4.0 - uTime * 1.6));
         float band = pow(max(0.0001, 0.5 + 0.5 * sin(vUv.x * 12.566 + vUv.y * 5.0 - uTime * 2.4)), 2.8);
         vec3 col = mix(uColB, uColA, band * 0.65 + n * 0.35);
         float a = smoothstep(0.0, 0.18, vUv.y) * smoothstep(1.0, 0.18, vUv.y) * (0.28 + 0.72 * band) * (0.35 + 0.65 * fres) * uOpacity;
         gl_FragColor = vec4(col, clamp(a, 0.0, 0.76));
+      } else {
+        // 3: Тёмно-багровая дымная энергия Бездны из швов Саркофага Повелителя!
+        float n1 = noise(vec2(vUv.x * 6.0 + uTime * 0.5, vUv.y * 4.5 - uTime * 2.6));
+        float n2 = noise(vec2(vUv.x * 12.0 - uTime * 0.7, vUv.y * 7.5 - uTime * 3.8));
+        float wisp = smoothstep(0.28 + vUv.y * 0.45, 0.85, n1 * 0.6 + n2 * 0.45);
+        float vFade = smoothstep(0.0, 0.15, vUv.y) * smoothstep(1.0, 0.16, vUv.y);
+        vec3 col = mix(uColB, uColA, pow(max(0.0001, wisp), 1.6) * 0.85 + fres * 0.35);
+        float a = vFade * wisp * (0.45 + 0.55 * fres) * uOpacity;
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.84));
       }
     }
   `;
@@ -2559,6 +2634,7 @@
     const spinObjs = [];
     const wingPivots = [];
     const hammerPivots = [];
+    let rigExtraVaultGates = null;
     const starTex = GET_EPIC_STAR_SPRITE(THREE);
 
     const buildWingSide = (sideSign, featherMat, geomKey, tierCfg) => {
@@ -2894,58 +2970,84 @@
         subItems.push({ obj: slab, baseY: slab.position.y, ph: k * 1.05, noSpinY: true });
       }
       grp.add(tabOrbit);
-      spinObjs.push({ obj: tabOrbit, spd: 0.55 });
-
-    } else if (rigKind === 'demon_overlord') {
-      // 😈 8. КУБ ПОВЕЛИТЕЛЯ БЕЗДНЫ: 4 массивных обсидианово-стальных 3D-монолита-клинка из стола + низкое кольцо из 8 осколков брони!
-      const steelMat = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color('#1f1213'), emissive: new THREE.Color('#7a1206'),
-        emissiveIntensity: 0.45, roughness: 0.14, metalness: 0.94, clearcoat: 0.92, flatShading: true
+      spinObjs.pu    } else if (rigKind === 'demon_overlord') {
+      // 😈 8. КУБ ПОВЕЛИТЕЛЯ БЕЗДНЫ — ПОЛНАЯ AAA-ПЕРЕДЕЛКА (0% ПОВТОРЕНИЯ С ДРУГИМИ ЛЕГЕНДАРНЫМИ!):
+      // • 4 кованые железные СТВОРКИ-ЛЕПЕСТКИ Саркофага с HD-текстурой демонических каналов (плавно ОТКРЫВАЮТСЯ наружу!)
+      // • 2 встречно вращающиеся гранёные КВАДРАТНЫЕ РАМЫ-ЗАМКИ Реликвария на уровне пояса куба (НЕ перекрывают цифру!)
+      // • 8 раскалённых багровых кристаллов-замков на углах рам + 4 тёмно-багровые дымовые ленты Бездны из швов!
+      const plateTex = GET_LEGEND_PROP_TEX(THREE, 'overlord_vault_plate');
+      const plateEm  = GET_LEGEND_PROP_TEX(THREE, 'overlord_vault_em');
+      const gateMat = new THREE.MeshPhysicalMaterial({
+        map: plateTex, emissiveMap: plateEm,
+        emissive: new THREE.Color('#ff3e14'), emissiveIntensity: 1.05,
+        roughness: 0.18, metalness: 0.86, clearcoat: 0.90
       });
-      const magmaEdgeMat = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color('#ff5814'), emissive: new THREE.Color('#ff2e08'),
-        emissiveIntensity: 1.35, roughness: 0.12, metalness: 0.35
+      const frameIronMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#1d1113'), emissive: new THREE.Color('#6b0f0a'),
+        emissiveIntensity: 0.42, roughness: 0.14, metalness: 0.95, clearcoat: 0.92, flatShading: true
       });
-      mats.push(steelMat, magmaEdgeMat);
+      const lockGemMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#ff5a1c'), emissive: new THREE.Color('#ff2208'),
+        emissiveIntensity: 1.55, roughness: 0.08, clearcoat: 1.0, flatShading: true
+      });
+      const plumeMat = CREATE_LEGEND_PILLAR_MAT(THREE, 3, '#ff541c', '#4a060c', 0.72);
+      mats.push(gateMat, frameIronMat, lockGemMat, plumeMat); shaderMats.push(plumeMat);
 
-      // 4 высоких кованых обсидиановых монолита-клинка на полу, обрамляющих куб как трон Повелителя!
-      const monoG = GET_LEGEND_GEOM(THREE, 'obsidian_monolith');
-      const spG = GET_LEGEND_GEOM(THREE, 'crown_spike_blade');
-      const fortGrp = new THREE.Group();
+      // 1) 4 шарнирные кованые железные створки Саркофага (открываются наружу как адская шкатулка-головоломка!)
+      const gateG = GET_LEGEND_GEOM(THREE, 'vault_gate_plate');
+      const vaultGatePivots = [];
       for (let k = 0; k < 4; k++) {
         const a = (Math.PI * 2 * k) / 4 + Math.PI / 4;
-        const mWrap = new THREE.Group();
-        mWrap.position.set(Math.cos(a) * 1.46, 0.0, Math.sin(a) * 1.46);
-        mWrap.rotation.y = -a + Math.PI / 2;
-        // Основной обсидиановый клинок (слегка наклонён наружу от центра)
-        const blade = new THREE.Mesh(monoG, steelMat);
-        blade.rotation.x = -0.18;
-        blade.scale.set(0.95, 0.92 + (k % 2) * 0.12, 0.95);
-        mWrap.add(blade);
-        // Раскалённая багровая жила-лезвие на внутренней грани монолита!
-        const edgeCore = new THREE.Mesh(spG, magmaEdgeMat);
-        edgeCore.position.set(0, 0.16, 0.08);
-        edgeCore.rotation.x = -0.18;
-        edgeCore.scale.set(0.32, 1.38, 0.24);
-        mWrap.add(edgeCore);
-        fortGrp.add(mWrap);
+        const wrap = new THREE.Group();
+        wrap.position.set(Math.cos(a) * 1.18, 0.02, Math.sin(a) * 1.18);
+        wrap.rotation.y = -a + Math.PI / 2;
+        const hinge = new THREE.Group();
+        const plate = new THREE.Mesh(gateG, gateMat);
+        hinge.add(plate);
+        wrap.add(hinge);
+        groundGrp.add(wrap);
+        vaultGatePivots.push({ hinge, ph: k * 0.35 });
       }
-      groundGrp.add(fortGrp);
 
-      // Низкое вращающееся кольцо из 8 тёмно-стальных осколков брони с огненными гранями вокруг основания куба!
-      const shardRing = new THREE.Group();
-      const shG = GET_LEGEND_GEOM(THREE, 'lava_shard');
-      for (let s = 0; s < 8; s++) {
-        const a = (Math.PI * 2 * s) / 8;
-        const sm = new THREE.Mesh(shG, s % 2 === 0 ? steelMat : magmaEdgeMat);
-        sm.position.set(Math.cos(a) * 1.24, 0.34 + (s % 2) * 0.18, Math.sin(a) * 1.24);
-        sm.rotation.set(0.45, -a, 0.55);
-        sm.scale.setScalar(s % 2 === 0 ? 1.15 : 0.72);
-        shardRing.add(sm);
-        subItems.push({ obj: sm, baseY: sm.position.y, ph: s * 0.82 });
+      // 2) Двойной встречно вращающийся квадратный замок Реликвария (горизонтальные гранёные квадраты вокруг основания!)
+      const sqG = GET_LEGEND_GEOM(THREE, 'overlord_sq_frame');
+      const gemG = GET_LEGEND_GEOM(THREE, 'lava_shard');
+      for (let ri = 0; ri < 2; ri++) {
+        const sqGrp = new THREE.Group();
+        const scR = ri === 0 ? 1.02 : 1.16;
+        const sqMesh = new THREE.Mesh(sqG, frameIronMat);
+        sqMesh.scale.setScalar(scR);
+        sqGrp.add(sqMesh);
+        // 4 светящихся багровых кристалла-замка ровно в углах квадратной рамы!
+        for (let c = 0; c < 4; c++) {
+          const ca = (Math.PI * 2 * c) / 4;
+          const dist = 1.52 * scR;
+          const gm = new THREE.Mesh(gemG, lockGemMat);
+          gm.position.set(Math.cos(ca) * dist, 0.04, Math.sin(ca) * dist);
+          gm.scale.setScalar(ri === 0 ? 0.92 : 0.78);
+          sqGrp.add(gm);
+        }
+        sqGrp.position.y = ri === 0 ? 0.24 : 0.56;
+        sqGrp.rotation.y = ri === 0 ? 0 : Math.PI / 4;
+        groundGrp.add(sqGrp);
+        spinObjs.push({ obj: sqGrp, spd: ri === 0 ? 0.42 : -0.34 });
       }
-      groundGrp.add(shardRing);
-      spinObjs.push({ obj: shardRing, spd: -0.95 });
+
+      // 3) 4 тёмно-багровые дымные ленты Бездны, поднимающиеся из 4 открытых угловых швов!
+      const plG = GET_LEGEND_GEOM(THREE, 'abyss_plume_strip');
+      for (let p = 0; p < 4; p++) {
+        const a = (Math.PI * 2 * p) / 4;
+        const pm = new THREE.Mesh(plG, plumeMat);
+        pm.position.set(Math.cos(a) * 1.42, 0.04, Math.sin(a) * 1.42);
+        pm.rotation.z = -Math.cos(a) * 0.24;
+        pm.rotation.x =  Math.sin(a) * 0.24;
+        groundGrp.add(pm);
+      }
+
+      // Сохраняем шарниры створок для плавного раскрытия в animate()!
+      rigExtraVaultGates = vaultGatePivots;
+
+({ obj: shardRing, spd: -0.95 });
 
     } else if (rigKind === 'jade_dragon_coil') {
       // 🐉 9. НЕФРИТОВЫЙ ДРАКОН: Скульптурный Восточный Дракон с рогатой головой, пастью, гривой и плавниками,
@@ -3118,7 +3220,7 @@
 
     const isWinged = wingPivots.length > 0;
     return {
-      dieIdx, grp, groundGrp, rigKind, mats, shaderMats, subItems, spinObjs, wingPivots, hammerPivots,
+      dieIdx, grp, groundGrp, rigKind, mats, shaderMats, subItems, spinObjs, wingPivots, hammerPivots, vaultGatePivots: rigExtraVaultGates,
       isWinged, isLegendary: true, targetScale: dieScale, unfurl: 0, phase: orderIdx * 1.1
     };
   }
@@ -3156,8 +3258,9 @@
       return items;
     }
 
-    const geom = GET_LEGEND_GEOM(THREE, isFeather ? 'mini_feather' : (isScale ? 'dragon_scale_gem' : (isSparks ? 'spark_streak' : 'lava_shard')));
-    const cnt = isSparks ? 30 : (isFeather ? 28 : 24);
+    const isAbyssCubes = (kind === 'abyss_cubes');
+    const geom = GET_LEGEND_GEOM(THREE, isAbyssCubes ? 'abyss_mini_cube' : (isFeather ? 'mini_feather' : (isScale ? 'dragon_scale_gem' : (isSparks ? 'spark_streak' : 'lava_shard'))));
+    const cnt = isSparks ? 30 : (isFeather ? 28 : (isAbyssCubes ? 26 : 24));
 
     let matA, matB;
     if (kind === 'seraph_feathers') {
@@ -3178,9 +3281,11 @@
     } else if (kind === 'anvil_sparks') {
       matA = new THREE.MeshBasicMaterial({ color: 0xfffce0, transparent: true, opacity: 1 });
       matB = new THREE.MeshBasicMaterial({ color: 0xff921c, transparent: true, opacity: 1 });
-    } else if (kind === 'abyss_blades') {
-      matA = new THREE.MeshPhysicalMaterial({ color: 0x2a0e0e, emissive: 0xff340c, emissiveIntensity: 1.15, roughness: 0.08, metalness: 0.9, flatShading: true, transparent: true, opacity: 1 });
-      matB = new THREE.MeshPhysicalMaterial({ color: 0xff7024, emissive: 0xe62008, emissiveIntensity: 1.25, roughness: 0.08, flatShading: true, transparent: true, opacity: 1 });
+    } else if (kind === 'abyss_cubes') {
+      const vt = GET_LEGEND_PROP_TEX(THREE, 'overlord_vault_plate');
+      const ve = GET_LEGEND_PROP_TEX(THREE, 'overlord_vault_em');
+      matA = new THREE.MeshPhysicalMaterial({ map: vt, emissiveMap: ve, emissive: 0xff340c, emissiveIntensity: 1.35, roughness: 0.14, metalness: 0.88, clearcoat: 1.0, transparent: true, opacity: 1 });
+      matB = new THREE.MeshPhysicalMaterial({ color: 0x1a080a, emissive: 0xd91810, emissiveIntensity: 1.45, roughness: 0.10, metalness: 0.92, clearcoat: 1.0, transparent: true, opacity: 1 });
     } else {
       matA = new THREE.MeshPhysicalMaterial({ color: 0xff540e, emissive: 0xff3408, emissiveIntensity: 1.35, roughness: 0.08, flatShading: true, transparent: true, opacity: 1 });
       matB = new THREE.MeshPhysicalMaterial({ color: 0xffea78, emissive: 0xff9c1c, emissiveIntensity: 1.25, roughness: 0.06, flatShading: true, transparent: true, opacity: 1 });
@@ -3203,10 +3308,11 @@
       m.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
       parentGroup.add(m);
       items.push({
-        mesh: m, kind, isFeather, isRisingPhoenix, isScale, isSparks,
-        vx: Math.cos(ang) * (isFeather ? 0.015 : (isSparks ? 0.072 : 0.048)) * (0.5 + Math.random()),
-        vy: isRisingPhoenix ? (0.022 + Math.random() * 0.024) : (isFeather ? -(0.008 + Math.random() * 0.011) : (0.068 + Math.random() * 0.105)),
-        vz: Math.sin(ang) * (isFeather ? 0.015 : (isSparks ? 0.072 : 0.048)) * (0.5 + Math.random()),
+        mesh: m, kind, isFeather, isRisingPhoenix, isScale, isSparks, isAbyssCubes,
+        baseX: x, baseZ: z, ang, rad: rad * 0.95,
+        vx: Math.cos(ang) * (isAbyssCubes ? 0.014 : (isFeather ? 0.015 : (isSparks ? 0.072 : 0.048))) * (0.5 + Math.random()),
+        vy: isAbyssCubes ? (0.016 + Math.random() * 0.020) : (isRisingPhoenix ? (0.022 + Math.random() * 0.024) : (isFeather ? -(0.008 + Math.random() * 0.011) : (0.068 + Math.random() * 0.105))),
+        vz: Math.sin(ang) * (isAbyssCubes ? 0.014 : (isFeather ? 0.015 : (isSparks ? 0.072 : 0.048))) * (0.5 + Math.random()),
         rx: (Math.random() - 0.5) * 3.8, ry: (Math.random() - 0.5) * 3.8, rz: (Math.random() - 0.5) * 3.8,
         ph: Math.random() * Math.PI * 2, life: 1.0,
         ownedMats: i === 0 ? [matA, matB] : null
@@ -6758,42 +6864,41 @@
         let curZ = a.z + (b.z - a.z) * frac;
         let liftK = 0;
 
-        // Летающие/левитирующие Легендарные кубы: плавно ВЫЛЕТАЮТ НА ЦЕНТР ЛОТКА (0, 0.14) и взмывают вверх!
-        // При броске нескольких кубов взлетает ТОЛЬКО лучший куб (heroLegIdx), остальные лежат в лотке!
+        // Квинтическая S-кривая (скорость И ускорение в начале и в конце = 0 -> абсолютно бархатный вылет без рывка!)
+        const smoothS = (x) => {
+          const t = Math.max(0, Math.min(1, x));
+          return t * t * t * (t * (t * 6 - 15) + 10);
+        };
+
+        // Летающие/левитирующие Легендарные кубы: пауза посадки -> мягкий взлёт вверх -> плавный перелёт на центр лотка (0, 0.14)!
+        // При броске нескольких кубов взлетает ТОЛЬКО лучший куб (heroLegIdx), остальные спокойно лежат в лотке!
         if (settled && !d.dimmed && idx === heroLegIdx && prof.takeoffLift > 0) {
           const modeT = prof.takeoffMode || 'seraph_ascend';
-          let glideK = 0;
-          let liftY = 0;
-          if (modeT === 'phoenix_rebirth') {
-            if (afterSec > 0.14) {
-              const u = Math.min(1, (afterSec - 0.14) / 0.78);
-              // Плавный quintic ease-out для полёта в центр + упругий взлёт вверх!
-              glideK = 1 - Math.pow(1 - u, 3);
-              const c1 = 1.35, c3 = c1 + 1;
-              liftK = u >= 1 ? 1 : (1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2));
-              const bob = Math.sin((afterSec - 0.14) * 2.7) * 0.11 * Math.min(1, u);
-              liftY = Math.max(0, prof.takeoffLift * dieScale * liftK + bob);
-            }
-          } else {
-            const durLift = modeT === 'solar_flare' ? 0.80 : 0.92;
-            const u = Math.min(1, afterSec / durLift);
-            glideK = 1 - Math.pow(1 - u, 3);
-            liftK = glideK;
-            const bob = Math.sin(afterSec * 2.3) * (modeT === 'rune_hover' ? 0.06 : 0.10) * liftK;
-            liftY = Math.max(0, prof.takeoffLift * dieScale * liftK + bob);
-          }
-          // Плавно переносим парящий куб из точки приземления точно в центр восьмиугольного лотка (0, 0.14)!
+          const delayY = modeT === 'phoenix_rebirth' ? 0.24 : 0.18;
+          const delayXZ = delayY + 0.14; // Сначала куб мягко отрывается от бархата, затем плавно плывёт в центр!
+          const durY = modeT === 'phoenix_rebirth' ? 1.35 : (modeT === 'rune_hover' ? 1.25 : 1.48);
+          const durXZ = modeT === 'phoenix_rebirth' ? 1.42 : 1.56;
+
+          liftK = smoothS((afterSec - delayY) / durY);
+          const glideK = smoothS((afterSec - delayXZ) / durXZ);
+
+          // Мягкое парение (bob) включается плавно уже после взлёта, без скачка фазы!
+          const bobBlend = smoothS((afterSec - (delayY + durY * 0.55)) / 0.75);
+          const bobAmp = modeT === 'rune_hover' ? 0.055 : 0.095;
+          const bob = Math.sin(Math.max(0, afterSec - (delayY + durY * 0.55)) * 2.05) * bobAmp * bobBlend;
+
           curX = curX + (0.0 - curX) * glideK;
           curZ = curZ + (0.14 - curZ) * glideK;
-          curY = curY + liftY;
+          curY = curY + prof.takeoffLift * dieScale * liftK + bob;
         }
 
         d.mesh.position.set(curX, curY, curZ);
         d.mesh.quaternion.copy(a.q).slerp(b.q, frac);
-        // При взлёте слегка наклоняем грань куба к камере (+X), чтобы выпавшая цифра читалась идеально, + живое покачивание!
-        if (liftK > 0.01) {
-          _liftQ.setFromAxisAngle(_liftAxisX, 0.15 * Math.min(1, liftK));
-          _swayQ.setFromAxisAngle(_liftAxisZ, Math.sin(afterSec * 1.9 + idx) * 0.055 * Math.min(1, liftK));
+        // При взлёте плавно (по S-кривой) наклоняем грань куба к камере (+X) + мягкое покачивание крыльев!
+        if (liftK > 0.002) {
+          const swayBlend = smoothS((afterSec - 0.65) / 0.85);
+          _liftQ.setFromAxisAngle(_liftAxisX, 0.15 * liftK);
+          _swayQ.setFromAxisAngle(_liftAxisZ, Math.sin(Math.max(0, afterSec - 0.65) * 1.65) * 0.045 * swayBlend);
           d.mesh.quaternion.premultiply(_liftQ).premultiply(_swayQ);
         }
       });
@@ -6828,7 +6933,7 @@
           if (dc.life <= 0) { eng.decalGroup.remove(dc.mesh); dc.mat.dispose(); activeDecals.splice(i, 1); continue; }
           dc.mat.opacity = Math.min(1, dc.life * 1.15);
         }
-        const curS = dc.mesh.scale.x + (dc.targetS - dc.mesh.scale.x) * 0.14;
+        const curS = dc.mesh.scale.x + (dc.targetS - dc.mesh.scale.x) * (dc.isGlslField && prof.takeoffLift > 0 ? 0.055 : 0.12);
         dc.mesh.scale.set(curS, curS, 1);
         if (dc.spin) dc.mesh.rotation.z += dc.spin * 0.016;
       }
@@ -6935,13 +7040,27 @@
         }
         if (rig.isLegendary) {
           if (settled) {
-            rig.unfurl = Math.min(1, rig.unfurl + frameDt * 2.15);
-            const t = rig.unfurl;
-            const c1 = 1.60, c3 = c1 + 1;
-            const eased = t >= 1 ? 1 : (1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2));
+            const smoothU = (v) => {
+              const t = Math.max(0, Math.min(1, v));
+              return t * t * t * (t * (t * 6 - 15) + 10);
+            };
+            const isFly = prof.takeoffLift > 0;
+            rig.unfurl = Math.min(1, rig.unfurl + frameDt * (isFly ? 0.92 : 1.35));
+            const eased = smoothU(rig.unfurl);
             const scNow = Math.max(0.001, rig.targetScale * eased);
             rig.grp.scale.setScalar(scNow);
-            if (rig.groundGrp) rig.groundGrp.scale.setScalar(scNow);
+            if (rig.groundGrp) {
+              // У летающих кубов напольные лучи/арена в центре расцветают плавно по мере подлёта куба!
+              const gEased = isFly ? smoothU((afterSec - 0.32) / 1.10) : eased;
+              rig.groundGrp.scale.setScalar(Math.max(0.001, rig.targetScale * gEased));
+            }
+            // Плавное кинематографическое открывание 4 железных створок Саркофага Повелителя Бездны!
+            if (rig.vaultGatePivots && rig.vaultGatePivots.length) {
+              rig.vaultGatePivots.forEach((gp) => {
+                const openAng = smoothU((afterSec - 0.10) / 0.95) * 0.86 + Math.sin(rawSec * 1.9 + gp.ph) * 0.035 * eased;
+                gp.hinge.rotation.x = -openAng; // Раскрываются наружу от куба!
+              });
+            }
           } else {
             rig.grp.scale.setScalar(0.001);
             if (rig.groundGrp) rig.groundGrp.scale.setScalar(0.001);
@@ -7015,6 +7134,17 @@
           b.mesh.rotation.y += b.ry * frameDt * 0.65;
           b.mesh.rotation.z += b.rz * frameDt * 0.65;
           b.life -= frameDt * (b.isRisingPhoenix ? 0.30 : 0.22);
+        } else if (b.isAbyssCubes) {
+          b.ang -= frameDt * 0.95;
+          b.rad += frameDt * 0.24;
+          b.mesh.position.x = b.baseX + Math.cos(b.ang) * b.rad;
+          b.mesh.position.z = b.baseZ + Math.sin(b.ang) * b.rad;
+          b.mesh.position.y += b.vy;
+          b.vy *= 0.988;
+          b.mesh.rotation.x += b.rx * frameDt * 0.95;
+          b.mesh.rotation.y += b.ry * frameDt * 0.95;
+          b.mesh.rotation.z += b.rz * frameDt * 0.95;
+          b.life -= frameDt * 0.28;
         } else if (b.isScale) {
           b.mesh.position.x += b.vx;
           b.mesh.position.y += b.vy * 0.45;
