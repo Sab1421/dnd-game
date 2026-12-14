@@ -1,6 +1,6 @@
 // ================================================================
 // 🎲 dice_fx.js v21.0 — СВЕРХЛЁГКИЙ ЗАГРУЗЧИК (0 МС В ФОНЕ, 0 ЛИШНИХ СКАНОВ DOM!)
-// • 0 мс на F5 и 0 КБ при наведении мышкой: Three.js + dice_fx_3d.js грузятся ТОЛЬКО по клику!
+// • 0 мс на F5 и 0 КБ при наведении мышкой: Three.js + 3D-башни + HD-лотки + dice_fx_3d.js грузятся ТОЛЬКО по клику!
 // • Точечные наблюдатели чата (WeakSet: каждое сообщение проверяется ровно 1 раз!)
 // • Кэш каталога скинов O(1) + синхрон 3D-бросков комнаты (только при активной сессии)
 // ================================================================
@@ -158,16 +158,32 @@
     return LOAD_SCRIPT('https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js')
       .then(ok => (ok && window.THREE) ? true : LOAD_SCRIPT('https://unpkg.com/three@0.147.0/build/three.min.js'));
   }
+  function PRELOAD_HD_MODULES() {
+    const jobs = [];
+    if (!(window.__DICE_TOWER_DRAGON_V2 && window.__DICE_TOWER_DRAGON_V2.version === '3.0')) {
+      jobs.push(LOAD_SCRIPT(_baseDir + 'dice_tower_dragon.js?v=2'));
+    }
+    if (!(window.__DICE_TOWER_CTHULHU_V2 && window.__DICE_TOWER_CTHULHU_V2.version === '3.0')) {
+      jobs.push(LOAD_SCRIPT(_baseDir + 'dice_tower_cthulhu.js?v=2'));
+    }
+    if (!window.__DICE_TRAYS_HD_INIT) {
+      jobs.push(LOAD_SCRIPT(_baseDir + 'dice_trays_hd.js?v=3'));
+    }
+    return jobs.length ? Promise.all(jobs) : Promise.resolve([]);
+  }
   function ENSURE_DICE_3D_READY() {
     if (window.__DICE_FX_3D_LOADED) return Promise.resolve(true);
     if (_loadPromise) return _loadPromise;
+    // Ленивая подгрузка по клику: сначала параллельно Three.js + обе 3D-башни + HD-лотки,
+    // и сразу после перехватчика dice_trays_hd.js — сам dice_fx_3d.js (100% HD-графика без нагрузки на F5!)
     _loadPromise = Promise.all([
-      LOAD_SCRIPT(_baseDir + 'dice_fx_3d.js' + _verQ),
-      PRELOAD_THREE()
-    ]).then(([ok3d]) => {
-      if (!ok3d && !window.__DICE_FX_3D_LOADED) _loadPromise = null;
-      return !!window.__DICE_FX_3D_LOADED;
-    });
+      PRELOAD_THREE(),
+      PRELOAD_HD_MODULES()
+    ]).then(() => LOAD_SCRIPT(_baseDir + 'dice_fx_3d.js' + _verQ))
+      .then((ok3d) => {
+        if (!ok3d && !window.__DICE_FX_3D_LOADED) _loadPromise = null;
+        return !!window.__DICE_FX_3D_LOADED;
+      });
     return _loadPromise;
   }
 

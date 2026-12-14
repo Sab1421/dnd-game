@@ -4513,18 +4513,29 @@ function RENDER_LOBBY_HTML() {
         window.SWITCH_FIREBASE_ROOM(sess && sess.roomCode ? String(sess.roomCode) : null);
     };
 
-    const script = document.createElement('script');
-    script.src = "https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js";
-    script.onload = function() {
+    if (window.firebase && typeof firebase.database === 'function') {
+        startWebSocketEngine();
+    } else if (window.firebase) {
         const dbScript = document.createElement('script');
         dbScript.src = "https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js";
         dbScript.onload = startWebSocketEngine;
         document.head.appendChild(dbScript);
-    };
-    document.head.appendChild(script);
+    } else {
+        const script = document.createElement('script');
+        script.src = "https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js";
+        script.onload = function() {
+            const dbScript = document.createElement('script');
+            dbScript.src = "https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js";
+            dbScript.onload = startWebSocketEngine;
+            document.head.appendChild(dbScript);
+        };
+        document.head.appendChild(script);
+    }
 
     function startWebSocketEngine() {
-        firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
+        if (!firebase.apps || !firebase.apps.length) {
+            firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
+        }
         dbRootRef = firebase.database().ref('campaign_v2');
         dbGlobalStateRef = dbRootRef.child('state');
         dbGlobalMediaRef = dbRootRef.child('media');
@@ -4603,51 +4614,29 @@ function RENDER_LOBBY_HTML() {
             UPDATE_CLOUD_BADGE_UI();
         });
 
-        window.UPDATE_ONLINE_PRESENCE = function() {
-            if (!_isCloudOnline) return;
-            myPresenceRef.update({
-                label: GET_MY_PRESENCE_LABEL(),
-                ts: firebase.database.ServerValue.TIMESTAMP
-            }).catch(() => {});
-        };
-
-        firebase.database().ref('.info/connected').on('value', (snap) => {
-            if (snap.val() === true) {
-                _isCloudOnline = true;
-                myPresenceRef.onDisconnect().remove().then(() => {
-                    myPresenceRef.set({
-                        label: GET_MY_PRESENCE_LABEL(),
-                        ts: firebase.database.ServerValue.TIMESTAMP
-                    });
-                });
-            } else {
-                _isCloudOnline = false;
-            }
-            UPDATE_CLOUD_BADGE_UI();
-        });
-
-        dbPresenceRef.on('value', (snap) => {
-            const val = snap.val() || {};
-            _onlineUsersList = Object.values(val)
-                .map(entry => (entry && entry.label) ? entry.label : '👤 Участник');
-            UPDATE_CLOUD_BADGE_UI();
-        });
-
-        // Глобальные аватарки персонажей
+        // Глобальные аватарки персонажей (1 подписка без повторного .once-скачивания!)
+        let _globalMediaReady = false;
         dbGlobalMediaRef.on('value', (snap) => {
             const m = snap.val();
+            _globalMediaReady = true;
             if (m) {
                 globalMediaCache = m;
-                RMC(); RPL(); RENDER_MAP_AREA();
+                if (GET_SESSION()) {
+                    RMC(); RPL(); RENDER_MAP_AREA();
+                } else if (window._hubMainTab === 'profile' || window._hubMainTab === 'play') {
+                    if (typeof RENDER_LOBBY_HTML === 'function') RENDER_LOBBY_HTML();
+                }
             }
         });
 
         // Первичная загрузка глобальных ключей (аккаунты, комнаты, герои, шаблоны)
         dbGlobalStateRef.once('value', async (snap) => {
-            try {
-                const gmSnap = await dbGlobalMediaRef.once('value');
-                if (gmSnap && gmSnap.val()) globalMediaCache = gmSnap.val();
-            } catch (e) {}
+            if (!_globalMediaReady) {
+                try {
+                    const gmSnap = await dbGlobalMediaRef.once('value');
+                    if (gmSnap && gmSnap.val()) globalMediaCache = gmSnap.val();
+                } catch (e) {}
+            }
             const allRemote = snap.val();
             if (!allRemote) {
                 initialGlobalLoaded = true;

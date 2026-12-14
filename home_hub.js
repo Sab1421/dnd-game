@@ -417,25 +417,12 @@
             if (cachedP) window._hubProfilesCache = JSON.parse(cachedP) || {};
         } catch (e) {}
 
-        Promise.all([
-            fetch(`${FB_ROOT}/user_profiles.json`).then(r => r.ok ? r.json() : null).catch(() => null),
-            fetch(`${FB_ROOT}/global_tavern_chat.json`).then(r => r.ok ? r.json() : null).catch(() => null),
-            fetch(`${FB_ROOT}/hub_feed.json`).then(r => r.ok ? r.json() : null).catch(() => null)
-        ]).then(([profs, chat, feed]) => {
-            if (hubCloudBound) return;
-            if (profs && typeof profs === 'object') {
-                window._hubProfilesCache = Object.assign({}, window._hubProfilesCache, profs);
-                try { localStorage.setItem('dnd_hub_profiles_v1', JSON.stringify(window._hubProfilesCache)); } catch (e) {}
-            }
-            if (chat) window._hubGlobalChat = NORMALIZE_BY_TS(chat, 120, false);
-            if (feed) window._hubFeedPosts = NORMALIZE_BY_TS(feed, 60, true);
-            REFRESH_HUB_DYNAMIC();
-        });
-
+        let restFallbackTimer = 0;
         const attach = () => {
             if (hubCloudBound) return true;
             if (window.firebase && firebase.apps && firebase.apps.length) {
                 hubCloudBound = true;
+                if (restFallbackTimer) { clearTimeout(restFallbackTimer); restFallbackTimer = 0; }
                 const root = firebase.database().ref('campaign_v2');
 
                 root.child('global_tavern_chat').limitToLast(120).on('value', (snap) => {
@@ -468,8 +455,27 @@
         };
 
         if (!attach()) {
-            const t = setInterval(() => { if (attach()) clearInterval(t); }, 650);
+            const t = setInterval(() => { if (attach()) clearInterval(t); }, 350);
             setTimeout(() => clearInterval(t), 25000);
+            // Резервный REST-запрос запускаем только если Firebase SDK не успел подключиться за 2.2 сек
+            restFallbackTimer = setTimeout(() => {
+                restFallbackTimer = 0;
+                if (hubCloudBound) return;
+                Promise.all([
+                    fetch(`${FB_ROOT}/user_profiles.json`).then(r => r.ok ? r.json() : null).catch(() => null),
+                    fetch(`${FB_ROOT}/global_tavern_chat.json?orderBy=%22$key%22&limitToLast=120`).then(r => r.ok ? r.json() : null).catch(() => null),
+                    fetch(`${FB_ROOT}/hub_feed.json?orderBy=%22$key%22&limitToLast=60`).then(r => r.ok ? r.json() : null).catch(() => null)
+                ]).then(([profs, chat, feed]) => {
+                    if (hubCloudBound) return;
+                    if (profs && typeof profs === 'object') {
+                        window._hubProfilesCache = Object.assign({}, window._hubProfilesCache, profs);
+                        try { localStorage.setItem('dnd_hub_profiles_v1', JSON.stringify(window._hubProfilesCache)); } catch (e) {}
+                    }
+                    if (chat) window._hubGlobalChat = NORMALIZE_BY_TS(chat, 120, false);
+                    if (feed) window._hubFeedPosts = NORMALIZE_BY_TS(feed, 60, true);
+                    REFRESH_HUB_DYNAMIC();
+                });
+            }, 2200);
         }
     }
 
@@ -539,16 +545,7 @@
 
         if (!myKey) { UPDATE_USER_DM_BADGE(); return; }
 
-        fetch(`${FB_ROOT}/user_dm_inbox/${encodeURIComponent(myKey)}.json`)
-            .then(r => r.ok ? r.json() : null)
-            .then(data => {
-                if (dmInboxOwner !== myKey || dmInboxRef) return;
-                window._hubDmInbox = (data && typeof data === 'object') ? data : {};
-                UPDATE_USER_DM_BADGE();
-                if (document.getElementById('hub-user-dm-modal')?.classList.contains('active')) RENDER_USER_DM_MODAL();
-            })
-            .catch(() => {});
-
+        let dmRestTimer = 0;
         const attach = () => {
             if (dmInboxOwner !== myKey || dmInboxRef) return true;
             if (window.firebase && firebase.apps && firebase.apps.length) {
@@ -578,8 +575,21 @@
             return false;
         };
         if (!attach()) {
-            const t = setInterval(() => { if (attach()) clearInterval(t); }, 700);
+            const t = setInterval(() => { if (attach()) clearInterval(t); }, 400);
             setTimeout(() => clearInterval(t), 20000);
+            dmRestTimer = setTimeout(() => {
+                dmRestTimer = 0;
+                if (dmInboxOwner !== myKey || dmInboxRef) return;
+                fetch(`${FB_ROOT}/user_dm_inbox/${encodeURIComponent(myKey)}.json`)
+                    .then(r => r.ok ? r.json() : null)
+                    .then(data => {
+                        if (dmInboxOwner !== myKey || dmInboxRef) return;
+                        window._hubDmInbox = (data && typeof data === 'object') ? data : {};
+                        UPDATE_USER_DM_BADGE();
+                        if (document.getElementById('hub-user-dm-modal')?.classList.contains('active')) RENDER_USER_DM_MODAL();
+                    })
+                    .catch(() => {});
+            }, 2000);
         }
     }
 
@@ -593,17 +603,6 @@
         dmThreadIdActive = tid;
         window._hubDmMessages = [];
 
-        fetch(`${FB_ROOT}/user_dms/${encodeURIComponent(tid)}.json`)
-            .then(r => r.ok ? r.json() : null)
-            .then(data => {
-                if (dmThreadIdActive !== tid || dmThreadRef) return;
-                window._hubDmMessages = NORMALIZE_BY_TS(data, 120, false);
-                SET_DM_READ(tid, Date.now());
-                UPDATE_USER_DM_BADGE();
-                RENDER_USER_DM_MESSAGES_ONLY(true);
-            })
-            .catch(() => {});
-
         if (window.firebase && firebase.apps && firebase.apps.length) {
             dmThreadRef = firebase.database().ref(`campaign_v2/user_dms/${tid}`).limitToLast(120);
             dmThreadRef.on('value', (snap) => {
@@ -615,6 +614,17 @@
                     RENDER_USER_DM_MESSAGES_ONLY(true);
                 }
             });
+        } else {
+            fetch(`${FB_ROOT}/user_dms/${encodeURIComponent(tid)}.json?orderBy=%22$key%22&limitToLast=120`)
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (dmThreadIdActive !== tid || dmThreadRef) return;
+                    window._hubDmMessages = NORMALIZE_BY_TS(data, 120, false);
+                    SET_DM_READ(tid, Date.now());
+                    UPDATE_USER_DM_BADGE();
+                    RENDER_USER_DM_MESSAGES_ONLY(true);
+                })
+                .catch(() => {});
         }
     }
 
@@ -1136,6 +1146,18 @@
         }
         items.sort((a, b) => (b.ts || 0) - (a.ts || 0));
 
+        const feedDigest = filter + '|' + items.map(it => {
+            if (it.kind === 'post') {
+                const p = it.data;
+                const lkCnt = p.likes ? Object.keys(p.likes).length : 0;
+                const cmCnt = p.comments ? Object.keys(p.comments).length : 0;
+                return `p:${p.id}:${lkCnt}:${cmCnt}:${window._hubFeedOpenComments[p.id] ? 1 : 0}`;
+            }
+            return `${it.kind}:${it.ts}`;
+        }).join(',');
+        if (box.getAttribute('data-hub-feed-sig') === feedDigest && box.children.length > 0) return;
+        box.setAttribute('data-hub-feed-sig', feedDigest);
+
         if (!items.length) {
             box.innerHTML = `<div style="padding:36px 14px; text-align:center; color:var(--ui-muted,#888); background:var(--ui-panel2,#161412); border:1px dashed var(--ui-border,#3e372f); border-radius:10px;">📰 В ленте пока пусто.<br><small>Опубликуйте первый пост, арт или объявление о наборе в партию!</small></div>`;
             return;
@@ -1154,12 +1176,12 @@
                 const cmtOpen = !!window._hubFeedOpenComments[p.id];
 
                 const av = prof.avatar
-                    ? `<img src="${prof.avatar}" class="hub-avatar-sm" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">`
+                    ? `<img src="${prof.avatar}" loading="lazy" decoding="async" class="hub-avatar-sm" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">`
                     : `<div class="hub-avatar-sm" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">👤</div>`;
 
                 const imgsHTML = imgs.length ? `
                     <div class="hub-post-imgs-grid">
-                        ${imgs.map(src => `<img src="${src}" class="hub-post-img-item" onclick="HUB_OPEN_IMG_LIGHTBOX(this.src)" alt="Вложение">`).join('')}
+                        ${imgs.map(src => `<img src="${src}" loading="lazy" decoding="async" class="hub-post-img-item" onclick="HUB_OPEN_IMG_LIGHTBOX(this.src)" alt="Вложение">`).join('')}
                     </div>` : '';
 
                 const cmtsHTML = cmtOpen ? `
@@ -1287,38 +1309,67 @@
         inp.focus();
     };
 
+    function BUILD_CHAT_MSG_HTML(m, myKey, isAdm) {
+        const lk = SAFE_KEY(m.login), prof = GET_PROFILE(lk), mine = lk === myKey, canDel = isAdm || mine;
+        const av = prof.avatar
+            ? `<img src="${prof.avatar}" loading="lazy" decoding="async" class="hub-avatar-sm" title="Профиль @${ESC(lk)}" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">`
+            : `<div class="hub-avatar-sm" title="Профиль @${ESC(lk)}" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">👤</div>`;
+        return `
+            <div class="hub-chat-msg ${mine ? 'is-mine' : ''}" data-hub-msg-id="${ESC(m.id)}">
+                ${av}
+                <div style="flex:1; min-width:0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:2px;">
+                        <div>
+                            <b style="color:var(--ui-accent,#d2b278); font-size:0.85rem; cursor:pointer;" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">${ESC(prof.displayName || m.displayName)}</b>
+                            <small style="color:var(--ui-muted,#888); font-size:0.72rem !important; cursor:pointer; margin-left:4px;" title="Обратиться" onclick="HUB_MENTION_USER('${ESC_JS(lk)}')">@${ESC(lk)}</small>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:4px;">
+                            <small style="color:var(--ui-muted,#888); font-size:0.7rem !important;">${ESC(m.date || '')}</small>
+                            ${canDel ? `<button data-custom-bg="1" class="btn-small" onclick="HUB_DELETE_CHAT_MSG('${ESC_JS(m.id)}')" style="padding:1px 4px; font-size:0.68rem; background:transparent; color:var(--ui-muted,#888); border:none; box-shadow:none;">✕</button>` : ''}
+                        </div>
+                    </div>
+                    <div style="font-size:0.88rem; color:var(--ui-text,#e5e0d7); word-break:break-word; white-space:pre-wrap; line-height:1.38;">${ESC(m.text)}</div>
+                </div>
+            </div>`;
+    }
+
     function RENDER_GLOBAL_CHAT_ONLY(forceBottom = false) {
         const box = document.getElementById('hub-chat-messages'); if (!box) return;
         const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 80;
         const myKey = CUR_LOGIN_KEY(), isAdm = (typeof window.IS_ADMIN === 'function') && window.IS_ADMIN();
+        const msgs = window._hubGlobalChat || [];
 
-        if (!window._hubGlobalChat.length) {
-            box.innerHTML = `<div style="margin:auto; text-align:center; color:var(--ui-muted,#888); padding:22px; font-size:0.88rem;">🍺 В общей Таверне пока тихо.<br>Напишите первое сообщение!</div>`;
+        if (!msgs.length) {
+            if (box.getAttribute('data-hub-empty') !== '1') {
+                box.setAttribute('data-hub-empty', '1');
+                box.innerHTML = `<div style="margin:auto; text-align:center; color:var(--ui-muted,#888); padding:22px; font-size:0.88rem;">🍺 В общей Таверне пока тихо.<br>Напишите первое сообщение!</div>`;
+            }
             return;
         }
-        box.innerHTML = window._hubGlobalChat.map(m => {
-            const lk = SAFE_KEY(m.login), prof = GET_PROFILE(lk), mine = lk === myKey, canDel = isAdm || mine;
-            const av = prof.avatar
-                ? `<img src="${prof.avatar}" class="hub-avatar-sm" title="Профиль @${ESC(lk)}" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">`
-                : `<div class="hub-avatar-sm" title="Профиль @${ESC(lk)}" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">👤</div>`;
-            return `
-                <div class="hub-chat-msg ${mine ? 'is-mine' : ''}">
-                    ${av}
-                    <div style="flex:1; min-width:0;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:2px;">
-                            <div>
-                                <b style="color:var(--ui-accent,#d2b278); font-size:0.85rem; cursor:pointer;" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">${ESC(prof.displayName || m.displayName)}</b>
-                                <small style="color:var(--ui-muted,#888); font-size:0.72rem !important; cursor:pointer; margin-left:4px;" title="Обратиться" onclick="HUB_MENTION_USER('${ESC_JS(lk)}')">@${ESC(lk)}</small>
-                            </div>
-                            <div style="display:flex; align-items:center; gap:4px;">
-                                <small style="color:var(--ui-muted,#888); font-size:0.7rem !important;">${ESC(m.date || '')}</small>
-                                ${canDel ? `<button data-custom-bg="1" class="btn-small" onclick="HUB_DELETE_CHAT_MSG('${ESC_JS(m.id)}')" style="padding:1px 4px; font-size:0.68rem; background:transparent; color:var(--ui-muted,#888); border:none; box-shadow:none;">✕</button>` : ''}
-                            </div>
-                        </div>
-                        <div style="font-size:0.88rem; color:var(--ui-text,#e5e0d7); word-break:break-word; white-space:pre-wrap; line-height:1.38;">${ESC(m.text)}</div>
-                    </div>
-                </div>`;
-        }).join('');
+        box.removeAttribute('data-hub-empty');
+
+        // Инкрементальное обновление: если старые сообщения не удалялись, добавляем в конец только новые,
+        // не пересоздавая весь DOM и не сбрасывая 60fps-эффекты чата/рамок
+        const existingNodes = box.querySelectorAll(':scope > .hub-chat-msg[data-hub-msg-id]');
+        if (existingNodes.length > 0 && existingNodes.length <= msgs.length) {
+            let samePrefix = true;
+            for (let i = 0; i < existingNodes.length; i++) {
+                if (existingNodes[i].getAttribute('data-hub-msg-id') !== String(msgs[i].id)) {
+                    samePrefix = false;
+                    break;
+                }
+            }
+            if (samePrefix) {
+                if (existingNodes.length < msgs.length) {
+                    const extraHtml = msgs.slice(existingNodes.length).map(m => BUILD_CHAT_MSG_HTML(m, myKey, isAdm)).join('');
+                    box.insertAdjacentHTML('beforeend', extraHtml);
+                }
+                if (forceBottom || nearBottom) box.scrollTop = box.scrollHeight;
+                return;
+            }
+        }
+
+        box.innerHTML = msgs.map(m => BUILD_CHAT_MSG_HTML(m, myKey, isAdm)).join('');
         if (forceBottom || nearBottom) box.scrollTop = box.scrollHeight;
     }
 

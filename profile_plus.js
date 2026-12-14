@@ -1093,21 +1093,12 @@
             if (raw) window._ppCache = JSON.parse(raw) || {};
         } catch (e) {}
 
-        fetch(`${FB_ROOT}/user_profile_plus.json`)
-            .then(r => r.ok ? r.json() : null)
-            .then(val => {
-                if (val && typeof val === 'object') {
-                    window._ppCache = Object.assign({}, window._ppCache, val);
-                    try { localStorage.setItem(LS_CACHE_KEY, JSON.stringify(window._ppCache)); } catch (e) {}
-                    CHECK_DAILY_VISIT_BONUS();
-                    APPLY_DYNAMIC_DECORATIONS();
-                }
-            }).catch(() => {});
-
+        let restFallbackTimer = 0;
         const attach = () => {
             if (ppCloudBound) return true;
             if (window.firebase && firebase.apps && firebase.apps.length) {
                 ppCloudBound = true;
+                if (restFallbackTimer) { clearTimeout(restFallbackTimer); restFallbackTimer = 0; }
                 firebase.database().ref('campaign_v2/user_profile_plus').on('value', snap => {
                     const val = snap.val();
                     if (val && typeof val === 'object') {
@@ -1122,8 +1113,24 @@
             return false;
         };
         if (!attach()) {
-            const t = setInterval(() => { if (attach()) clearInterval(t); }, 650);
+            const t = setInterval(() => { if (attach()) clearInterval(t); }, 350);
             setTimeout(() => clearInterval(t), 20000);
+            // Резервный REST-запрос запускаем только если Firebase SDK не успел подключиться за 2.2 сек
+            restFallbackTimer = setTimeout(() => {
+                restFallbackTimer = 0;
+                if (ppCloudBound) return;
+                fetch(`${FB_ROOT}/user_profile_plus.json`)
+                    .then(r => r.ok ? r.json() : null)
+                    .then(val => {
+                        if (ppCloudBound) return;
+                        if (val && typeof val === 'object') {
+                            window._ppCache = Object.assign({}, window._ppCache, val);
+                            try { localStorage.setItem(LS_CACHE_KEY, JSON.stringify(window._ppCache)); } catch (e) {}
+                            CHECK_DAILY_VISIT_BONUS();
+                            APPLY_DYNAMIC_DECORATIONS();
+                        }
+                    }).catch(() => {});
+            }, 2200);
         }
     }
 
@@ -1594,9 +1601,88 @@
     // ================================================================
     function PICK(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
+    // Общий контроллер видимости 60fps-холстов: всё в кадре рисуется в полном HD 60fps,
+    // а прокрученное за экран или свёрнутое во вкладку мгновенно ставится на паузу без нагрузки CPU/GPU
+    const _ppLiveCanvases = new Set();
+    let _ppVisObs = null;
+    if (typeof IntersectionObserver === 'function') {
+        _ppVisObs = new IntersectionObserver(entries => {
+            for (let i = 0; i < entries.length; i++) {
+                const ent = entries[i];
+                const ctrl = ent.target && ent.target._ppCanvasCtrl;
+                if (ctrl) ctrl.setInView(ent.isIntersecting);
+            }
+        }, { rootMargin: '90px 0px' });
+    }
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) {
+            _ppLiveCanvases.forEach(ctrl => ctrl.wake());
+        }
+    });
+
+    function BIND_CANVAS_LIFECYCLE(canvas, targetEl, onResize, onDraw) {
+        let rafId = 0;
+        let inView = true;
+        let disposed = false;
+        let ro = null;
+
+        const cleanup = () => {
+            if (disposed) return;
+            disposed = true;
+            if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+            _ppLiveCanvases.delete(ctrl);
+            if (_ppVisObs) { try { _ppVisObs.unobserve(canvas); } catch (e) {} }
+            if (ro) { try { ro.disconnect(); } catch (e) {} ro = null; }
+            delete canvas._ppCanvasCtrl;
+            delete canvas._ppCleanup;
+        };
+
+        const step = () => {
+            rafId = 0;
+            if (disposed || !canvas.isConnected) { cleanup(); return; }
+            if (!inView || document.hidden) return;
+            onDraw();
+            if (!disposed && inView && !document.hidden) {
+                rafId = requestAnimationFrame(step);
+            }
+        };
+
+        const wake = () => {
+            if (disposed || !canvas.isConnected) { cleanup(); return; }
+            if (inView && !document.hidden && !rafId) {
+                rafId = requestAnimationFrame(step);
+            }
+        };
+
+        const ctrl = {
+            setInView(v) {
+                inView = !!v;
+                if (inView) wake();
+                else if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+            },
+            wake,
+            cleanup
+        };
+
+        canvas._ppCanvasCtrl = ctrl;
+        canvas._ppCleanup = cleanup;
+        _ppLiveCanvases.add(ctrl);
+
+        if (typeof ResizeObserver === 'function' && targetEl) {
+            ro = new ResizeObserver(() => {
+                if (disposed || !canvas.isConnected) { cleanup(); return; }
+                onResize();
+            });
+            ro.observe(targetEl);
+        }
+        if (_ppVisObs) _ppVisObs.observe(canvas);
+        wake();
+        return ctrl;
+    }
+
     function MOUNT_BANNER_CANVAS_FX(hostEl, fxType, rarity, density = 1) {
         if (!hostEl || !fxType) return;
-        hostEl.querySelectorAll(':scope > .pp-fx-canvas').forEach(c => c.remove());
+        hostEl.querySelectorAll(':scope > .pp-fx-canvas').forEach(c => { if (c._ppCleanup) c._ppCleanup(); c.remove(); });
 
         const canvas = document.createElement('canvas');
         canvas.className = 'pp-fx-canvas';
@@ -1709,10 +1795,7 @@
         const parts = Array.from({ length: cnt }, () => spawn(true));
         let t = 0;
 
-        const tick = () => {
-            if (!canvas.isConnected) return;
-            if (document.hidden) { requestAnimationFrame(tick); return; }
-            resize();
+        const drawFrame = () => {
             t += 0.016;
             ctx.clearRect(0, 0, W, H);
 
@@ -1852,9 +1935,8 @@
                 }
                 ctx.restore();
             }
-            requestAnimationFrame(tick);
         };
-        requestAnimationFrame(tick);
+        BIND_CANVAS_LIFECYCLE(canvas, hostEl, resize, drawFrame);
     }
 
     // ================================================================
@@ -1889,7 +1971,7 @@
 
     function MOUNT_MYTHIC_FRAME_CANVAS(stageEl, auraFx, color, isPrism, isCustomColor) {
         if (!stageEl || !auraFx) return;
-        stageEl.querySelectorAll(':scope > .pp-fr-canvas').forEach(c => c.remove());
+        stageEl.querySelectorAll(':scope > .pp-fr-canvas').forEach(c => { if (c._ppCleanup) c._ppCleanup(); c.remove(); });
 
         const canvas = document.createElement('canvas');
         canvas.className = 'pp-fr-canvas';
@@ -1978,10 +2060,7 @@
         }));
 
         let t = 0;
-        const tick = () => {
-            if (!canvas.isConnected) return;
-            if (document.hidden) { requestAnimationFrame(tick); return; }
-            syncSize();
+        const drawFrame = () => {
             t += 0.018;
             ctx.clearRect(0, 0, size, size);
 
@@ -2204,9 +2283,8 @@
             }
 
             ctx.restore();
-            requestAnimationFrame(tick);
         };
-        requestAnimationFrame(tick);
+        BIND_CANVAS_LIFECYCLE(canvas, stageEl, syncSize, drawFrame);
     }
 
     function RESOLVE_MYTHIC_GLOW(frObj, pp) {
@@ -2219,7 +2297,7 @@
     function APPLY_BANNER_DECOR(el, pp, enableFx = true) {
         if (!el || !pp) return;
         Array.from(el.classList).forEach(cl => { if (cl.startsWith('pp-bn-')) el.classList.remove(cl); });
-        el.querySelectorAll(':scope > .pp-bn-svg, :scope > .pp-fx-canvas').forEach(s => s.remove());
+        el.querySelectorAll(':scope > .pp-bn-svg, :scope > .pp-fx-canvas').forEach(s => { if (s._ppCleanup) s._ppCleanup(); s.remove(); });
         el.classList.add('pp-bn-base');
 
         if (pp.equipped.banner === 'bn_custom' && pp.equipped.customBannerImg) {
@@ -2290,7 +2368,7 @@
                 parent.insertBefore(stage, avEl);
                 stage.appendChild(avEl);
             }
-            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img, :scope > .pp-fr-canvas, :scope > .pp-fr-sheen, :scope > .pp-fr-backglow').forEach(s => s.remove());
+            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img, :scope > .pp-fr-canvas, :scope > .pp-fr-sheen, :scope > .pp-fr-backglow').forEach(s => { if (s._ppCleanup) s._ppCleanup(); s.remove(); });
             stage.insertAdjacentHTML('beforeend', BUILD_FRAME_ART_OVERLAY_HTML(frObj, pp));
             if (frObj.rarity === 'mythic') {
                 const mg = RESOLVE_MYTHIC_GLOW(frObj, pp);
@@ -2312,7 +2390,7 @@
             stage.appendChild(avEl);
         }
         if (stage) {
-            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img, :scope > .pp-fr-canvas, :scope > .pp-fr-sheen, :scope > .pp-fr-backglow').forEach(s => s.remove());
+            stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img, :scope > .pp-fr-canvas, :scope > .pp-fr-sheen, :scope > .pp-fr-backglow').forEach(s => { if (s._ppCleanup) s._ppCleanup(); s.remove(); });
             if (svg) stage.insertAdjacentHTML('beforeend', svg);
         }
     }
@@ -4428,6 +4506,8 @@
             const lvInfo = CALC_PROFILE_LEVEL(pp.xp);
             const ttObj = GET_TITLE_OBJ(pp);
             const rmCh = RARITY_META[chStyle.rarity] || RARITY_META.common;
+            const msgSig = `${chStyle.id}|${pp.equipped.frame || ''}|${pp.equipped.mythicGlow || 'auto'}|${lvInfo.level}|${ttObj.id}`;
+            if (msgEl.getAttribute('data-pp-ch-built') === '1' && msgEl.getAttribute('data-pp-decor-sig') === msgSig) return;
 
             // Пересобираем разметку сообщения 1 раз в ровную flex-структуру, чтобы аватар с рамкой не наезжал на текст
             if (!msgEl.getAttribute('data-pp-ch-built')) {
@@ -4473,9 +4553,10 @@
             }
 
             // Применяем стиль чата (арт-текстуру .webp или CSS-стиль) + Canvas FX
+            msgEl.setAttribute('data-pp-decor-sig', msgSig);
             Array.from(msgEl.classList).forEach(cl => { if (cl.startsWith('pp-ch-') && cl !== 'pp-ch-row' && cl !== 'pp-ch-art' && cl !== 'pp-ch-mythic-art') msgEl.classList.remove(cl); });
             msgEl.classList.remove('pp-ch-art', 'pp-ch-mythic-art');
-            msgEl.querySelectorAll(':scope > .pp-fx-canvas').forEach(c => c.remove());
+            msgEl.querySelectorAll(':scope > .pp-fx-canvas').forEach(c => { if (c._ppCleanup) c._ppCleanup(); c.remove(); });
 
             if (chStyle.img) {
                 msgEl.classList.add('pp-ch-art');
@@ -4503,27 +4584,42 @@
             const lk = SAFE_KEY(m[1]);
             const pp = GET_PP(lk);
             const lvInfo = CALC_PROFILE_LEVEL(pp.xp);
+            const ttObj = GET_TITLE_OBJ(pp);
+            const cardSig = `${pp.equipped.frame || ''}|${pp.equipped.mythicGlow || 'auto'}|${lvInfo.level}|${ttObj.id}`;
+            if (card.getAttribute('data-pp-decor-sig') === cardSig) return;
+            card.setAttribute('data-pp-decor-sig', cardSig);
             if (av) APPLY_AVATAR_FRAME(av, pp, true);
             const nameB = card.querySelector('b');
-            if (nameB && !card.querySelector('[data-pp-feed-lv]')) {
-                nameB.insertAdjacentHTML('afterend', `<span data-pp-feed-lv="1" style="margin-left:6px; display:inline-block;">${BUILD_DESIGNER_TITLE_HTML(GET_TITLE_OBJ(pp), lvInfo.level, true)}</span>`);
+            if (nameB) {
+                const oldBadge = card.querySelector('[data-pp-feed-lv]');
+                if (oldBadge) oldBadge.innerHTML = BUILD_DESIGNER_TITLE_HTML(ttObj, lvInfo.level, true);
+                else nameB.insertAdjacentHTML('afterend', `<span data-pp-feed-lv="1" style="margin-left:6px; display:inline-block;">${BUILD_DESIGNER_TITLE_HTML(ttObj, lvInfo.level, true)}</span>`);
             }
         });
     }
 
     let chatObs = null;
+    let decorRafId = 0;
+    function SCHEDULE_DECORATE_HOME() {
+        if (decorRafId) return;
+        decorRafId = requestAnimationFrame(() => {
+            decorRafId = 0;
+            DECORATE_CHAT_AND_FEED();
+        });
+    }
     function ATTACH_HOME_OBSERVERS() {
         if (chatObs) { chatObs.disconnect(); chatObs = null; }
         const targets = [document.getElementById('hub-chat-messages'), document.getElementById('hub-feed-stream')].filter(Boolean);
         if (!targets.length) return;
-        chatObs = new MutationObserver(() => DECORATE_CHAT_AND_FEED());
+        chatObs = new MutationObserver(() => SCHEDULE_DECORATE_HOME());
         targets.forEach(t => chatObs.observe(t, { childList: true }));
         DECORATE_CHAT_AND_FEED();
     }
 
     function UPDATE_MSK_TIMERS_IN_DOM() {
-        const msk = GET_MSK_PARTS();
         const clk = document.getElementById('pp-msk-clock');
+        if (!clk && !document.querySelector('[data-pp-rem]')) return;
+        const msk = GET_MSK_PARTS();
         if (clk) clk.textContent = msk.clockStr;
         ['daily', 'weekly', 'monthly'].forEach(tk => {
             const cfg = FREE_WISH_POOLS[tk];

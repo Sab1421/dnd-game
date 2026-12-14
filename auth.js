@@ -103,10 +103,10 @@ function LOGOUT_ACCOUNT() {
     APPLY_ROLE_VIEW();
 }
 
-// Автоматическая синхронизация всех старых и новых аккаунтов с этого ПК в Firebase при загрузке
+// Автоматическая синхронизация аккаунтов: читаем облако и отправляем PATCH только если нашлись новые локальные записи
 (async function SYNC_ALL_LOCAL_AND_CLOUD_ACCOUNTS() {
     try {
-        let merged = Object.assign({}, GET_ACCOUNTS());
+        const localAccs = Object.assign({}, GET_ACCOUNTS());
 
         const oldDbRaw = localStorage.getItem('dnd_accounts_db');
         if (oldDbRaw) {
@@ -115,23 +115,39 @@ function LOGOUT_ACCOUNT() {
                 Object.values(oldDb).forEach(acc => {
                     if (acc && acc.login) {
                         const k = acc.login.toLowerCase().trim();
-                        if (!merged[k]) merged[k] = acc;
+                        if (!localAccs[k]) localAccs[k] = acc;
                     }
                 });
             } catch (e) {}
         }
 
-        // Сессия не является записью аккаунта: она может не содержать пароль.
+        let remoteObj = null;
         const res = await fetch(`${AUTH_FIREBASE_URL}/users_accounts.json`, { signal: AbortSignal.timeout(15000) });
         if (res.ok) {
             const remote = await res.json();
-            if (remote && typeof remote === 'object') {
-                merged = Object.assign({}, merged, remote);
-            }
+            if (remote && typeof remote === 'object') remoteObj = remote;
+        }
+
+        const merged = Object.assign({}, localAccs, remoteObj || {});
+        const localOnlyPatch = {};
+        if (remoteObj) {
+            Object.keys(localAccs).forEach(k => {
+                if (!Object.prototype.hasOwnProperty.call(remoteObj, k)) {
+                    localOnlyPatch[k] = localAccs[k];
+                }
+            });
         }
 
         if (Object.keys(merged).length > 0) {
-            SAVE_ACCOUNTS(merged);
+            try { localStorage.setItem('dnd_users_accounts', JSON.stringify(merged)); } catch (e) {}
+            // Шлём PATCH на сервер ТОЛЬКО если реально есть локальные аккаунты, которых нет в облаке
+            if (Object.keys(localOnlyPatch).length > 0) {
+                fetch(`${AUTH_FIREBASE_URL}/users_accounts.json`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(localOnlyPatch)
+                }).catch(() => {});
+            }
         }
     } catch (e) {}
 })();

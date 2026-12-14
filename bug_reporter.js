@@ -820,7 +820,7 @@
           ${shots.length ? `
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
               ${shots.map((s, idx) => `
-                <img src="${s}" onclick="OPEN_BUG_SCREENSHOT_LIGHTBOX(this.src)" title="Нажмите для увеличения"
+                <img src="${s}" loading="lazy" decoding="async" onclick="OPEN_BUG_SCREENSHOT_LIGHTBOX(this.src)" title="Нажмите для увеличения"
                      style="width:140px; height:88px; object-fit:cover; border-radius:6px; border:1px solid var(--ui-border-strong); cursor:zoom-in;">
               `).join('')}
             </div>
@@ -992,12 +992,52 @@
     }
   });
 
-  // Первичная инициализация кнопок и синхронизация баг-репортов для админа
+  // Лёгкая фоновая проверка новых баг-репортов (?shallow=true — ~150 байт вместо мегабайт скриншотов!)
+  let _lastShallowBugIds = '';
+  let _bugFullSyncedOnce = false;
+  async function CHECK_BUG_REPORTS_LIGHTWEIGHT() {
+    if (!window.IS_REAL_ADMIN || !window.IS_REAL_ADMIN()) return;
+    if (document.hidden) return;
+    try {
+      const res = await fetch(`${FB_BUGS_URL}.json?shallow=true`);
+      if (!res.ok) return;
+      const keysObj = await res.json();
+      const ids = (keysObj && typeof keysObj === 'object') ? Object.keys(keysObj).sort() : [];
+      const sig = ids.join(',');
+      if (!ids.length) {
+        _lastShallowBugIds = '';
+        return;
+      }
+      // Если открыта вкладка багов в Админке ИЛИ появились новые ID — подтягиваем полные данные
+      const adminBugsOpen = document.getElementById('admin-panel-modal')?.classList.contains('active') && window._adminTab === 'bugs';
+      if (adminBugsOpen || (_bugFullSyncedOnce && sig !== _lastShallowBugIds)) {
+        _lastShallowBugIds = sig;
+        SYNC_BUG_REPORTS_FROM_CLOUD();
+        return;
+      }
+      _lastShallowBugIds = sig;
+    } catch (e) {}
+  }
+
+  // При открытии Админки подгружаем баг-репорты ровно 1 раз (дальше по кнопке «Обновить» или при новых ID)
+  const _ORIG_OPEN_ADMIN_BUG = window.OPEN_ADMIN_PANEL;
+  if (typeof _ORIG_OPEN_ADMIN_BUG === 'function') {
+    window.OPEN_ADMIN_PANEL = function() {
+      const res = _ORIG_OPEN_ADMIN_BUG.apply(this, arguments);
+      if (window.IS_REAL_ADMIN && window.IS_REAL_ADMIN() && !_bugFullSyncedOnce) {
+        _bugFullSyncedOnce = true;
+        SYNC_BUG_REPORTS_FROM_CLOUD();
+      }
+      return res;
+    };
+  }
+
+  // Первичная инициализация кнопок и лёгкая фоновая проверка (без скачивания всех скриншотов каждые 45 сек!)
   setTimeout(() => {
     INJECT_BUG_BUTTONS();
     if (window.IS_REAL_ADMIN && window.IS_REAL_ADMIN()) {
-      SYNC_BUG_REPORTS_FROM_CLOUD();
-      setInterval(SYNC_BUG_REPORTS_FROM_CLOUD, 45000);
+      CHECK_BUG_REPORTS_LIGHTWEIGHT();
+      setInterval(CHECK_BUG_REPORTS_LIGHTWEIGHT, 120000);
     }
-  }, 900);
+  }, 1500);
 })();

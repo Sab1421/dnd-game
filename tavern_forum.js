@@ -101,6 +101,7 @@
   };
 
   let forumCloudBound = false;
+  let forumSyncStarted = false;
 
   try {
     const rawT = localStorage.getItem(LS_THREADS_KEY);
@@ -248,25 +249,15 @@
   // 4. ОБЛАЧНАЯ СИНХРОНИЗАЦИЯ FIREBASE
   // ================================================================
   function SYNC_FORUM_CLOUD() {
-    Promise.all([
-      fetch(`${FB_ROOT}/tavern_forum/threads.json`).then(r => r.ok ? r.json() : null).catch(() => null),
-      fetch(`${FB_ROOT}/tavern_forum/signatures.json`).then(r => r.ok ? r.json() : null).catch(() => null)
-    ]).then(([threads, sigs]) => {
-      if (threads && typeof threads === 'object') {
-        window._forumThreads = threads;
-        try { localStorage.setItem(LS_THREADS_KEY, JSON.stringify(threads)); } catch (e) {}
-      }
-      if (sigs && typeof sigs === 'object') {
-        window._forumSignatures = sigs;
-        try { localStorage.setItem(LS_SIGS_KEY, JSON.stringify(sigs)); } catch (e) {}
-      }
-      REFRESH_FORUM_IF_ACTIVE();
-    });
+    if (forumSyncStarted) return;
+    forumSyncStarted = true;
 
+    let restFallbackTimer = 0;
     const attach = () => {
       if (forumCloudBound) return true;
       if (window.firebase && firebase.apps && firebase.apps.length) {
         forumCloudBound = true;
+        if (restFallbackTimer) { clearTimeout(restFallbackTimer); restFallbackTimer = 0; }
         const root = firebase.database().ref('campaign_v2/tavern_forum');
         root.child('threads').on('value', snap => {
           const val = snap.val();
@@ -285,8 +276,27 @@
       return false;
     };
     if (!attach()) {
-      const t = setInterval(() => { if (attach()) clearInterval(t); }, 650);
+      const t = setInterval(() => { if (attach()) clearInterval(t); }, 350);
       setTimeout(() => clearInterval(t), 20000);
+      restFallbackTimer = setTimeout(() => {
+        restFallbackTimer = 0;
+        if (forumCloudBound) return;
+        Promise.all([
+          fetch(`${FB_ROOT}/tavern_forum/threads.json`).then(r => r.ok ? r.json() : null).catch(() => null),
+          fetch(`${FB_ROOT}/tavern_forum/signatures.json`).then(r => r.ok ? r.json() : null).catch(() => null)
+        ]).then(([threads, sigs]) => {
+          if (forumCloudBound) return;
+          if (threads && typeof threads === 'object') {
+            window._forumThreads = threads;
+            try { localStorage.setItem(LS_THREADS_KEY, JSON.stringify(threads)); } catch (e) {}
+          }
+          if (sigs && typeof sigs === 'object') {
+            window._forumSignatures = sigs;
+            try { localStorage.setItem(LS_SIGS_KEY, JSON.stringify(sigs)); } catch (e) {}
+          }
+          REFRESH_FORUM_IF_ACTIVE();
+        });
+      }, 2000);
     }
   }
 
@@ -1222,12 +1232,12 @@
       const frameCls = (ppRaw && ppRaw.equipped && ppRaw.equipped.frame) ? `pp-fr-${ppRaw.equipped.frame.replace(/^fr_/, '')}` : '';
 
       const avHTML = prof.avatar
-        ? `<img src="${prof.avatar}" class="${frameCls}" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')" style="width:68px; height:68px; border-radius:50%; object-fit:cover; border:2px solid var(--ui-accent,#d2b278); cursor:pointer;">`
+        ? `<img src="${prof.avatar}" loading="lazy" decoding="async" class="${frameCls}" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')" style="width:68px; height:68px; border-radius:50%; object-fit:cover; border:2px solid var(--ui-accent,#d2b278); cursor:pointer;">`
         : `<div class="${frameCls}" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')" style="width:68px; height:68px; border-radius:50%; background:var(--ui-panel,#221f1c); border:2px solid var(--ui-border-strong,#695c4c); display:flex; align-items:center; justify-content:center; font-size:1.85rem; cursor:pointer;">👤</div>`;
 
       const imgsHTML = imgs.length ? `
         <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:8px; margin-top:10px;">
-          ${imgs.map(src => `<img src="${src}" onclick="if(window.HUB_OPEN_IMG_LIGHTBOX) HUB_OPEN_IMG_LIGHTBOX(this.src)" style="width:100%; max-height:280px; object-fit:cover; border-radius:8px; border:1px solid var(--ui-border-strong,#52483c); cursor:zoom-in;">`).join('')}
+          ${imgs.map(src => `<img src="${src}" loading="lazy" decoding="async" onclick="if(window.HUB_OPEN_IMG_LIGHTBOX) HUB_OPEN_IMG_LIGHTBOX(this.src)" style="width:100%; max-height:280px; object-fit:cover; border-radius:8px; border:1px solid var(--ui-border-strong,#52483c); cursor:zoom-in;">`).join('')}
         </div>` : '';
 
       const bodyHTML = isEditing ? `
@@ -1494,6 +1504,7 @@
       }
 
       if (window._hubMainTab === 'forum') {
+        SYNC_FORUM_CLOUD();
         const shell = lobby.querySelector('.hub-shell');
         if (shell) {
           shell.classList.add('is-wide');
@@ -1508,8 +1519,9 @@
     };
   }
 
-  SYNC_FORUM_CLOUD();
+  // Не качаем весь форум с картинками на F5 — подключаемся сразу, как только открыта вкладка Форума
   if (CUR_USER() && !(typeof GET_SESSION === 'function' && GET_SESSION()) && window._hubMainTab === 'forum') {
+    SYNC_FORUM_CLOUD();
     setTimeout(() => { if (typeof RENDER_LOBBY_HTML === 'function') RENDER_LOBBY_HTML(); }, 100);
   }
 })();

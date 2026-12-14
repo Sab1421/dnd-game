@@ -317,19 +317,7 @@
             return;
         }
 
-        fetch(`${FB_ROOT}/rooms/${encodeURIComponent(nextRc)}/workshop.json`)
-            .then(r => r.ok ? r.json() : null)
-            .then(data => {
-                if (activeWsRoom !== nextRc) return;
-                if (data && typeof data === 'object') {
-                    window._gmWorkshopCache[nextRc] = MERGE_WORKSHOP(data);
-                    try { localStorage.setItem(LS_WS_PREFIX + nextRc, JSON.stringify(window._gmWorkshopCache[nextRc])); } catch (e) {}
-                }
-                APPLY_ALL_WORKSHOP_LIVE();
-                MAYBE_SHOW_ROOM_WELCOME();
-                if (document.getElementById('gm-workshop-modal-marker')) window.RENDER_GM_WORKSHOP_MODAL();
-            }).catch(() => {});
-
+        let wsRestTimer = 0;
         const attach = () => {
             if (activeWsRoom !== nextRc) return true;
             if (window.firebase && firebase.apps && firebase.apps.length) {
@@ -353,8 +341,24 @@
             return false;
         };
         if (!attach()) {
-            const t = setInterval(() => { if (attach()) clearInterval(t); }, 650);
+            const t = setInterval(() => { if (attach()) { clearInterval(t); if (wsRestTimer) { clearTimeout(wsRestTimer); wsRestTimer = 0; } } }, 350);
             setTimeout(() => clearInterval(t), 20000);
+            wsRestTimer = setTimeout(() => {
+                wsRestTimer = 0;
+                if (activeWsRoom !== nextRc || activeWsRef) return;
+                fetch(`${FB_ROOT}/rooms/${encodeURIComponent(nextRc)}/workshop.json`)
+                    .then(r => r.ok ? r.json() : null)
+                    .then(data => {
+                        if (activeWsRoom !== nextRc || activeWsRef) return;
+                        if (data && typeof data === 'object') {
+                            window._gmWorkshopCache[nextRc] = MERGE_WORKSHOP(data);
+                            try { localStorage.setItem(LS_WS_PREFIX + nextRc, JSON.stringify(window._gmWorkshopCache[nextRc])); } catch (e) {}
+                        }
+                        APPLY_ALL_WORKSHOP_LIVE();
+                        MAYBE_SHOW_ROOM_WELCOME();
+                        if (document.getElementById('gm-workshop-modal-marker')) window.RENDER_GM_WORKSHOP_MODAL();
+                    }).catch(() => {});
+            }, 1800);
         }
     }
 
@@ -2434,12 +2438,7 @@
         };
     }
 
-    const _ORIG_APPLY_GWS = window.APPLY_ROLE_VIEW;
-    if (typeof _ORIG_APPLY_GWS === 'function') {
-        window.APPLY_ROLE_VIEW = function() {
-            _ORIG_APPLY_GWS();
-        
-    // Отрисовка загруженных PNG-спрайтов для кастомных фишек и объектов на карте
+    // Отрисовка загруженных PNG-спрайтов для кастомных фишек и объектов на карте (оборачивается 1 раз!)
     const _ORIG_MAP_RENDER_GWS = window.RENDER_MAP_AREA;
     if (typeof _ORIG_MAP_RENDER_GWS === 'function') {
         window.RENDER_MAP_AREA = function() {
@@ -2448,7 +2447,7 @@
             if (!st) return;
             (st.tokens || []).forEach((tok, idx) => {
                 if (!tok || !tok.img) return;
-                const el = document.getElementById('map-token-' + idx);
+                const el = document.getElementById('map-tok-' + idx) || document.getElementById('map-token-' + idx);
                 if (!el) return;
                 const inner = el.querySelector('.token-circle, .token-avatar') || el.firstElementChild;
                 if (inner && !inner.querySelector('img')) {
@@ -2470,7 +2469,11 @@
         };
     }
 
-    SYNC_WORKSHOP_FOR_ROOM(CUR_ROOM());
+    const _ORIG_APPLY_GWS = window.APPLY_ROLE_VIEW;
+    if (typeof _ORIG_APPLY_GWS === 'function') {
+        window.APPLY_ROLE_VIEW = function() {
+            _ORIG_APPLY_GWS();
+            SYNC_WORKSHOP_FOR_ROOM(CUR_ROOM());
             POLISH_GM_LEFT_COLUMN();
             APPLY_ALL_WORKSHOP_LIVE();
             if (openWorkshopAfterEnter && IS_GM() && CUR_ROOM()) {
