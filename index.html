@@ -6,7 +6,33 @@
     <title>DnD Кампания</title>
     <link rel="stylesheet" href="style.css?v=12">
     <link rel="manifest" href="manifest.json">
-    <meta name="theme-color" content="#191715">
+        <meta name="theme-color" content="#191715">
+    <style>html, body { background-color: #151311; color: #e5e0d7; }</style>
+    <script>
+      // Защита от обрывов загрузки картинок и скриптов (GitHub Pages / частый Ctrl+Shift+R)
+      window.addEventListener('error', function(e) {
+        var el = e && e.target;
+        if (!el || !el.tagName) return;
+        if (el.tagName === 'IMG' && el.src && !el.src.startsWith('data:')) {
+          var tries = parseInt(el.dataset.retry || '0', 10);
+          if (tries < 2) {
+            el.dataset.retry = String(tries + 1);
+            setTimeout(function() {
+              var base = el.src.split('?')[0];
+              el.src = base + '?r=' + (tries + 1) + '_' + Date.now();
+            }, 500 + tries * 700);
+          }
+        } else if (el.tagName === 'SCRIPT' && el.src && el.src.indexOf(location.host) !== -1) {
+          var st = parseInt(el.dataset.retry || '0', 10);
+          if (st < 1) {
+            var ns = document.createElement('script');
+            ns.dataset.retry = '1';
+            ns.src = el.src.split('?')[0] + '?retry=' + Date.now();
+            document.body.appendChild(ns);
+          }
+        }
+      }, true);
+    </script>
 </head>
 <body>
         <h1>⚔️ Кампания: Притишье ⚔️</h1>
@@ -181,8 +207,7 @@
     <script src="world_shop.js?v=78"></script>
     <script src="multiclass.js?v=79"></script>
     <script src="profile_plus.js?v=113"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
-    <script src="dice_fx.js?v=14"></script>
+    <script src="dice_fx.js?v=13"></script>
     <script src="gm_workshop.js?v=82"></script>
     <script src="room_db_engine.js?v=83"></script>
     <script src="sheet_designer.js?v=84"></script>
@@ -197,6 +222,5 @@
     <script src="ui_settings.js?v=76"></script>
     <script src="big_cleanup.js?v=1"></script>
     <script src="bug_reporter.js?v=1"></script>
-
 </body>
 </html>
