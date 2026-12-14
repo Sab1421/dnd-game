@@ -1,5 +1,5 @@
 // ================================================================
-// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАПЫ 7–8 ФИНАЛ v15.1 (dice_fx.js v15.1 — Исправлен синтаксис и откидывание наружу створок Саркофага Куба Повелителя Бездны + 1:1 синхронизация полёта летающих Легендарок в центр с расцветом напольной арены, лучей и 3D-салюта)
+// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАП 9 МИФИКИ Ч.1 — КОСМОС И ВРЕМЯ (dice_fx.js v16.0 — 5 Мификов: Астральная Орбита, Космическая Туманность, Хроно-Сфера Времени, Астролябия Хрономанта, Ядро Божественной Звезды + GPU-параллакс космоса/времени внутри граней + тёмная не-пастельная подложка + 1:1 синхронный вылет в центр)
 // • Мгновенный запуск без лагов: постоянный WebGL-движок (Singleton + фоновый прогрев)
 //   и единый PBR Texture Atlas (2 draw-call вместо 21, кэш атласов на скин+грань)
 // • Полноэкранная 3D-сцена без обрезки деревянно-бархатного лотка на любом мониторе/экране
@@ -758,9 +758,99 @@
     }
 
     // ================================================================
-    // 10 MYTHIC (СЛЕДУЮЩИЙ ЭТАП 7)
+    // 10 СКИНОВ MYTHIC — ЭТАП 9: ЧАСТЬ 1 (КОСМОС И ВРЕМЯ — 5 УНИКАЛЬНЫХ МИФИКОВ v16.0!)
+    // • GPU-параллакс космоса/времени/звёздного ядра ПРЯМО ВНУТРИ граней (MYTHIC_CORE_FRAG)
+    // • Тёмная космическая подложка под ареной (0% пастельности, сверхсочный HDR-контраст!)
+    // • Плавный S-вылет в центр лотка + 1:1 синхронная арена + уникальные 3D-скульптуры без повторов!
     // ================================================================
-    if (id === 'dc_myt_celestial_halo' || id === 'dc_myt_starcore') {
+    if (id === 'dc_myt_astral_orbit') {
+      return {
+        element: 'cosmic', inspectFx: 'star_constellation', impactDecal: 'star_constellation', edgeStyle: 'filigree',
+        tierFx: 'mythic', rollTrail: 'glint', mistType: 'mist', mistCol: '#7c5cff',
+        mythicFieldStyle: 0, mythicDarkBase: true, mythicCoreStyle: 0, mythicBurstKind: 'astral_comets',
+        takeoffLift: 1.06, takeoffMode: 'astral_ascend',
+        epicColA: '#fff4c4', epicColB: '#7c4dff', epicColC: '#2563eb',
+        mythic3dRig: 'mythic_astral_orbit', live3dFx: 'legend_orbit', dieEmPulse: 'holy',
+        glassDepth: 0.79, envMapInt: 2.55, clearcoatRough: 0.02, bevelClearcoat: 1.0, bevelEmInt: 0.42,
+        elemTitle: '🌌 Астральная Орбита: параллакс-космос внутри граней, 2 орбитальных кольца и 3 3D-планеты с кометой', sfxMat: 'arcane', matWeight: 'medium',
+        baseHex: '#0d0924', faceAccent: '#3c2b7a', edgeHex: '#e6d2a2', inkHex: '#fffcf0',
+        inkStroke: 'rgba(10,6,34,0.98)',
+        emissiveHex: '#9c78ff', emissiveInt: 0.56, metalness: 0.08, roughness: 0.04, clearcoat: 1.0,
+        bevelMetal: 0.96, bevelRough: 0.08, iridescence: 0.45,
+        pattern: 'myt_astral_orbit', fontStyle: 'astral', particleCol: '#ffd866', secondCol: '#8b5cf6'
+      };
+    }
+    if (id === 'dc_myt_nebula') {
+      return {
+        element: 'cosmic', inspectFx: 'astral_nebula', impactDecal: 'star_constellation', edgeStyle: 'glow_rim',
+        tierFx: 'mythic', rollTrail: 'glint', mistType: 'mist', mistCol: '#e838b5',
+        mythicFieldStyle: 1, mythicDarkBase: true, mythicCoreStyle: 1, mythicBurstKind: 'nebula_supernova',
+        takeoffLift: 1.00, takeoffMode: 'nebula_drift',
+        epicColA: '#ff36b8', epicColB: '#2563eb', epicColC: '#7c3aed',
+        mythic3dRig: 'mythic_nebula', live3dFx: 'legend_vortex', dieEmPulse: 'holy',
+        glassDepth: 0.77, envMapInt: 2.50, clearcoatRough: 0.02, bevelClearcoat: 1.0, bevelEmInt: 0.46,
+        elemTitle: '🌌 Космическая Туманность: живая 3D-спираль галактики, параллакс-туманность внутри граней и взрыв сверхновой', sfxMat: 'arcane', matWeight: 'medium',
+        baseHex: '#081038', faceAccent: '#35268a', edgeHex: '#b8d4ff', inkHex: '#ffffff',
+        inkStroke: 'rgba(8,10,42,0.98)',
+        emissiveHex: '#d946ef', emissiveInt: 0.58, metalness: 0.06, roughness: 0.04, clearcoat: 1.0,
+        bevelMetal: 0.92, bevelRough: 0.09, iridescence: 0.55,
+        pattern: 'myt_nebula', fontStyle: 'astral', particleCol: '#ff42c2', secondCol: '#38bdf8'
+      };
+    }
+    if (id === 'dc_myt_chrono') {
+      return {
+        element: 'chrono', inspectFx: 'chrono_clock', impactDecal: 'chrono_dial', edgeStyle: 'filigree',
+        tierFx: 'mythic', rollTrail: 'glint', mistType: 'frost', mistCol: '#00e5ff',
+        mythicFieldStyle: 2, mythicDarkBase: true, mythicCoreStyle: 2, mythicBurstKind: 'chrono_shards',
+        takeoffLift: 1.04, takeoffMode: 'chrono_suspend',
+        epicColA: '#00f2ff', epicColB: '#0284c7', epicColC: '#fbbf24',
+        mythic3dRig: 'mythic_chrono_sphere', live3dFx: 'legend_orbit', dieEmPulse: 'holy',
+        glassDepth: 0.78, envMapInt: 2.55, clearcoatRough: 0.02, bevelClearcoat: 1.0, bevelEmInt: 0.44,
+        elemTitle: '⏳ Хроно-Сфера Времени: 3D-сфера времени, пески песочных часов, живой GPU-циферблат со стрелками и стоп-тайм кристаллов', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#071d3d', faceAccent: '#1488b8', edgeHex: '#f0d484', inkHex: '#f0fdff',
+        inkStroke: 'rgba(4,24,52,0.98)',
+        emissiveHex: '#00e5ff', emissiveInt: 0.62, metalness: 0.08, roughness: 0.04, clearcoat: 1.0,
+        bevelMetal: 0.96, bevelRough: 0.08,
+        pattern: 'myt_chrono', fontStyle: 'steampunk', particleCol: '#00eeff', secondCol: '#fbbf24'
+      };
+    }
+    if (id === 'dc_myt_astrolabe') {
+      return {
+        element: 'chrono', inspectFx: 'chrono_clock', impactDecal: 'chrono_dial', edgeStyle: 'metal_rim',
+        tierFx: 'mythic', rollTrail: 'glint', mistType: 'none',
+        mythicFieldStyle: 3, mythicDarkBase: true, mythicBurstKind: 'astrolabe_sparks',
+        takeoffLift: 0.68, takeoffMode: 'astrolabe_hover',
+        epicColA: '#ffd866', epicColB: '#0ea5a0', epicColC: '#9a6820',
+        mythic3dRig: 'mythic_astrolabe', live3dFx: 'legend_orbit', dieEmPulse: 'forge',
+        envMapInt: 2.55, clearcoatRough: 0.03, bevelClearcoat: 1.0, bevelEmInt: 0.34,
+        elemTitle: '🧭 Астролябия Хрономанта: кованая бронзовая обсерватория, планисфера со стрелками компаса, 4 бирюзовые линзы и шестерни', sfxMat: 'metal', matWeight: 'heavy',
+        baseHex: '#122e2d', faceAccent: '#255c54', edgeHex: '#e6be6a', inkHex: '#fff4cc',
+        inkStroke: 'rgba(18,12,4,0.98)',
+        emissiveHex: '#2dd4bf', emissiveInt: 0.44, metalness: 0.42, roughness: 0.14, clearcoat: 0.96,
+        bevelMetal: 0.96, bevelRough: 0.10,
+        pattern: 'myt_astrolabe', fontStyle: 'steampunk', particleCol: '#ffd55e', secondCol: '#14e6d2'
+      };
+    }
+    if (id === 'dc_myt_starcore') {
+      return {
+        element: 'solar', inspectFx: 'solar_halo', impactDecal: 'solar_flare', edgeStyle: 'filigree',
+        tierFx: 'mythic', rollTrail: 'glint', mistType: 'mist', mistCol: '#ffae24',
+        mythicFieldStyle: 4, mythicDarkBase: true, mythicCoreStyle: 4, mythicBurstKind: 'starcore_flares',
+        takeoffLift: 1.12, takeoffMode: 'starcore_ascend',
+        epicColA: '#fffce0', epicColB: '#ff9500', epicColC: '#b42309',
+        mythic3dRig: 'mythic_starcore', live3dFx: 'legend_fire', dieEmPulse: 'lava',
+        glassDepth: 0.78, envMapInt: 2.60, clearcoatRough: 0.02, bevelClearcoat: 1.0, bevelEmInt: 0.52,
+        elemTitle: '🌟 Ядро Божественной Звезды: кипящая фотосфера внутри граней, 6 плазменных протуберанцев и 3 орбитальных мини-солнца', sfxMat: 'fire', matWeight: 'medium',
+        baseHex: '#7a2c06', faceAccent: '#f5a623', edgeHex: '#ffe888', inkHex: '#ffffff',
+        inkStroke: 'rgba(72,22,4,0.98)',
+        emissiveHex: '#ffbe2e', emissiveInt: 0.74, metalness: 0.10, roughness: 0.03, clearcoat: 1.0,
+        bevelMetal: 0.98, bevelRough: 0.07,
+        pattern: 'myt_starcore', fontStyle: 'serif', particleCol: '#ffde59', secondCol: '#ff6b00'
+      };
+    }
+
+    // --- 5 MYTHICS FOR STAGE 10 (Призма, Опал, Солнечный Нимб, Вечная Бездна, Сингулярность) ---
+    if (id === 'dc_myt_celestial_halo') {
       return {
         element: 'solar', inspectFx: 'solar_halo', impactDecal: 'solar_flare', edgeStyle: 'metal_rim',
         live3dFx: 'arcane_orbit',
@@ -770,28 +860,14 @@
         pattern: 'epic_starlight', fontStyle: 'serif', particleCol: '#fef08a', secondCol: '#fbbf24'
       };
     }
-    if (id === 'dc_myt_star_prism' || id === 'dc_myt_astral_orbit' || id === 'dc_myt_nebula') {
+    if (id === 'dc_myt_star_prism') {
       return {
-        element: id === 'dc_myt_star_prism' ? 'starprism' : 'cosmic',
-        inspectFx: id === 'dc_myt_star_prism' ? 'star_constellation' : 'astral_nebula',
-        impactDecal: id === 'dc_myt_star_prism' ? 'star_prism' : 'star_constellation',
+        element: 'starprism', inspectFx: 'star_constellation', impactDecal: 'star_prism',
         edgeStyle: 'glow_rim', live3dFx: 'arcane_orbit',
         elemTitle: '🌌 Астральная призма и небесные созвездия', sfxMat: 'arcane', matWeight: 'medium',
         baseHex: '#252957', faceAccent: '#565c9e', edgeHex: '#b8bfe8', inkHex: '#ffffff',
         emissiveHex: '#7d88e8', emissiveInt: 0.38, metalness: 0.28, roughness: 0.16, clearcoat: 0.78, iridescence: 0.68,
         pattern: 'epic_starlight', fontStyle: 'astral', particleCol: glow, secondCol: '#e0f2fe'
-      };
-    }
-    if (id === 'dc_myt_chrono' || id === 'dc_myt_astrolabe') {
-      const isAst = id === 'dc_myt_astrolabe';
-      return {
-        element: 'chrono', inspectFx: 'chrono_clock', impactDecal: 'chrono_dial', edgeStyle: 'metal_rim',
-        live3dFx: 'arcane_orbit',
-        elemTitle: '⏳ Потоки времени и рунический циферблат', sfxMat: 'metal', matWeight: 'heavy',
-        baseHex: isAst ? '#3b3424' : '#2d475c', faceAccent: isAst ? '#786748' : '#5889a8',
-        edgeHex: isAst ? '#d9be86' : '#a8d6e8', inkHex: '#fff9e6',
-        emissiveHex: isAst ? '#c9a45c' : '#52c4eb', emissiveInt: 0.32, metalness: 0.56, roughness: 0.24, clearcoat: 0.52,
-        pattern: 'clockwork_gears', fontStyle: 'steampunk', particleCol: isAst ? '#e6d1a5' : '#7dd3fc', secondCol: '#fbbf24'
       };
     }
     if (id === 'dc_myt_void_cube' || id === 'dc_myt_eldritch') {
@@ -1002,9 +1078,19 @@
   // используется ТОЛЬКО для физически прозрачных скинов (Лёд, Морское стекло, Кристалл Аметиста, Сапфир, Аквамарин).
   // Полностью исключает «призрачность» и убирает любые грубые каркасы/примитивы!
   function ATTACH_TIER_3D_DETAILS(THREE, mesh, geom, sidesKey, prof, dimmed) {
-    const animParts = { core: null, tempMats: [] };
+    const animParts = { core: null, coreShaderMat: null, tempMats: [] };
     if (dimmed) return animParts;
-    if (typeof prof.glassDepth === 'number' && prof.glassDepth < 0.99) {
+    if (typeof prof.mythicCoreStyle === 'number') {
+      // МИФИЧЕСКОЕ ПАРАЛЛАКС-ЯДРО НА GPU: внутри граней реально видна глубина звёздного космоса / времени / фотосферы!
+      const coreMat = CREATE_MYTHIC_CORE_MAT(THREE, prof.mythicCoreStyle);
+      const coreMesh = new THREE.Mesh(geom, coreMat);
+      coreMesh.scale.setScalar(0.885);
+      coreMesh.renderOrder = 1;
+      mesh.add(coreMesh);
+      animParts.core = coreMesh;
+      animParts.coreShaderMat = coreMat;
+      animParts.tempMats.push(coreMat);
+    } else if (typeof prof.glassDepth === 'number' && prof.glassDepth < 0.99) {
       const coreMat = new THREE.MeshStandardMaterial({
         color: new THREE.Color(prof.innerCoreCol || prof.baseHex),
         emissive: new THREE.Color(prof.innerCoreEm || prof.emissiveHex || '#000000'),
@@ -3321,6 +3407,989 @@
     return items;
   }
 
+  // ================================================================
+  // 2.7. AAA МИФИЧЕСКИЙ 3D-ДВИЖОК v16.0 (ЭТАП 9: КОСМОС И ВРЕМЯ — 5 УНИКАЛЬНЫХ МИФИКОВ!)
+  // • Насыщенные ювелирные HDR-цвета (0% пастельности, глубокая тёмно-космическая подложка!)
+  // • Реальный GPU-параллакс космоса/времени/звезды ВНУТРИ граней (MYTHIC_CORE_FRAG, 100% WebGL1/ANGLE-safe)
+  // • 5 абсолютно неповторяющихся 3D-сцен, HD-текстур и 3D-салютов
+  // ================================================================
+  const MYTHIC_CORE_VERT = `
+    varying vec3 vLocalPos;
+    varying vec3 vWorldPos;
+    varying vec3 vWorldNorm;
+    void main() {
+      vLocalPos = position;
+      vec4 wp = modelMatrix * vec4(position, 1.0);
+      vWorldPos = wp.xyz;
+      vWorldNorm = normalize(mat3(modelMatrix) * normal);
+      gl_Position = projectionMatrix * viewMatrix * wp;
+    }
+  `;
+
+  const MYTHIC_CORE_FRAG = `
+    precision mediump float;
+    varying vec3 vLocalPos;
+    varying vec3 vWorldPos;
+    varying vec3 vWorldNorm;
+    uniform float uTime;
+    uniform float uStyle;
+
+    float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+    float noise2(vec2 p) {
+      vec2 i = floor(p); vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    float fbm2(vec2 p) {
+      float v = 0.0; float a = 0.5;
+      for (int i = 0; i < 4; i++) {
+        v += a * noise2(p);
+        p = p * 2.05 + vec2(13.7, 7.3);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    void main() {
+      vec3 V = normalize(cameraPosition - vWorldPos);
+      vec3 N = normalize(vWorldNorm);
+      float ndv = clamp(dot(N, V), 0.0, 1.0);
+      float rim = pow(max(0.0001, 1.0 - ndv), 2.2);
+
+      // Преломлённый луч глубины внутри кристалла (создаёт настоящий 3D-параллакс бездонного космоса!)
+      vec3 R = normalize(vLocalPos - V * 0.42);
+      vec2 p1 = R.xy / (abs(R.z) + 0.55);
+      vec2 p2 = R.xz / (abs(R.y) + 0.55);
+      vec2 sp = p1 * 0.65 + p2 * 0.55;
+
+      vec3 col = vec3(0.0);
+
+      if (uStyle < 0.5) {
+        // 0: Астральная Орбита — глубокий индиго-космос, 2 слоя параллакс-звёзд и золотые орбитальные полосы!
+        float neb = fbm2(sp * 2.4 + vec2(uTime * 0.12, -uTime * 0.09));
+        float st1 = pow(max(0.0001, noise2(sp * 16.0 + vec2(uTime * 0.05, 0.0))), 11.0);
+        float st2 = pow(max(0.0001, noise2(p2 * 26.0 - vec2(0.0, uTime * 0.07))), 13.0);
+        float orbitBand = exp(-abs(sin(sp.x * 5.0 + sp.y * 3.0 - uTime * 0.6)) * 10.0);
+        col = vec3(0.03, 0.02, 0.14) + vec3(0.28, 0.14, 0.68) * neb * 0.85
+            + vec3(0.22, 0.52, 1.00) * rim * 0.55
+            + vec3(1.00, 0.84, 0.42) * (orbitBand * 0.42 + st2 * 2.4)
+            + vec3(0.95, 0.97, 1.00) * st1 * 2.6;
+      } else if (uStyle < 1.5) {
+        // 1: Космическая Туманность — насыщенная сапфирово-пурпурная спиральная туманность + яркие звёзды!
+        float ang = atan(sp.y, sp.x);
+        float rad = length(sp);
+        float sw = ang + rad * 2.6 - uTime * 0.45;
+        float nA = fbm2(vec2(cos(sw), sin(sw)) * (rad * 2.2 + 0.8) + uTime * 0.16);
+        float nB = fbm2(sp * 3.8 - vec2(uTime * 0.18, uTime * 0.12));
+        float st = pow(max(0.0001, noise2(sp * 22.0 + uTime * 0.04)), 12.0);
+        vec3 deepSpace = vec3(0.02, 0.04, 0.18);
+        vec3 royalBlue = vec3(0.10, 0.36, 0.96);
+        vec3 hotMag    = vec3(0.96, 0.14, 0.68);
+        col = mix(deepSpace, royalBlue, smoothstep(0.22, 0.72, nA))
+            + hotMag * smoothstep(0.36, 0.78, nB) * 0.92
+            + vec3(0.45, 0.88, 1.00) * rim * 0.48
+            + vec3(1.0, 0.96, 1.0) * st * 2.8;
+      } else if (uStyle < 2.5) {
+        // 2: Хроно-Сфера Времени — электрически-голубая параллакс-воронка времени + золотые часовые деления!
+        float rad = length(sp);
+        float ang = atan(sp.y, sp.x);
+        float ring1 = exp(-abs(fract(rad * 2.6 - uTime * 0.42) - 0.5) * 14.0);
+        float ticks = pow(max(0.0001, 0.5 + 0.5 * cos(ang * 12.0 + uTime * 0.55)), 12.0);
+        float n = fbm2(sp * 3.2 - uTime * 0.32);
+        col = vec3(0.02, 0.12, 0.28) + vec3(0.0, 0.72, 0.98) * (n * 0.70 + ring1 * 0.95)
+            + vec3(1.0, 0.82, 0.28) * (ticks * 0.62 + rim * 0.38)
+            + vec3(0.75, 0.98, 1.0) * rim * 0.55;
+      } else {
+        // 4: Ядро Божественной Звезды — кипящая раскалённая фотосфера живой звезды!
+        float n1 = fbm2(sp * 3.6 + vec2(uTime * 0.38, -uTime * 0.28));
+        float n2 = fbm2(sp * 7.2 - vec2(uTime * 0.52, uTime * 0.42));
+        float gran = n1 * 0.62 + n2 * 0.38;
+        float flare = exp(-abs(n1 - n2) * 14.0);
+        vec3 deepSolar = vec3(0.72, 0.22, 0.02);
+        vec3 goldSolar = vec3(1.00, 0.68, 0.08);
+        vec3 hotCore   = vec3(1.00, 0.97, 0.76);
+        col = mix(deepSolar, goldSolar, smoothstep(0.22, 0.65, gran))
+            + hotCore * (smoothstep(0.56, 0.86, gran) * 0.92 + flare * 0.58 + rim * 0.45);
+      }
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+
+  // Тёмная космическая подложка под Мифическими аренами (строго внутри 8-угольника — УБИРАЕТ пастельность!)
+  const MYTHIC_DARK_BASE_FRAG = `
+    precision mediump float;
+    varying vec2 vUv;
+    varying vec3 vWorldPos;
+    uniform float uOpacity;
+    uniform vec3 uTint;
+    void main() {
+      float octD = max(max(abs(vWorldPos.x), abs(vWorldPos.z)), (abs(vWorldPos.x) + abs(vWorldPos.z)) * 0.70710678);
+      float trayMask = smoothstep(3.22, 2.90, octD);
+      if (trayMask < 0.01) discard;
+      vec2 p = vUv * 2.0 - 1.0;
+      float r = length(p);
+      if (r > 1.0) discard;
+      float a = smoothstep(1.0, 0.16, r) * uOpacity * trayMask;
+      gl_FragColor = vec4(uTint, a);
+    }
+  `;
+
+  // GLSL-шейдер Мифических Арен на бархате (5 сверхконтрастных не-пастельных режимов Этапа 9!)
+  const MYTHIC_FIELD_FRAG = `
+    precision mediump float;
+    varying vec2 vUv;
+    varying vec3 vWorldPos;
+    uniform float uTime;
+    uniform float uStyle;
+    uniform float uAlpha;
+    uniform vec3 uColA;
+    uniform vec3 uColB;
+    uniform vec3 uColC;
+
+    float sq(float x) { return x * x; }
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+    float noise(vec2 p) {
+      vec2 i = floor(p); vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+    float fbm(vec2 p) {
+      float v = 0.0; float amp = 0.5;
+      for (int i = 0; i < 4; i++) {
+        v += amp * noise(p);
+        p = p * 2.05 + vec2(11.7, 6.3);
+        amp *= 0.5;
+      }
+      return v;
+    }
+    float sdSeg(vec2 p, vec2 a, vec2 b) {
+      vec2 pa = p - a, ba = b - a;
+      float h = clamp(dot(pa, ba) / max(0.0001, dot(ba, ba)), 0.0, 1.0);
+      return length(pa - ba * h);
+    }
+    mat2 rot2(float a) {
+      float c = cos(a), s = sin(a);
+      return mat2(c, -s, s, c);
+    }
+
+    void main() {
+      // Строгая маска 8-угольного лотка в мировых координатах!
+      float octD = max(max(abs(vWorldPos.x), abs(vWorldPos.z)), (abs(vWorldPos.x) + abs(vWorldPos.z)) * 0.70710678);
+      float trayMask = smoothstep(3.22, 2.88, octD);
+      if (trayMask < 0.01) discard;
+
+      vec2 p = vUv * 2.0 - 1.0;
+      float r = length(p);
+      if (r > 1.0) discard;
+      float ang = atan(p.y, p.x);
+      float edgeFade = smoothstep(1.0, 0.15, r);
+      float coreGlow = exp(-r * r * 5.2);
+
+      vec3 col = vec3(0.0);
+      float alpha = 0.0;
+
+      if (uStyle < 0.5) {
+        // 0: АСТРАЛЬНАЯ ОРБИТА — глубокая сапфирово-золотая Звёздная Карта Зодиака + мерцающие созвездия!
+        float n = fbm(p * 3.8 - vec2(uTime * 0.18, -uTime * 0.14));
+        float rOut = exp(-sq((r - 0.84) * 34.0));
+        float rMid = exp(-sq((r - 0.62) * 32.0));
+        float rIn  = exp(-sq((r - 0.36) * 30.0));
+        // 12 зодиакальных делений между внешним и средним кольцом
+        float zodBand = smoothstep(0.60, 0.65, r) * (1.0 - smoothstep(0.81, 0.86, r));
+        float zodSpokes = pow(max(0.0001, 0.5 + 0.5 * cos(ang * 12.0 - uTime * 0.32)), 18.0) * zodBand;
+        // 6-лучевая небесная звезда-навигатор
+        vec2 rp = rot2(uTime * 0.14) * p;
+        float navStar = pow(max(0.0001, 0.5 + 0.5 * cos(atan(rp.y, rp.x) * 6.0)), 14.0) * smoothstep(0.84, 0.14, r);
+        // Точечные бриллиантовые звёзды (2 слоя мерцания)
+        float st1 = pow(max(0.0001, noise(p * 22.0 + vec2(uTime * 0.08, 0.0))), 11.0) * edgeFade;
+        float st2 = pow(max(0.0001, noise(p * 34.0 - vec2(0.0, uTime * 0.10))), 13.0) * edgeFade;
+        vec3 deepIndigo = vec3(0.14, 0.08, 0.48);
+        vec3 vividViol  = vec3(0.54, 0.24, 1.00);
+        vec3 royalGold  = vec3(1.00, 0.82, 0.34);
+        col = mix(deepIndigo, vividViol, n * 0.72 + navStar * 0.4) * (0.65 * edgeFade)
+            + royalGold * (rOut * 1.15 + rMid * 0.92 + rIn * 0.72 + zodSpokes * 1.35 + navStar * 0.65)
+            + vec3(0.85, 0.94, 1.00) * (st1 * 3.2 + st2 * 2.8 + coreGlow * 0.58);
+        alpha = clamp((n * 0.42 * edgeFade + rOut * 0.92 + rMid * 0.82 + rIn * 0.68 + zodSpokes * 0.88 + navStar * 0.46 + (st1 + st2) * 1.4 + coreGlow * 0.50) * uAlpha, 0.0, 0.96);
+
+      } else if (uStyle < 1.5) {
+        // 1: КОСМИЧЕСКАЯ ТУМАННОСТЬ — 3-рукавная логарифмическая Спиральная Галактика (насыщенный сапфир + ультрафиолет + горячая маджента!)
+        float sw = ang + 3.8 * log(r + 0.14) - uTime * 0.72;
+        float arm1 = pow(max(0.0001, 0.5 + 0.5 * sin(sw * 3.0)), 2.8);
+        float arm2 = pow(max(0.0001, 0.5 + 0.5 * sin(sw * 3.0 + 1.85)), 3.4);
+        vec2 rotP = rot2(-uTime * 0.22) * p;
+        float n1 = fbm(rotP * 3.6 + vec2(uTime * 0.14, -uTime * 0.12));
+        float n2 = fbm(rotP * 7.4 - vec2(uTime * 0.22, uTime * 0.16));
+        float dustLane = exp(-abs(n2 - 0.52) * 16.0) * edgeFade;
+        float stars = pow(max(0.0001, noise(rotP * 28.0 + uTime * 0.06)), 11.0) * edgeFade;
+        float outerRing = exp(-sq((r - 0.82 + (n1 - 0.5) * 0.06) * 22.0));
+        vec3 deepBlue   = vec3(0.06, 0.26, 0.96);
+        vec3 hotMagenta = vec3(1.00, 0.14, 0.70);
+        vec3 cyanCore   = vec3(0.32, 0.92, 1.00);
+        col = deepBlue * (arm1 * 1.25 + n1 * 0.55)
+            + hotMagenta * (arm2 * 1.18 + dustLane * 0.72 + outerRing * 0.82)
+            + cyanCore * (coreGlow * 0.95 + outerRing * 0.45)
+            + vec3(1.0, 0.96, 1.0) * stars * 3.6;
+        alpha = clamp(((arm1 * 0.82 + arm2 * 0.74 + n1 * 0.34 + dustLane * 0.42) * edgeFade + outerRing * 0.72 + stars * 1.6 + coreGlow * 0.65) * uAlpha, 0.0, 0.96);
+
+      } else if (uStyle < 2.5) {
+        // 2: ХРОНО-СФЕРА ВРЕМЕНИ — БРИТВЕННО-ЧЁТКИЙ ЦИФЕРБЛАТ ВРЕМЕНИ С 12 ЧАСАМИ, 60 ДЕЛЕНИЯМИ И 2 ДВИЖУЩИМИСЯ СТРЕЛКАМИ НА GPU!
+        float n = fbm(p * 4.0 + uTime * 0.22);
+        float rimOut = exp(-sq((r - 0.86) * 38.0));
+        float rimMid = exp(-sq((r - 0.72) * 36.0));
+        float rimIn  = exp(-sq((r - 0.46) * 34.0));
+        // 12 жирных золотых часовых меток и 60 тонких электрически-голубых минутных делений!
+        float bandHr  = smoothstep(0.70, 0.74, r) * (1.0 - smoothstep(0.83, 0.87, r));
+        float bandMin = smoothstep(0.78, 0.81, r) * (1.0 - smoothstep(0.84, 0.87, r));
+        float hrTicks  = pow(max(0.0001, 0.5 + 0.5 * cos(ang * 12.0)), 22.0) * bandHr;
+        float minTicks = pow(max(0.0001, 0.5 + 0.5 * cos(ang * 60.0)), 18.0) * bandMin;
+        // Внутренние зубья вращающегося хроно-механизма
+        float gearBand = smoothstep(0.42, 0.47, r) * (1.0 - smoothstep(0.56, 0.61, r));
+        float gearTeeth = pow(max(0.0001, 0.5 + 0.5 * cos(ang * 24.0 + uTime * 1.6)), 12.0) * gearBand;
+        // ДВЕ РЕАЛЬНО ДВИЖУЩИЕСЯ СТРЕЛКИ ЧАСОВ НА GPU!
+        float aFast = -uTime * 1.45;
+        float aSlow = -uTime * 0.28 + 1.2;
+        float dFast = sdSeg(p, vec2(0.0), vec2(cos(aFast), sin(aFast)) * 0.72);
+        float dSlow = sdSeg(p, vec2(0.0), vec2(cos(aSlow), sin(aSlow)) * 0.48);
+        float handFast = exp(-dFast * 56.0);
+        float handSlow = exp(-dSlow * 44.0);
+        float pulseWave = exp(-sq((r - fract(uTime * 0.36) * 0.88) * 20.0)) * edgeFade;
+
+        vec3 elecCyan = vec3(0.00, 0.90, 1.00);
+        vec3 deepBlue = vec3(0.04, 0.24, 0.78);
+        vec3 chronoGold = vec3(1.00, 0.80, 0.22);
+        col = deepBlue * (n * 0.52 * edgeFade)
+            + elecCyan * (rimMid * 1.05 + minTicks * 0.95 + gearTeeth * 1.05 + handFast * 1.55 + pulseWave * 0.72 + coreGlow * 0.55)
+            + chronoGold * (rimOut * 1.15 + rimIn * 0.88 + hrTicks * 1.45 + handSlow * 1.45);
+        alpha = clamp((rimOut * 0.92 + rimMid * 0.88 + rimIn * 0.76 + hrTicks * 0.95 + minTicks * 0.68 + gearTeeth * 0.74 + handFast * 0.96 + handSlow * 0.94 + pulseWave * 0.48 + n * 0.28 * edgeFade) * uAlpha, 0.0, 0.96);
+
+      } else if (uStyle < 3.5) {
+        // 3: АСТРОЛЯБИЯ ХРОНОМАНТА — СТЕРЕОГРАФИЧЕСКАЯ ПЛАНИСФЕРА ОБСЕРВАТОРИИ (эксцентричные круги высот + 24 азимута + изумрудная бирюза и золото!)
+        vec2 rp = rot2(uTime * 0.16) * p;
+        float rOut = exp(-sq((r - 0.86) * 38.0));
+        float rBezel = exp(-sq((r - 0.74) * 34.0));
+        // Эксцентричные стереографические окружности настоящей астролябии!
+        float ecc1 = exp(-sq((length(rp - vec2(0.16, 0.08)) - 0.54) * 34.0));
+        float ecc2 = exp(-sq((length(rp - vec2(-0.18, -0.10)) - 0.42) * 34.0));
+        float ecc3 = exp(-sq((length(rp - vec2(0.0, 0.22)) - 0.34) * 32.0));
+        // 24 тонких азимутальных деления компаса + 4 главные стороны света (N/S/E/W)
+        float degBand = smoothstep(0.73, 0.76, r) * (1.0 - smoothstep(0.84, 0.87, r));
+        float degTicks = pow(max(0.0001, 0.5 + 0.5 * cos(ang * 24.0 - uTime * 0.16)), 18.0) * degBand;
+        float cardinal = pow(max(0.0001, 0.5 + 0.5 * cos(atan(rp.y, rp.x) * 4.0)), 24.0) * smoothstep(0.86, 0.22, r);
+        float n = fbm(p * 3.8 + uTime * 0.18);
+        vec3 brassGold = vec3(1.00, 0.78, 0.26);
+        vec3 verdTeal  = vec3(0.04, 0.88, 0.76);
+        vec3 darkBronz = vec3(0.28, 0.16, 0.04);
+        col = darkBronz * (n * 0.55 * edgeFade)
+            + brassGold * (rOut * 1.18 + rBezel * 0.92 + degTicks * 1.35 + cardinal * 1.15)
+            + verdTeal * (ecc1 * 1.12 + ecc2 * 0.98 + ecc3 * 0.85 + coreGlow * 0.62);
+        alpha = clamp((rOut * 0.92 + rBezel * 0.84 + ecc1 * 0.88 + ecc2 * 0.82 + ecc3 * 0.74 + degTicks * 0.88 + cardinal * 0.82 + n * 0.28 * edgeFade + coreGlow * 0.45) * uAlpha, 0.0, 0.96);
+
+      } else {
+        // 4: ЯДРО БОЖЕСТВЕННОЙ ЗВЕЗДЫ — КИПЯЩАЯ ФОТОСФЕРА, 6 ВИХРЕВЫХ ПРОТУБЕРАНЦЕВ И КОРОНА СВЕРХНОВОЙ (насыщенное солнце, 0 бледности!)
+        float sw = ang + r * 2.2 - uTime * 0.88;
+        float n1 = fbm(vec2(cos(sw), sin(sw)) * r * 3.2 + uTime * 0.42);
+        float n2 = fbm(p * 6.8 - vec2(uTime * 0.55, -uTime * 0.45));
+        float prom = pow(max(0.0001, 0.5 + 0.5 * sin(ang * 6.0 - r * 5.2 - uTime * 2.2 + n1 * 3.8)), 3.2) * edgeFade;
+        float coronaRing = exp(-sq((r - 0.76 + (n1 - 0.5) * 0.09) * 20.0));
+        float cmeWave = exp(-sq((r - fract(uTime * 0.44) * 0.94) * 18.0)) * edgeFade;
+        float flares = exp(-abs(n1 - n2) * 20.0) * edgeFade;
+        vec3 deepSolar = vec3(0.86, 0.22, 0.02);
+        vec3 moltenGld = vec3(1.00, 0.66, 0.06);
+        vec3 incandWht = vec3(1.00, 0.96, 0.72);
+        col = deepSolar * (n1 * 0.85 + prom * 0.70)
+            + moltenGld * (prom * 1.15 + coronaRing * 1.15 + cmeWave * 0.85)
+            + incandWht * (flares * 0.95 + coreGlow * 1.05 + coronaRing * 0.45);
+        alpha = clamp(((prom * 0.84 + n1 * 0.45 + flares * 0.65 + cmeWave * 0.55) * edgeFade + coronaRing * 0.88 + coreGlow * 0.78) * uAlpha, 0.0, 0.96);
+      }
+
+      gl_FragColor = vec4(col, clamp(alpha * trayMask, 0.0, 0.96));
+    }
+  `;
+
+  // Объёмный GLSL-шейдер для 3D-эффектов Мификов (0=туманность, 1=Хроно-Сфера с сеткой меридианов, 2=солнечный протуберанец!)
+  const MYTHIC_VOL_FRAG = `
+    precision mediump float;
+    varying vec2 vUv;
+    varying vec3 vNormal;
+    varying vec3 vViewDir;
+    uniform float uTime;
+    uniform float uMode;
+    uniform vec3 uColA;
+    uniform vec3 uColB;
+    uniform float uOpacity;
+
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float noise(vec2 p) {
+      vec2 i = floor(p); vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+    }
+
+    void main() {
+      float ndv = abs(dot(normalize(vNormal), normalize(vViewDir)));
+      float fres = pow(max(0.0001, 1.0 - ndv), 2.0);
+      if (uMode < 0.5) {
+        // 0: Насыщенная 3D-лента Космической Туманности (глубокий поток + звёздная пыль)
+        float endFade = smoothstep(0.0, 0.16, vUv.x) * (1.0 - smoothstep(0.84, 1.0, vUv.x));
+        float n1 = noise(vec2(vUv.x * 8.0 - uTime * 1.9, vUv.y * 4.2 + uTime * 0.6));
+        float n2 = noise(vec2(vUv.x * 16.0 - uTime * 3.1, vUv.y * 7.0 - uTime * 0.8));
+        float sp = pow(max(0.0001, n2), 5.0);
+        vec3 col = mix(uColB, uColA, n1 * 0.72 + fres * 0.35) + vec3(1.0) * sp * 1.6;
+        float a = endFade * (0.42 + 0.58 * n1) * (0.45 + 0.55 * fres) * uOpacity;
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.94));
+      } else if (uMode < 1.5) {
+        // 1: Прозрачная Хроно-Сфера Времени (чистейший центр для читаемости цифры + яркий Fresnel-край + сетка меридианов!)
+        float lat = exp(-abs(sin(vUv.y * 18.8495 - uTime * 0.7)) * 22.0);
+        float lon = exp(-abs(sin(vUv.x * 37.6991 + uTime * 0.45)) * 26.0);
+        float grid = max(lat, lon) * (0.35 + 0.65 * fres);
+        float pulse = 0.78 + 0.22 * sin(uTime * 3.2 - vUv.y * 6.0);
+        vec3 col = mix(uColB, uColA, fres * 0.65 + grid * 0.75) * pulse;
+        float a = (fres * 0.78 + grid * 0.52) * uOpacity;
+        if (a < 0.02) discard;
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.88));
+      } else {
+        // 2: Кипящий солнечный протуберанец Ядра Божественной Звезды!
+        float endFade = smoothstep(0.0, 0.14, vUv.x) * (1.0 - smoothstep(0.86, 1.0, vUv.x));
+        float flow = noise(vec2(vUv.x * 9.0 - uTime * 4.2, vUv.y * 5.0 + uTime * 1.1));
+        float hot = pow(max(0.0001, flow), 1.4);
+        vec3 col = mix(uColB, uColA, hot * 0.82 + fres * 0.45) + vec3(1.0, 0.98, 0.85) * hot * 0.55;
+        float a = endFade * (0.62 + 0.38 * hot) * uOpacity;
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.96));
+      }
+    }
+  `;
+
+  function CREATE_MYTHIC_CORE_MAT(THREE, styleIdx = 0) {
+    return new THREE.ShaderMaterial({
+      vertexShader: MYTHIC_CORE_VERT,
+      fragmentShader: MYTHIC_CORE_FRAG,
+      uniforms: { uTime: { value: 0 }, uStyle: { value: styleIdx } }
+    });
+  }
+
+  function CREATE_MYTHIC_DARK_BASE_MAT(THREE, tintHex = '#040410', opacity = 0.86) {
+    return new THREE.ShaderMaterial({
+      vertexShader: EPIC_FIELD_VERT,
+      fragmentShader: MYTHIC_DARK_BASE_FRAG,
+      uniforms: { uOpacity: { value: opacity }, uTint: { value: new THREE.Color(tintHex) } },
+      transparent: true, depthWrite: false
+    });
+  }
+
+  function CREATE_MYTHIC_FIELD_MAT(THREE, prof) {
+    return new THREE.ShaderMaterial({
+      vertexShader: EPIC_FIELD_VERT,
+      fragmentShader: MYTHIC_FIELD_FRAG,
+      uniforms: {
+        uTime:  { value: 0 },
+        uStyle: { value: prof.mythicFieldStyle ?? 0 },
+        uAlpha: { value: 0.98 },
+        uColA:  { value: new THREE.Color(prof.epicColA || '#ffffff') },
+        uColB:  { value: new THREE.Color(prof.epicColB || '#7c3aed') },
+        uColC:  { value: new THREE.Color(prof.epicColC || '#fbbf24') }
+      },
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+  }
+
+  function CREATE_MYTHIC_VOL_MAT(THREE, mode, colA, colB, opacity = 0.88, doubleSide = true) {
+    return new THREE.ShaderMaterial({
+      vertexShader: EPIC_RIBBON_VERT,
+      fragmentShader: MYTHIC_VOL_FRAG,
+      uniforms: {
+        uTime:    { value: 0 },
+        uMode:    { value: mode },
+        uColA:    { value: new THREE.Color(colA) },
+        uColB:    { value: new THREE.Color(colB) },
+        uOpacity: { value: opacity }
+      },
+      transparent: true, depthWrite: false,
+      side: doubleSide ? THREE.DoubleSide : THREE.FrontSide,
+      blending: THREE.AdditiveBlending
+    });
+  }
+
+  // HD-текстуры для 3D-деталей Мификов (Космос и Время)
+  function GET_MYTHIC_PROP_TEX(THREE, key) {
+    const cKey = 'mprop_' + key;
+    if (EPIC_SPRITE_CACHE[cKey]) return EPIC_SPRITE_CACHE[cKey];
+    const cv = document.createElement('canvas');
+    let tex;
+    if (key === 'astral_ring_band') {
+      // Тонкая звёздная полоса орбиты с золотыми делениями и созвездиями!
+      cv.width = 512; cv.height = 64;
+      const c = cv.getContext('2d');
+      const g = c.createLinearGradient(0, 0, 0, 64);
+      g.addColorStop(0, 'rgba(130,90,255,0)');
+      g.addColorStop(0.28, 'rgba(150,120,255,0.45)');
+      g.addColorStop(0.5, 'rgba(255,245,200,0.96)');
+      g.addColorStop(0.72, 'rgba(120,170,255,0.45)');
+      g.addColorStop(1, 'rgba(80,60,220,0)');
+      c.fillStyle = g; c.fillRect(0, 0, 512, 64);
+      c.fillStyle = '#fff9d6';
+      for (let x = 0; x < 512; x += 16) {
+        const h = (x % 64 === 0) ? 26 : 12;
+        c.fillRect(x, 32 - h / 2, 2.2, h);
+      }
+      tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+      tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(3, 1);
+    } else if (key === 'astrolabe_bezel') {
+      // Античная гравированная латунная шкала градусов и рун для Астролябии Хрономанта!
+      cv.width = 512; cv.height = 64;
+      const c = cv.getContext('2d');
+      const bg = c.createLinearGradient(0, 0, 0, 64);
+      bg.addColorStop(0, '#5e3c14'); bg.addColorStop(0.3, '#c89b44');
+      bg.addColorStop(0.5, '#fae08c'); bg.addColorStop(0.7, '#b58434'); bg.addColorStop(1, '#472c0c');
+      c.fillStyle = bg; c.fillRect(0, 0, 512, 64);
+      c.fillStyle = '#241406';
+      for (let x = 0; x < 512; x += 8) {
+        const h = (x % 32 === 0) ? 28 : 14;
+        c.fillRect(x, 6, 2.2, h);
+        c.fillRect(x, 58 - h, 2.2, h);
+      }
+      c.strokeStyle = '#14e6d2'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(0, 32); c.lineTo(512, 32); c.stroke();
+      tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+      tex.wrapS = THREE.RepeatWrapping; tex.repeat.set(4, 1);
+    } else if (key === 'starcore_flare_disc') {
+      // 8-лучевая бритвенно-резкая солнечная вспышка Ядра Божественной Звезды!
+      cv.width = 256; cv.height = 256;
+      const c = cv.getContext('2d');
+      const rg = c.createRadialGradient(128, 128, 4, 128, 128, 124);
+      rg.addColorStop(0, 'rgba(255,255,240,1)');
+      rg.addColorStop(0.22, 'rgba(255,220,90,0.88)');
+      rg.addColorStop(0.55, 'rgba(255,120,10,0.28)');
+      rg.addColorStop(1, 'rgba(255,80,0,0)');
+      c.fillStyle = rg; c.fillRect(0, 0, 256, 256);
+      c.save(); c.translate(128, 128);
+      for (let k = 0; k < 8; k++) {
+        c.rotate(Math.PI / 4);
+        const len = k % 2 === 0 ? 124 : 90;
+        const w = k % 2 === 0 ? 7 : 4.5;
+        const lg = c.createLinearGradient(0, 0, len, 0);
+        lg.addColorStop(0, 'rgba(255,255,240,0.98)');
+        lg.addColorStop(0.42, 'rgba(255,195,48,0.68)');
+        lg.addColorStop(1, 'rgba(255,95,0,0)');
+        c.fillStyle = lg;
+        c.beginPath(); c.moveTo(0, -w); c.lineTo(len, 0); c.lineTo(0, w); c.closePath(); c.fill();
+      }
+      c.restore();
+      tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding;
+    } else {
+      tex = GET_EPIC_STAR_SPRITE(THREE);
+    }
+    EPIC_SPRITE_CACHE[cKey] = tex;
+    return tex;
+  }
+
+  function GET_MYTHIC_GEOM(THREE, key) {
+    if (EPIC_GEOM_CACHE[key]) return EPIC_GEOM_CACHE[key];
+    let g;
+    if (key === 'mythic_field_plane') {
+      g = new THREE.PlaneGeometry(4.15, 4.15);
+    } else if (key === 'mythic_dark_plane') {
+      g = new THREE.PlaneGeometry(4.35, 4.35);
+    } else if (key === 'astral_orrery_ring') {
+      g = new THREE.TorusGeometry(1.72, 0.036, 10, 72);
+    } else if (key === 'astral_ribbon_band') {
+      g = new THREE.CylinderGeometry(1.74, 1.74, 0.16, 64, 1, true);
+    } else if (key === 'planet_sphere') {
+      g = new THREE.SphereGeometry(0.16, 16, 14);
+    } else if (key === 'saturn_ring') {
+      g = new THREE.RingGeometry(0.22, 0.34, 32);
+      g.rotateX(Math.PI / 2);
+    } else if (key === 'comet_tail') {
+      const pts = [];
+      for (let i = 0; i <= 18; i++) {
+        const t = i / 18;
+        const a = -t * 0.92;
+        pts.push(new THREE.Vector3(Math.cos(a) * 1.62, Math.sin(t * Math.PI) * 0.12, Math.sin(a) * 1.62));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      g = new THREE.TubeGeometry(curve, 24, 0.055, 6, false);
+      const pos = g.attributes.position, uv = g.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const u = uv.getX(i);
+        const cPt = curve.getPoint(Math.min(1, Math.max(0, u)));
+        const taper = Math.max(0.05, 1.0 - u * 0.92);
+        pos.setXYZ(i, cPt.x + (pos.getX(i) - cPt.x) * taper, cPt.y + (pos.getY(i) - cPt.y) * taper, cPt.z + (pos.getZ(i) - cPt.z) * taper);
+      }
+      g.computeVertexNormals();
+    } else if (key === 'nebula_arm_ribbon') {
+      // Широкий грациозный 3D-рукав туманности (на расстоянии 1.52..1.92 от центра — не мешает цифре!)
+      const pts = [];
+      for (let i = 0; i <= 42; i++) {
+        const t = i / 42;
+        const a = t * Math.PI * 2.15;
+        const rad = 1.52 + Math.sin(t * Math.PI) * 0.34;
+        const y = -0.35 + t * 0.95 + Math.sin(t * Math.PI * 3.0) * 0.14;
+        pts.push(new THREE.Vector3(Math.cos(a) * rad, y, Math.sin(a) * rad));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      g = new THREE.TubeGeometry(curve, 52, 0.135, 8, false);
+    } else if (key === 'chrono_bubble') {
+      g = new THREE.SphereGeometry(1.58, 32, 24);
+    } else if (key === 'chrono_hand_long') {
+      const sh = new THREE.Shape();
+      sh.moveTo(-0.04, 0); sh.lineTo(0.04, 0); sh.lineTo(0.015, 1.28); sh.lineTo(0, 1.44); sh.lineTo(-0.015, 1.28); sh.closePath();
+      g = new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false });
+      g.rotateX(-Math.PI / 2);
+      g.translate(0, 0.02, 0);
+    } else if (key === 'chrono_hand_short') {
+      const sh = new THREE.Shape();
+      sh.moveTo(-0.055, 0); sh.lineTo(0.055, 0); sh.lineTo(0.025, 0.86); sh.lineTo(0, 1.02); sh.lineTo(-0.025, 0.86); sh.closePath();
+      g = new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: false });
+      g.rotateX(-Math.PI / 2);
+      g.translate(0, 0.04, 0);
+    } else if (key === 'astrolabe_meridian_arch') {
+      // Кованая бронзовая полуарка обсерватории (идёт от пола вверх и загибается к кубу!)
+      const pts = [];
+      for (let i = 0; i <= 20; i++) {
+        const t = i / 20;
+        const ang = t * Math.PI * 0.48;
+        pts.push(new THREE.Vector3(Math.cos(ang) * 1.78, Math.sin(ang) * 1.18 + 0.04, 0));
+      }
+      g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.068, 7, false);
+    } else if (key === 'astrolabe_band') {
+      g = new THREE.CylinderGeometry(1.56, 1.56, 0.18, 56, 1, true);
+    } else if (key === 'compass_needle') {
+      const sh = new THREE.Shape();
+      sh.moveTo(0, 0); sh.lineTo(0.11, 0.16); sh.lineTo(0, 0.62); sh.lineTo(-0.11, 0.16); sh.closePath();
+      g = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 1 });
+      g.rotateX(-Math.PI / 2);
+      g.computeVertexNormals();
+    } else if (key === 'solar_prominence_arc') {
+      // Дуга магнитного солнечного протуберанца (выходит из звезды и петлёй возвращается обратно!)
+      const pts = [];
+      for (let i = 0; i <= 26; i++) {
+        const t = i / 26;
+        const a = (t - 0.5) * 1.35;
+        const bulge = Math.sin(t * Math.PI);
+        const rad = 1.06 + bulge * 0.88;
+        const y = (t - 0.5) * 0.55 + Math.sin(t * Math.PI * 2.0) * 0.18;
+        pts.push(new THREE.Vector3(Math.cos(a) * rad, y, Math.sin(a) * rad));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      g = new THREE.TubeGeometry(curve, 32, 0.082, 8, false);
+      const pos = g.attributes.position, uv = g.attributes.uv;
+      for (let i = 0; i < pos.count; i++) {
+        const u = uv.getX(i);
+        const cPt = curve.getPoint(Math.min(1, Math.max(0, u)));
+        const sc = 0.42 + Math.sin(u * Math.PI) * 0.72;
+        pos.setXYZ(i, cPt.x + (pos.getX(i) - cPt.x) * sc, cPt.y + (pos.getY(i) - cPt.y) * sc, cPt.z + (pos.getZ(i) - cPt.z) * sc);
+      }
+      g.computeVertexNormals();
+    } else if (key === 'star_diamond_4') {
+      const pts = [
+        new THREE.Vector2(0.001, -0.22),
+        new THREE.Vector2(0.10,   0.0),
+        new THREE.Vector2(0.001,  0.22)
+      ];
+      g = new THREE.LatheGeometry(pts, 4);
+      g.computeVertexNormals();
+    } else if (key === 'starcore_disc') {
+      g = new THREE.PlaneGeometry(3.8, 3.8);
+    } else {
+      g = GET_LEGEND_GEOM(THREE, key);
+    }
+    EPIC_GEOM_CACHE[key] = g;
+    return g;
+  }
+
+  // ================================================================
+  // СБОРКА 5 УНИКАЛЬНЫХ МИФИЧЕСКИХ 3D-КОМПОЗИЦИЙ (ЭТАП 9: КОСМОС И ВРЕМЯ)
+  // ================================================================
+  function BUILD_MYTHIC_3D_RIG(THREE, prof, dieScale, dieIdx, orderIdx) {
+    const rigKind = prof.mythic3dRig || 'none';
+    if (rigKind === 'none') return null;
+
+    const grp = new THREE.Group();
+    const groundGrp = new THREE.Group();
+    grp.scale.setScalar(0.001);
+    groundGrp.scale.setScalar(0.001);
+    const mats = [];
+    const shaderMats = [];
+    const subItems = [];
+    const spinObjs = [];
+    const hourglassMotes = [];
+    const starTex = GET_EPIC_STAR_SPRITE(THREE);
+
+    if (rigKind === 'mythic_astral_orbit') {
+      // 🌌 1. АСТРАЛЬНАЯ ОРБИТА: 2 широких наклонных кольца-орбиты (не режут куб!), 3 3D-планеты (Сатурн + Луна + Комета со шлейфом) + 6 звёзд-узлов!
+      const bandTex = GET_MYTHIC_PROP_TEX(THREE, 'astral_ring_band');
+      const bandMat = new THREE.MeshBasicMaterial({
+        map: bandTex, color: 0xe8d8ff, transparent: true, opacity: 0.92,
+        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      const goldRingMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#fae084'), emissive: new THREE.Color('#c99528'),
+        emissiveIntensity: 0.72, roughness: 0.08, metalness: 0.96, clearcoat: 1.0
+      });
+      const saturnMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#ffd86b'), emissive: new THREE.Color('#d97706'),
+        emissiveIntensity: 0.65, roughness: 0.16, metalness: 0.55, clearcoat: 0.95
+      });
+      const moonMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#80c8ff'), emissive: new THREE.Color('#2563eb'),
+        emissiveIntensity: 0.85, roughness: 0.12, metalness: 0.35, clearcoat: 1.0
+      });
+      const cometMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const tailMat = CREATE_MYTHIC_VOL_MAT(THREE, 0, '#ffffff', '#8b5cf6', 0.92);
+      const starSprMat = new THREE.SpriteMaterial({
+        map: starTex, color: 0xffe885, transparent: true, opacity: 0.96,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      mats.push(bandMat, goldRingMat, saturnMat, moonMat, cometMat, tailMat, starSprMat);
+      shaderMats.push(tailMat);
+
+      // Орбита 1: наклонный золотой обод + светящаяся звёздная лента + Золотой Сатурн!
+      const orb1 = new THREE.Group();
+      orb1.rotation.set(0.46, 0.25, -0.22);
+      const r1Mesh = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'astral_orrery_ring'), goldRingMat);
+      const b1Mesh = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'astral_ribbon_band'), bandMat);
+      b1Mesh.rotation.x = Math.PI / 2;
+      orb1.add(r1Mesh, b1Mesh);
+      const satGrp = new THREE.Group();
+      satGrp.position.set(1.72, 0, 0);
+      const satBody = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'planet_sphere'), saturnMat);
+      const satRing = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'saturn_ring'), goldRingMat);
+      satRing.rotation.set(0.42, 0.2, 0.35);
+      satGrp.add(satBody, satRing);
+      orb1.add(satGrp);
+      // Сапфировая луна на противоположной стороне орбиты
+      const moon = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'planet_sphere'), moonMat);
+      moon.scale.setScalar(0.76);
+      moon.position.set(-1.72, 0, 0);
+      orb1.add(moon);
+      grp.add(orb1);
+      spinObjs.push({ obj: orb1, spd: 0.72, axis: 'z' });
+
+      // Орбита 2: встречная орбита с яркой Кометой и светящимся фиолетово-белым хвостом!
+      const orb2 = new THREE.Group();
+      orb2.rotation.set(-0.52, -0.35, 0.18);
+      const r2Mesh = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'astral_orrery_ring'), goldRingMat);
+      r2Mesh.scale.setScalar(0.94);
+      orb2.add(r2Mesh);
+      const cometHead = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'planet_sphere'), cometMat);
+      cometHead.scale.setScalar(0.62);
+      cometHead.position.set(1.62, 0, 0);
+      const cometGlow = new THREE.Sprite(starSprMat);
+      cometGlow.scale.set(0.88, 0.88, 1);
+      cometGlow.position.set(1.62, 0, 0);
+      const cometTail = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'comet_tail'), tailMat);
+      orb2.add(cometHead, cometGlow, cometTail);
+      grp.add(orb2);
+      spinObjs.push({ obj: orb2, spd: -1.18, axis: 'y' });
+
+      // 6 парящих звёздных бриллиантов по внешнему периметру (groundGrp)
+      const diamG = GET_MYTHIC_GEOM(THREE, 'star_diamond_4');
+      const starRing = new THREE.Group();
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI * 2 * k) / 6;
+        const dm = new THREE.Mesh(diamG, k % 2 === 0 ? goldRingMat : moonMat);
+        dm.position.set(Math.cos(a) * 1.92, 0.42 + (k % 2) * 0.28, Math.sin(a) * 1.92);
+        starRing.add(dm);
+        subItems.push({ obj: dm, baseY: dm.position.y, ph: k * 1.05 });
+      }
+      groundGrp.add(starRing);
+      spinObjs.push({ obj: starRing, spd: 0.36 });
+
+    } else if (rigKind === 'mythic_nebula') {
+      // 🌌 2. КОСМИЧЕСКАЯ ТУМАННОСТЬ: 3 насыщенных 3D-рукава туманности (маджента + кобальт + бирюза) + 8 звёздных скоплений + 6 аврора-лучей!
+      const nebMag  = CREATE_MYTHIC_VOL_MAT(THREE, 0, '#ff38c2', '#6d0e99', 0.90);
+      const nebBlue = CREATE_MYTHIC_VOL_MAT(THREE, 0, '#38e8ff', '#1d4ed8', 0.88);
+      const nebViol = CREATE_MYTHIC_VOL_MAT(THREE, 0, '#e879f9', '#312e81', 0.84);
+      const spMag   = new THREE.SpriteMaterial({ map: starTex, color: 0xff4ad2, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+      const spCyan  = new THREE.SpriteMaterial({ map: starTex, color: 0x38f2ff, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+      const spWht   = new THREE.SpriteMaterial({ map: starTex, color: 0xffffff, transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+      const beamMat = new THREE.MeshBasicMaterial({
+        map: GET_LEGEND_PROP_TEX(THREE, 'light_spear'), color: 0x9b5cff,
+        transparent: true, opacity: 0.46, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      mats.push(nebMag, nebBlue, nebViol, spMag, spCyan, spWht, beamMat);
+      shaderMats.push(nebMag, nebBlue, nebViol);
+
+      const armG = GET_MYTHIC_GEOM(THREE, 'nebula_arm_ribbon');
+      const armMats = [nebMag, nebBlue, nebViol];
+      for (let k = 0; k < 3; k++) {
+        const am = new THREE.Mesh(armG, armMats[k]);
+        am.rotation.y = (Math.PI * 2 * k) / 3;
+        am.rotation.x = (k - 1) * 0.24;
+        am.scale.setScalar(0.96 + k * 0.08);
+        grp.add(am);
+        spinObjs.push({ obj: am, spd: (k % 2 === 0 ? 0.88 : -0.72) });
+      }
+
+      // 8 ярких звёздных кластеров в 3D-спирали вокруг туманности
+      const clMats = [spMag, spCyan, spWht];
+      const clGrp = new THREE.Group();
+      for (let k = 0; k < 8; k++) {
+        const a = (Math.PI * 2 * k) / 8;
+        const rad = 1.48 + (k % 3) * 0.20;
+        const sp = new THREE.Sprite(clMats[k % 3]);
+        const sc = 0.44 + (k % 3) * 0.14;
+        sp.scale.set(sc, sc, 1);
+        sp.position.set(Math.cos(a) * rad, -0.22 + (k % 4) * 0.24, Math.sin(a) * rad);
+        clGrp.add(sp);
+        subItems.push({ obj: sp, baseY: sp.position.y, ph: k * 0.85, twinkle: true, baseScale: sc });
+      }
+      grp.add(clGrp);
+      spinObjs.push({ obj: clGrp, spd: 0.54 });
+
+      // 6 космических столпов авроры по краям спиральной галактики на полу (groundGrp)
+      const spearG = GET_LEGEND_GEOM(THREE, 'spear_plane');
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI * 2 * k) / 6 + 0.3;
+        const bm = new THREE.Mesh(spearG, beamMat);
+        bm.position.set(Math.cos(a) * 1.96, 0.02, Math.sin(a) * 1.96);
+        bm.scale.set(1.2, 0.68, 1.2);
+        bm.rotation.y = -a;
+        groundGrp.add(bm);
+      }
+
+    } else if (rigKind === 'mythic_chrono_sphere') {
+      // ⏳ 3. ХРОНО-СФЕРА ВРЕМЕНИ: Чистая Fresnel 3D-сфера времени + 3D-кольцо с 12 кристаллами часов + 2 3D-стрелки + 24 песка песочных часов!
+      const bubMat = CREATE_MYTHIC_VOL_MAT(THREE, 1, '#7cf8ff', '#0284c7', 0.86, false);
+      const goldMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#ffd866'), emissive: new THREE.Color('#c2780a'),
+        emissiveIntensity: 0.62, roughness: 0.08, metalness: 0.96, clearcoat: 1.0
+      });
+      const cyanGemMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#38f2ff'), emissive: new THREE.Color('#00d4ff'),
+        emissiveIntensity: 1.35, roughness: 0.06, clearcoat: 1.0, flatShading: true
+      });
+      const sandMat = new THREE.SpriteMaterial({
+        map: starTex, color: 0x7ef8ff, transparent: true, opacity: 0.95,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const sandGoldMat = new THREE.SpriteMaterial({
+        map: starTex, color: 0xffe066, transparent: true, opacity: 0.95,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      mats.push(bubMat, goldMat, cyanGemMat, sandMat, sandGoldMat);
+      shaderMats.push(bubMat);
+
+      // Прозрачная в центре Fresnel-оболочка Хроно-Сферы с бегущей сеткой меридианов!
+      const bubble = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'chrono_bubble'), bubMat);
+      bubble.renderOrder = 6;
+      grp.add(bubble);
+      spinObjs.push({ obj: bubble, spd: 0.42 });
+
+      // 3D-кольцо часов с 12 сияющими бирюзовыми часовыми кристаллами на уровне пояса под кубом
+      const dialRing = new THREE.Group();
+      const rimTorus = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'astral_orrery_ring'), goldMat);
+      rimTorus.rotation.x = Math.PI / 2;
+      rimTorus.scale.setScalar(0.92);
+      dialRing.add(rimTorus);
+      const tickG = GET_MYTHIC_GEOM(THREE, 'star_diamond_4');
+      for (let h = 0; h < 12; h++) {
+        const a = (Math.PI * 2 * h) / 12;
+        const tm = new THREE.Mesh(tickG, h % 3 === 0 ? goldMat : cyanGemMat);
+        tm.position.set(Math.cos(a) * 1.58, 0.04, Math.sin(a) * 1.58);
+        tm.scale.setScalar(h % 3 === 0 ? 0.95 : 0.62);
+        dialRing.add(tm);
+      }
+      dialRing.position.y = -0.34;
+      grp.add(dialRing);
+
+      // 2 физические 3D-стрелки часов прямо над напольным циферблатом (groundGrp)!
+      const handLong = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'chrono_hand_long'), cyanGemMat);
+      const handShort = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'chrono_hand_short'), goldMat);
+      handLong.position.y = 0.08;
+      handShort.position.y = 0.12;
+      groundGrp.add(handLong, handShort);
+      spinObjs.push({ obj: handLong, spd: -1.45 }, { obj: handShort, spd: -0.28 });
+
+      // 24 частицы Песков Времени, струящихся по 3D-воронке песочных часов вокруг сферы!
+      for (let s = 0; s < 24; s++) {
+        const sp = new THREE.Sprite(s % 3 === 0 ? sandGoldMat : sandMat);
+        const sc = 0.22 + (s % 3) * 0.07;
+        sp.scale.set(sc, sc, 1);
+        grp.add(sp);
+        hourglassMotes.push({ obj: sp, phase: s / 24, ang0: (Math.PI * 2 * s) / 24, spd: 0.42 + (s % 4) * 0.05 });
+      }
+
+    } else if (rigKind === 'mythic_astrolabe') {
+      // 🧭 4. АСТРОЛЯБИЯ ХРОНОМАНТА: Кованая бронзовая 3D-Обсерватория на полу (4 меридианные арки + шкала градусов + 4 стрелки компаса + 4 шестерни) + 2 парящих алидадных обода с 4 бирюзовыми линзами!
+      const bezelTex = GET_MYTHIC_PROP_TEX(THREE, 'astrolabe_bezel');
+      const brassMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#e0b458'), emissive: new THREE.Color('#784c0e'),
+        emissiveIntensity: 0.34, roughness: 0.14, metalness: 0.96, clearcoat: 0.94
+      });
+      const darkBronzeMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#4a3518'), emissive: new THREE.Color('#145952'),
+        emissiveIntensity: 0.35, roughness: 0.22, metalness: 0.92, clearcoat: 0.85
+      });
+      const bandMat = new THREE.MeshPhysicalMaterial({
+        map: bezelTex, emissiveMap: bezelTex, emissive: new THREE.Color('#14e6d2'), emissiveIntensity: 0.32,
+        roughness: 0.18, metalness: 0.88, side: THREE.DoubleSide
+      });
+      const lensMat = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color('#28ffe8'), emissive: new THREE.Color('#00d4c4'),
+        emissiveIntensity: 1.45, roughness: 0.04, clearcoat: 1.0
+      });
+      mats.push(brassMat, darkBronzeMat, bandMat, lensMat);
+
+      // 1) 4 тяжёлые кованые бронзовые меридианные арки Обсерватории (groundGrp)
+      const archG = GET_MYTHIC_GEOM(THREE, 'astrolabe_meridian_arch');
+      const needG = GET_MYTHIC_GEOM(THREE, 'compass_needle');
+      for (let k = 0; k < 4; k++) {
+        const a = (Math.PI * 2 * k) / 4;
+        const arch = new THREE.Mesh(archG, brassMat);
+        arch.rotation.y = a + Math.PI / 4;
+        groundGrp.add(arch);
+        // 4 золотые стрелки Компаса (N/S/E/W) по внешнему кругу планисферы!
+        const nd = new THREE.Mesh(needG, brassMat);
+        nd.position.set(Math.cos(a) * 1.48, 0.08, Math.sin(a) * 1.48);
+        nd.rotation.y = -a + Math.PI / 2;
+        groundGrp.add(nd);
+      }
+      // 4 скелетных античных 3D-шестерни на основании обсерватории
+      const cogG = GET_LEGEND_GEOM(THREE, 'dwarven_cog');
+      for (let c = 0; c < 4; c++) {
+        const a = (Math.PI * 2 * c) / 4 + Math.PI / 4;
+        const cg = new THREE.Mesh(cogG, c % 2 === 0 ? brassMat : darkBronzeMat);
+        cg.rotation.x = Math.PI / 2;
+        cg.position.set(Math.cos(a) * 1.62, 0.14, Math.sin(a) * 1.62);
+        cg.scale.setScalar(0.84);
+        groundGrp.add(cg);
+        spinObjs.push({ obj: cg, spd: c % 2 === 0 ? 1.25 : -1.45, axis: 'z' });
+      }
+
+      // 2) 2 широких гравированных латунных обода-алидады с 4 сияющими бирюзовыми призмами-линзами (grp)!
+      const bandG = GET_MYTHIC_GEOM(THREE, 'astrolabe_band');
+      const b1 = new THREE.Mesh(bandG, bandMat);
+      b1.rotation.set(0.36, 0, 0.22);
+      const b2 = new THREE.Mesh(bandG, bandMat);
+      b2.scale.setScalar(1.08);
+      b2.rotation.set(-0.42, 0.4, -0.18);
+      const lensOrbit = new THREE.Group();
+      const lensG = GET_MYTHIC_GEOM(THREE, 'planet_sphere');
+      for (let l = 0; l < 4; l++) {
+        const a = (Math.PI * 2 * l) / 4;
+        const lm = new THREE.Mesh(lensG, lensMat);
+        lm.position.set(Math.cos(a) * 1.62, 0.12, Math.sin(a) * 1.62);
+        lm.scale.setScalar(0.82);
+        lensOrbit.add(lm);
+        subItems.push({ obj: lm, baseY: 0.12, ph: l * 1.57, noSpinY: true });
+      }
+      grp.add(b1, b2, lensOrbit);
+      spinObjs.push({ obj: b1, spd: 0.65, axis: 'y' }, { obj: b2, spd: -0.52, axis: 'z' }, { obj: lensOrbit, spd: 0.78 });
+
+    } else if (rigKind === 'mythic_starcore') {
+      // 🌟 5. ЯДРО БОЖЕСТВЕННОЙ ЗВЕЗДЫ: 6 кипящих 3D-протуберанцев плазмы + 3 орбитальных мини-солнца + двойной 8-лучевой диск сверхновой!
+      const promMat = CREATE_MYTHIC_VOL_MAT(THREE, 2, '#fff5a0', '#ff5e00', 0.96);
+      const miniSunMat = new THREE.MeshBasicMaterial({ color: 0xfff8c4 });
+      const sunFlareMat = new THREE.SpriteMaterial({
+        map: GET_MYTHIC_PROP_TEX(THREE, 'starcore_flare_disc'), color: 0xffe270,
+        transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const flarePlaneMat = new THREE.MeshBasicMaterial({
+        map: GET_MYTHIC_PROP_TEX(THREE, 'starcore_flare_disc'), color: 0xffd24c,
+        transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      mats.push(promMat, miniSunMat, sunFlareMat, flarePlaneMat);
+      shaderMats.push(promMat);
+
+      // 6 изогнутых магнитных 3D-протуберанцев, вырывающихся из экватора звёздного куба!
+      const promG = GET_MYTHIC_GEOM(THREE, 'solar_prominence_arc');
+      const promGrp = new THREE.Group();
+      for (let k = 0; k < 6; k++) {
+        const pm = new THREE.Mesh(promG, promMat);
+        pm.rotation.y = (Math.PI * 2 * k) / 6;
+        pm.rotation.x = (k % 2 === 0 ? 1 : -1) * 0.34;
+        pm.scale.setScalar(0.92 + (k % 3) * 0.10);
+        promGrp.add(pm);
+      }
+      grp.add(promGrp);
+      spinObjs.push({ obj: promGrp, spd: 0.68 });
+
+      // 3 орбитальных мини-солнца (звёздных спутника) с ярчайшими ореолами
+      const satOrbit = new THREE.Group();
+      const sG = GET_MYTHIC_GEOM(THREE, 'planet_sphere');
+      for (let s = 0; s < 3; s++) {
+        const a = (Math.PI * 2 * s) / 3;
+        const wrap = new THREE.Group();
+        wrap.position.set(Math.cos(a) * 1.78, (s - 1) * 0.28, Math.sin(a) * 1.78);
+        const core = new THREE.Mesh(sG, miniSunMat);
+        core.scale.setScalar(0.68);
+        const halo = new THREE.Sprite(sunFlareMat);
+        halo.scale.set(1.25, 1.25, 1);
+        wrap.add(core, halo);
+        satOrbit.add(wrap);
+        subItems.push({ obj: wrap, baseY: wrap.position.y, ph: s * 2.09, noSpinY: true });
+      }
+      grp.add(satOrbit);
+      spinObjs.push({ obj: satOrbit, spd: -1.12 });
+
+      // Двойной встречно вращающийся 8-лучевой диск сияния позади звезды!
+      const discG = GET_MYTHIC_GEOM(THREE, 'starcore_disc');
+      const d1 = new THREE.Mesh(discG, flarePlaneMat); d1.position.z = -0.42;
+      const d2 = new THREE.Mesh(discG, flarePlaneMat); d2.position.z = -0.48; d2.scale.setScalar(0.84);
+      grp.add(d1, d2);
+      spinObjs.push({ obj: d1, spd: 0.48, axis: 'z' }, { obj: d2, spd: -0.64, axis: 'z' });
+    }
+
+    return {
+      dieIdx, grp, groundGrp, rigKind, mats, shaderMats, subItems, spinObjs,
+      wingPivots: [], hammerPivots: [], vaultGatePivots: null, hourglassMotes,
+      isWinged: false, isLegendary: true, isMythic: true,
+      targetScale: dieScale, unfurl: 0, phase: orderIdx * 1.1
+    };
+  }
+
+  // Настоящие Мифические 3D-салюты (5 уникальных эффектов, включая Стоп-Тайм у Хроно-Сферы!)
+  function SPAWN_MYTHIC_3D_BURST(THREE, parentGroup, kind, x, y, z, dieScale) {
+    if (!kind) return [];
+    const items = [];
+    const cnt = kind === 'starcore_flares' ? 30 : 28;
+    const isChrono = (kind === 'chrono_shards');
+    const isAstro  = (kind === 'astrolabe_sparks');
+    const isStar   = (kind === 'starcore_flares');
+    const geom = GET_MYTHIC_GEOM(THREE, isStar ? 'spark_streak' : (isAstro ? 'compass_needle' : 'star_diamond_4'));
+
+    let matA, matB;
+    if (kind === 'astral_comets') {
+      matA = new THREE.MeshPhysicalMaterial({ color: 0xffe478, emissive: 0xffb824, emissiveIntensity: 1.35, roughness: 0.06, metalness: 0.9, transparent: true, opacity: 1 });
+      matB = new THREE.MeshPhysicalMaterial({ color: 0xa878ff, emissive: 0x6d28d9, emissiveIntensity: 1.45, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 1 });
+    } else if (kind === 'nebula_supernova') {
+      matA = new THREE.MeshPhysicalMaterial({ color: 0xff36b8, emissive: 0xe6189c, emissiveIntensity: 1.45, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 1 });
+      matB = new THREE.MeshPhysicalMaterial({ color: 0x38e8ff, emissive: 0x1d4ed8, emissiveIntensity: 1.45, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 1 });
+    } else if (kind === 'chrono_shards') {
+      matA = new THREE.MeshPhysicalMaterial({ color: 0x38f8ff, emissive: 0x00d8ff, emissiveIntensity: 1.55, roughness: 0.04, clearcoat: 1.0, transparent: true, opacity: 1 });
+      matB = new THREE.MeshPhysicalMaterial({ color: 0xffe066, emissive: 0xd99014, emissiveIntensity: 1.25, roughness: 0.08, metalness: 0.94, transparent: true, opacity: 1 });
+    } else if (kind === 'astrolabe_sparks') {
+      matA = new THREE.MeshPhysicalMaterial({ color: 0xfad870, emissive: 0xc98a18, emissiveIntensity: 1.15, roughness: 0.10, metalness: 0.96, transparent: true, opacity: 1 });
+      matB = new THREE.MeshPhysicalMaterial({ color: 0x20f5e0, emissive: 0x0ea5a0, emissiveIntensity: 1.45, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 1 });
+    } else {
+      matA = new THREE.MeshBasicMaterial({ color: 0xfffce0, transparent: true, opacity: 1 });
+      matB = new THREE.MeshBasicMaterial({ color: 0xff8c00, transparent: true, opacity: 1 });
+    }
+
+    for (let i = 0; i < cnt; i++) {
+      const m = new THREE.Mesh(geom, i % 2 === 0 ? matA : matB);
+      const ang = (Math.PI * 2 * i) / cnt + (Math.random() - 0.5) * 0.25;
+      const rad = dieScale * (0.55 + Math.random() * 0.95);
+      const sc = dieScale * (isAstro ? (0.45 + Math.random() * 0.35) : (0.62 + Math.random() * 0.52));
+      m.scale.setScalar(sc);
+      m.position.set(x + Math.cos(ang) * rad * 0.55, Math.max(0.25, y + (Math.random() - 0.2) * 0.65), z + Math.sin(ang) * rad * 0.55);
+      m.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+      parentGroup.add(m);
+      items.push({
+        mesh: m, kind, isMythicBurst: true, isChronoStop: isChrono, age: 0,
+        baseX: x, baseZ: z, ang, rad: rad * 0.72,
+        vx: Math.cos(ang) * (isStar ? 0.072 : 0.044) * (0.6 + Math.random() * 0.7),
+        vy: isStar ? (0.035 + Math.random() * 0.055) : (0.018 + Math.random() * 0.032),
+        vz: Math.sin(ang) * (isStar ? 0.072 : 0.044) * (0.6 + Math.random() * 0.7),
+        rx: (Math.random() - 0.5) * 4.5, ry: (Math.random() - 0.5) * 4.5, rz: (Math.random() - 0.5) * 4.5,
+        ph: Math.random() * Math.PI * 2, life: 1.0,
+        ownedMats: i === 0 ? [matA, matB] : null
+      });
+    }
+    return items;
+  }
+
   function GET_BEVELED_GEOMETRY(THREE, sidesKey) {
     if (GEOM_CACHE[sidesKey]) return GEOM_CACHE[sidesKey];
     const def = POLY_DEFS[sidesKey] || POLY_DEFS[20];
@@ -4662,6 +5731,134 @@
         }
         drawOrnateFiligree(cxPx, cyPx, polyPx, '#e0d49e', '#ffffed', 1.16);
 
+      // ================================================================
+      // 5 СКИНОВ MYTHIC — ЭТАП 9 (КОСМОС И ВРЕМЯ): 90%+ СООТВЕТСТВИЕ КАРТОЧКАМ!
+      // ================================================================
+      } else if (pat === 'myt_astral_orbit') {
+        // 🌌 Астральная Орбита: тёмный королевский индиго-космос, тонкие золотые орбиты созвездий + богатое серебряно-золотое обрамление!
+        paintRichCrystalGradient(
+          cxPx, cyPx, radPx, cellR, fi,
+          [[0, '#6e52cc'], [0.24, '#36227a'], [0.58, '#171042'], [1, '#09061f']],
+          '#a78bfa', 0.42, 0.20, '#8b5cf6', 0.62
+        );
+        applyJewelVignetteAndGloss(cxPx, cyPx, radPx, cellR, '#08051a', 0.54, 0.04);
+        // Тонкая небесная окружность-орбита и 6-точечное созвездие внутри грани
+        cm.strokeStyle = 'rgba(255,230,150,0.68)'; cm.lineWidth = 1.9;
+        ce.strokeStyle = '#ffd866'; ce.lineWidth = 2.4;
+        cm.beginPath(); cm.arc(cxPx, cyPx, radPx * 0.58, 0, Math.PI * 2); cm.stroke();
+        ce.beginPath(); ce.arc(cxPx, cyPx, radPx * 0.58, 0, Math.PI * 2); ce.stroke();
+        for (let i = 0; i < 12; i++) {
+          const x = cxPx + (srnd() - 0.5) * radPx * 1.24, y = cyPx + (srnd() - 0.5) * radPx * 1.24;
+          const r = 1.5 + srnd() * 2.2;
+          const sc = i % 3 === 0 ? '#ffe484' : '#ffffff';
+          cm.fillStyle = sc; cm.beginPath(); cm.arc(x, y, r, 0, Math.PI * 2); cm.fill();
+          ce.fillStyle = sc; ce.beginPath(); ce.arc(x, y, r * 1.4, 0, Math.PI * 2); ce.fill();
+        }
+        drawOrnateFiligree(cxPx, cyPx, polyPx, '#e6d2a2', '#ffffff', 1.14);
+
+      } else if (pat === 'myt_nebula') {
+        // 🌌 Космическая Туманность: насыщенная сине-фиолетово-маджентовая спираль туманности + сияющие звёзды + платиновая грань!
+        paintRichCrystalGradient(
+          cxPx, cyPx, radPx, cellR, fi,
+          [[0, '#ff48c4'], [0.24, '#7c2ae8'], [0.54, '#2244b8'], [0.84, '#0c1854'], [1, '#050924']],
+          '#38bdf8', 0.46, 0.16, '#e838b5', 0.68
+        );
+        applyJewelVignetteAndGloss(cxPx, cyPx, radPx, cellR, '#050824', 0.48, 0.04);
+        // Вихрь спиральной туманности (голубой + горячая маджента)
+        for (let arm = 0; arm < 2; arm++) {
+          const colN = arm === 0 ? '#38e8ff' : '#ff4ad2';
+          cm.strokeStyle = HEX_RGBA(colN, 0.62); cm.lineWidth = 3.2;
+          ce.strokeStyle = colN; ce.lineWidth = 3.4;
+          cm.beginPath(); ce.beginPath();
+          for (let s = 0; s <= 22; s++) {
+            const t = s / 22, a = arm * Math.PI + t * Math.PI * 2.1, r = radPx * 0.18 + t * radPx * 0.64;
+            const sx = cxPx + Math.cos(a) * r, sy = cyPx + Math.sin(a) * r;
+            if (s === 0) { cm.moveTo(sx, sy); ce.moveTo(sx, sy); } else { cm.lineTo(sx, sy); ce.lineTo(sx, sy); }
+          }
+          cm.stroke(); ce.stroke();
+        }
+        for (let i = 0; i < 16; i++) {
+          const x = cxPx + (srnd() - 0.5) * radPx * 1.28, y = cyPx + (srnd() - 0.5) * radPx * 1.28, r = 1.4 + srnd() * 2.4;
+          cm.fillStyle = '#ffffff'; cm.beginPath(); cm.arc(x, y, r, 0, Math.PI * 2); cm.fill();
+          ce.fillStyle = i % 2 === 0 ? '#ffffff' : '#ff66d4'; ce.beginPath(); ce.arc(x, y, r * 1.4, 0, Math.PI * 2); ce.fill();
+        }
+        traceShrink(cm, 0.91); cm.strokeStyle = '#c0dcff'; cm.lineWidth = 4.8; cm.stroke();
+        traceShrink(cm, 0.91); cm.strokeStyle = '#ffffff'; cm.lineWidth = 1.6; cm.stroke();
+        traceShrink(cmt, 0.91); cmt.strokeStyle = metalFill(0.94); cmt.lineWidth = 5.4; cmt.stroke();
+        traceShrink(ce, 0.87); ce.strokeStyle = '#60a5fa'; ce.lineWidth = 2.6; ce.stroke();
+
+      } else if (pat === 'myt_chrono') {
+        // ⏳ Хроно-Сфера Времени: электрический кристально-голубой циферблат внутри + изящная золотая филигрань и 12 часовых меток!
+        paintRichCrystalGradient(
+          cxPx, cyPx, radPx, cellR, fi,
+          [[0, '#b8fcff'], [0.26, '#26d4f5'], [0.58, '#0c689e'], [0.88, '#072b54'], [1, '#041430']],
+          '#00f2ff', 0.50, 0.22, '#00e5ff', 0.72
+        );
+        applyJewelVignetteAndGloss(cxPx, cyPx, radPx, cellR, '#041634', 0.44, 0.03);
+        // Светящийся циферблат с 12 делениями прямо на каждой грани!
+        cm.strokeStyle = '#7ef8ff'; cm.lineWidth = 2.2;
+        ce.strokeStyle = '#00f2ff'; ce.lineWidth = 3.0;
+        cm.beginPath(); cm.arc(cxPx, cyPx, radPx * 0.62, 0, Math.PI * 2); cm.stroke();
+        ce.beginPath(); ce.arc(cxPx, cyPx, radPx * 0.62, 0, Math.PI * 2); ce.stroke();
+        for (let k = 0; k < 12; k++) {
+          const a = (Math.PI * 2 * k) / 12;
+          const r0 = radPx * (k % 3 === 0 ? 0.48 : 0.54), r1 = radPx * 0.64;
+          cm.strokeStyle = k % 3 === 0 ? '#ffe078' : '#b8fcff'; cm.lineWidth = k % 3 === 0 ? 2.6 : 1.5;
+          cm.beginPath(); cm.moveTo(cxPx + Math.cos(a) * r0, cyPx + Math.sin(a) * r0); cm.lineTo(cxPx + Math.cos(a) * r1, cyPx + Math.sin(a) * r1); cm.stroke();
+        }
+        drawOrnateFiligree(cxPx, cyPx, polyPx, '#edd07c', '#fffbe6', 1.12);
+
+      } else if (pat === 'myt_astrolabe') {
+        // 🧭 Астролябия Хрономанта: античная кованая бронза/золото + глубокий изумрудно-бирюзовый циферблат + латунные шестерни и клёпки!
+        const ag = cm.createRadialGradient(cxPx, cyPx, radPx * 0.06, cxPx, cyPx, cellR);
+        ag.addColorStop(0, '#2a756c'); ag.addColorStop(0.45, '#123e3c'); ag.addColorStop(0.82, '#1f1a10'); ag.addColorStop(1, '#120d06');
+        cm.fillStyle = ag; cm.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        cr.fillStyle = roughFill(0.32); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        cmt.fillStyle = metalFill(0.28); cmt.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+
+        // Встроенные миниатюрные золотые шестерни астролябии по углам!
+        drawPrecisionGear(cxPx - radPx * 0.36, cyPx - radPx * 0.30, radPx * 0.25, 9, '#c49642', '#fae090', 0.55);
+        drawPrecisionGear(cxPx + radPx * 0.36, cyPx + radPx * 0.30, radPx * 0.25, 9, '#b88836', '#f5d47c', 0.55);
+
+        // Астрономические стереографические дуги + светящееся бирюзовое кольцо планисферы
+        cm.strokeStyle = '#fae084'; cm.lineWidth = 2.4;
+        cm.beginPath(); cm.arc(cxPx, cyPx, radPx * 0.62, 0, Math.PI * 2); cm.stroke();
+        cm.strokeStyle = '#24f0dc'; cm.lineWidth = 2.0;
+        ce.strokeStyle = '#14e6d2'; ce.lineWidth = 2.8;
+        cm.beginPath(); cm.arc(cxPx + radPx * 0.12, cyPx - radPx * 0.08, radPx * 0.46, 0, Math.PI * 2); cm.stroke();
+        ce.beginPath(); cm.arc(cxPx + radPx * 0.12, cyPx - radPx * 0.08, radPx * 0.46, 0, Math.PI * 2); ce.stroke();
+
+        // Тяжёлая античная золочёная рама Астролябии с винтами по углам
+        traceShrink(cm, 0.90); cm.strokeStyle = '#5e4016'; cm.lineWidth = 11.4; cm.stroke();
+        traceShrink(cm, 0.90); cm.strokeStyle = '#e0b458'; cm.lineWidth = 6.4; cm.stroke();
+        traceShrink(cm, 0.90); cm.strokeStyle = '#fff3be'; cm.lineWidth = 1.8; cm.stroke();
+        traceShrink(cb, 0.90); cb.strokeStyle = '#ffffff'; cb.lineWidth = 10.6; cb.stroke();
+        traceShrink(cmt, 0.90); cmt.strokeStyle = metalFill(0.96); cmt.lineWidth = 11.6; cmt.stroke();
+        traceShrink(cr, 0.90); cr.strokeStyle = roughFill(0.12); cr.lineWidth = 11.6; cr.stroke();
+        polyPx.forEach(p => {
+          drawScrewRivet(cxPx + (p[0] - cxPx) * 0.78, cyPx + (p[1] - cyPx) * 0.78, 4.6, '#ebc266');
+        });
+
+      } else if (pat === 'myt_starcore') {
+        // 🌟 Ядро Божественной Звезды: ослепительно-золотая живая фотосфера + 16 солнечных волокон + скульптурная решётка 24К золота!
+        const sg = cm.createRadialGradient(cxPx, cyPx, radPx * 0.04, cxPx, cyPx, cellR * 1.02);
+        sg.addColorStop(0, '#ffffff');
+        sg.addColorStop(0.24, '#fff296');
+        sg.addColorStop(0.54, '#f59e0b');
+        sg.addColorStop(0.84, '#b83c08');
+        sg.addColorStop(1, '#5e1604');
+        cm.fillStyle = sg; cm.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        applyJewelVignetteAndGloss(cxPx, cyPx, radPx, cellR, '#5c1404', 0.36, 0.03);
+        for (let k = 0; k < 16; k++) {
+          const a = (Math.PI * 2 * k) / 16;
+          const r0 = radPx * 0.24, r1 = radPx * (k % 2 === 0 ? 0.86 : 0.62);
+          cm.strokeStyle = 'rgba(255,252,224,0.82)'; cm.lineWidth = k % 2 === 0 ? 3.2 : 1.6;
+          ce.strokeStyle = '#ffe570'; ce.lineWidth = 3.2;
+          cm.beginPath(); cm.moveTo(cxPx + Math.cos(a) * r0, cyPx + Math.sin(a) * r0); cm.lineTo(cxPx + Math.cos(a) * r1, cyPx + Math.sin(a) * r1); cm.stroke();
+          ce.beginPath(); ce.moveTo(cxPx + Math.cos(a) * r0, cyPx + Math.sin(a) * r0); ce.lineTo(cxPx + Math.cos(a) * r1, cyPx + Math.sin(a) * r1); ce.stroke();
+        }
+        drawOrnateFiligree(cxPx, cyPx, polyPx, '#ffe078', '#ffffff', 1.18);
+
       } else if (pat === 'opal') {
         const pal = ['#f9a8d4', '#fde047', '#83c3bf', '#7dd3fc', '#b59bc8'];
         for (let i = 0; i < 16; i++) {
@@ -4690,7 +5887,7 @@
       }
 
       // 2.5. ИНДИВИДУАЛЬНАЯ ОБРАБОТКА КРАЯ (только для скинов без своей собственной рамы выше!)
-      const hasCustomFrame = ['sapphire_filigree', 'aqua_filigree', 'clockwork_gears', 'steampunk_aether', 'midnight_sapphire', 'epic_amethyst', 'epic_blood_ruby', 'epic_storm', 'epic_lightning', 'epic_void', 'epic_bramble', 'epic_forest_rune', 'epic_necrotic', 'epic_starlight', 'leg_dragon_magma', 'leg_solar', 'leg_seraph', 'leg_hellfire', 'leg_demon_cube', 'leg_dwarven', 'leg_forge_rune', 'leg_phoenix', 'leg_emerald_dragon'].includes(pat);
+      const hasCustomFrame = ['sapphire_filigree', 'aqua_filigree', 'clockwork_gears', 'steampunk_aether', 'midnight_sapphire', 'epic_amethyst', 'epic_blood_ruby', 'epic_storm', 'epic_lightning', 'epic_void', 'epic_bramble', 'epic_forest_rune', 'epic_necrotic', 'epic_starlight', 'leg_dragon_magma', 'leg_solar', 'leg_seraph', 'leg_hellfire', 'leg_demon_cube', 'leg_dwarven', 'leg_forge_rune', 'leg_phoenix', 'leg_emerald_dragon', 'myt_astral_orbit', 'myt_nebula', 'myt_chrono', 'myt_astrolabe', 'myt_starcore'].includes(pat);
       const eStyle = prof.edgeStyle || 'monolithic';
       if (!hasCustomFrame) {
         if (eStyle === 'monolithic') {
@@ -5208,12 +6405,21 @@
       const dMnMat = CREATE_LEGEND_MINOR_RING_MAT(THREE, { epicColA: '#fde047', epicColB: '#f97316' });
       const dMn = new THREE.Mesh(GET_LEGEND_GEOM(THREE, 'leg_field_plane'), dMnMat);
       dMn.position.set(0, -15, 0);
-      eng.diceGroup.add(dummy, dummyTrans, dField, dRib, dLeg, dWing, dPil, dSc, dMn);
+      const dMCoreMat = CREATE_MYTHIC_CORE_MAT(THREE, 0);
+      const dMCore = new THREE.Mesh(g20, dMCoreMat); dMCore.position.set(0, -16, 0);
+      const dMDarkMat = CREATE_MYTHIC_DARK_BASE_MAT(THREE, '#040410', 0.8);
+      const dMDark = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'mythic_dark_plane'), dMDarkMat); dMDark.position.set(0, -16, 0);
+      const dMFldMat = CREATE_MYTHIC_FIELD_MAT(THREE, { mythicFieldStyle: 0 });
+      const dMFld = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'mythic_field_plane'), dMFldMat); dMFld.position.set(0, -16, 0);
+      const dMVolMat = CREATE_MYTHIC_VOL_MAT(THREE, 1, '#7cf8ff', '#0284c7', 0.8);
+      const dMVol = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'chrono_bubble'), dMVolMat); dMVol.position.set(0, -16, 0);
+      eng.diceGroup.add(dummy, dummyTrans, dField, dRib, dLeg, dWing, dPil, dSc, dMn, dMCore, dMDark, dMFld, dMVol);
       eng.renderer.setSize(64, 64, false);
       eng.renderer.compile(eng.scene, eng.camera);
       eng.renderer.render(eng.scene, eng.camera);
-      eng.diceGroup.remove(dummy, dummyTrans, dField, dRib, dLeg, dWing, dPil, dSc, dMn);
+      eng.diceGroup.remove(dummy, dummyTrans, dField, dRib, dLeg, dWing, dPil, dSc, dMn, dMCore, dMDark, dMFld, dMVol);
       transDummyMat.dispose(); dFieldMat.dispose(); dRibMat.dispose(); dLegMat.dispose(); dWingMat.dispose(); dPilMat.dispose(); dScMat.dispose(); dMnMat.dispose();
+      dMCoreMat.dispose(); dMDarkMat.dispose(); dMFldMat.dispose(); dMVolMat.dispose();
     }).catch(() => {});
   }
 
@@ -6519,6 +7725,54 @@
     const spawnVelvetDecal = (x, z, scaleMul, isFinal, isMinorLegend = false, flySynced = false) => {
       // Для ЛЕГЕНДАРНЫХ: полная GLSL-арена только на лучшем кубе (и обрезана строго внутри 8-угольного лотка!),
       // а у остальных кубов при множественном броске — аккуратное лёгкое руническое кольцо на бархате!
+      // Для МИФИКОВ: тёмная космическая подложка (0% пастельности!) + сверхконтрастная Мифическая GLSL-арена!
+      if (typeof prof.mythicFieldStyle === 'number' && !(isFinal && isNat1)) {
+        const swCol1 = isNat20 ? '#fde047' : (prof.epicColA || prof.particleCol);
+        const swCol2 = prof.epicColB || prof.secondCol || swCol1;
+        if (isFinal && isMinorLegend) {
+          const mMat = CREATE_LEGEND_MINOR_RING_MAT(THREE, prof);
+          const mm = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'mythic_field_plane'), mMat);
+          mm.rotation.x = -Math.PI / 2;
+          mm.position.set(x, 0.015 + activeDecals.length * 0.001, z);
+          const mS = dieScale * 0.64;
+          mm.scale.set(mS * 0.25, mS * 0.25, 1);
+          eng.decalGroup.add(mm);
+          activeDecals.push({ mesh: mm, mat: mMat, isMinorGlsl: true, targetS: mS, life: 1, persistMin: 0.78, decay: 0.002, spin: 0 });
+          return;
+        }
+        if (!flySynced) spawnEpicShockwave(x, z, swCol1, isFinal ? 1.56 : 0.88);
+        if (!isFinal) return;
+        if (!flySynced) {
+          pendingSecondWaves.push({ x, z, col: swCol2, scale: 2.02, fireAt: rawSec + 0.14 });
+        }
+        const baseS = dieScale * scaleMul * 1.08;
+        if (prof.mythicDarkBase) {
+          const tint = prof.mythicFieldStyle === 4 ? '#140502' : (prof.mythicFieldStyle === 3 ? '#061210' : '#030312');
+          const dkMat = CREATE_MYTHIC_DARK_BASE_MAT(THREE, tint, flySynced ? 0.0 : 0.88);
+          const dkm = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'mythic_dark_plane'), dkMat);
+          dkm.rotation.x = -Math.PI / 2;
+          dkm.position.set(x, 0.012 + activeDecals.length * 0.001, z);
+          const initDk = flySynced ? 0.01 : baseS * 0.24;
+          dkm.scale.set(initDk, initDk, 1);
+          eng.decalGroup.add(dkm);
+          activeDecals.push({ mesh: dkm, mat: dkMat, isScorchGlsl: true, isFlySynced: flySynced, targetS: baseS * 1.04, life: 0.88, persistMin: 0.84, decay: 0.0015, spin: 0 });
+        }
+        const fMat = CREATE_MYTHIC_FIELD_MAT(THREE, prof);
+        if (isNat20) fMat.uniforms.uColA.value.set('#fff9c4');
+        if (flySynced) fMat.uniforms.uAlpha.value = 0.0;
+        const fm = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'mythic_field_plane'), fMat);
+        fm.rotation.x = -Math.PI / 2;
+        fm.position.set(x, 0.019 + activeDecals.length * 0.002, z);
+        const initFs = flySynced ? 0.01 : baseS * 0.20;
+        fm.scale.set(initFs, initFs, 1);
+        eng.decalGroup.add(fm);
+        activeDecals.push({
+          mesh: fm, mat: fMat, isGlslField: true, isMythicField: true, isFlySynced: flySynced,
+          targetS: baseS, life: 1, persistMin: 0.96, decay: 0.001, spin: 0
+        });
+        return;
+      }
+
       if (typeof prof.legendFieldStyle === 'number' && !(isFinal && isNat1)) {
         const swCol1 = isNat20 ? '#fde047' : (prof.epicColA || prof.particleCol);
         const swCol2 = prof.epicColB || prof.secondCol || swCol1;
@@ -6700,9 +7954,16 @@
       });
     }
 
-    // Монтируем скульптурные + GLSL 3D-обвесы (для Легендарок — 1 полный шедевр на лучшем кубе!)
+    // Монтируем скульптурные + GLSL 3D-обвесы (для Мификов и Легендарок — 1 полный шедевр на лучшем кубе!)
     const epicRigs = [];
-    if (prof.legend3dRig) {
+    if (prof.mythic3dRig) {
+      const rig = BUILD_MYTHIC_3D_RIG(THREE, prof, dieScale, heroLegIdx, 0);
+      if (rig) {
+        eng.liveFxGroup.add(rig.grp);
+        if (rig.groundGrp) eng.liveFxGroup.add(rig.groundGrp);
+        epicRigs.push(rig);
+      }
+    } else if (prof.legend3dRig) {
       const rig = BUILD_LEGEND_3D_RIG(THREE, prof, dieScale, heroLegIdx, 0);
       if (rig) {
         eng.liveFxGroup.add(rig.grp);
@@ -6936,7 +8197,10 @@
             spawnEpicShockwave(0.0, 0.14, swCol1, 1.46);
             pendingSecondWaves.push({ x: 0.0, z: 0.14, col: swCol2, scale: 1.90, fireAt: rawSec + 0.16 });
             spawn3DSparks(0.0, 0.14, true, false);
-            if (prof.legendBurstKind) {
+            if (prof.mythicBurstKind) {
+              const burst = SPAWN_MYTHIC_3D_BURST(THREE, eng.liveFxGroup, prof.mythicBurstKind, 0.0, flyOwn.mesh.position.y * 0.55, 0.14, dieScale);
+              burst.forEach(b => legend3dBursts.push(b));
+            } else if (prof.legendBurstKind) {
               const burst = SPAWN_LEGEND_3D_BURST(THREE, eng.liveFxGroup, prof.legendBurstKind, 0.0, flyOwn.mesh.position.y * 0.55, 0.14, dieScale);
               burst.forEach(b => legend3dBursts.push(b));
             }
@@ -6956,17 +8220,17 @@
           dc.mesh.scale.set(flyS, flyS, 1);
           if (dc.isGlslField) {
             dc.mat.uniforms.uTime.value = rawSec;
-            dc.mat.uniforms.uPulse.value = bloodBeat;
-            dc.mat.uniforms.uAlpha.value = Math.min(0.94, (0.82 + Math.sin(rawSec * 2.4 + i) * 0.08) * heroGlideK);
+            if (dc.mat.uniforms.uPulse) dc.mat.uniforms.uPulse.value = bloodBeat;
+            dc.mat.uniforms.uAlpha.value = Math.min(0.96, ((dc.isMythicField ? 0.90 : 0.82) + Math.sin(rawSec * 2.4 + i) * 0.06) * heroGlideK);
           } else if (dc.isScorchGlsl) {
-            dc.mat.uniforms.uOpacity.value = 0.78 * heroGlideK;
+            dc.mat.uniforms.uOpacity.value = (prof.mythicDarkBase ? 0.88 : 0.78) * heroGlideK;
           }
           continue;
         }
         if (dc.isGlslField) {
           dc.mat.uniforms.uTime.value = rawSec;
-          dc.mat.uniforms.uPulse.value = bloodBeat;
-          dc.mat.uniforms.uAlpha.value = Math.min(0.94, 0.82 + Math.sin(rawSec * 2.4 + i) * 0.08);
+          if (dc.mat.uniforms.uPulse) dc.mat.uniforms.uPulse.value = bloodBeat;
+          dc.mat.uniforms.uAlpha.value = Math.min(0.96, (dc.isMythicField ? 0.90 : 0.82) + Math.sin(rawSec * 2.4 + i) * 0.06);
         } else if (dc.isMinorGlsl) {
           dc.mat.uniforms.uTime.value = rawSec;
           dc.mat.uniforms.uAlpha.value = 0.65 + Math.sin(rawSec * 3.0 + i) * 0.12;
@@ -7068,7 +8332,14 @@
         });
       }
 
-      // Живое «дыхание» раскалённых трещин / солнечного сердца прямо НА ГРАНЯХ Легендарного куба!
+      // Живое обновление GPU-параллакса космоса / времени / фотосферы внутри граней Мифических кубов!
+      diceRuntime.forEach(d => {
+        if (d.tier3d && d.tier3d.coreShaderMat) {
+          d.tier3d.coreShaderMat.uniforms.uTime.value = rawSec;
+        }
+      });
+
+      // Живое «дыхание» раскалённых трещин / солнечного сердца прямо НА ГРАНЯХ Легендарного и Мифического куба!
       if (prof.dieEmPulse) {
         const baseEm = prof.emissiveInt || 0.55;
         const emWave = prof.dieEmPulse === 'lava'
@@ -7125,6 +8396,16 @@
             if (rig.groundGrp) rig.groundGrp.scale.setScalar(0.001);
           }
         }
+        // Живые Пески Времени в 3D-воронке песочных часов (Хроно-Сфера Времени)!
+        if (rig.hourglassMotes && rig.hourglassMotes.length) {
+          rig.hourglassMotes.forEach((hm) => {
+            const p = (hm.phase + rawSec * hm.spd) % 1.0;
+            const y = 1.38 - p * 2.76; // Текут сверху вниз через талию сферы!
+            const waist = 0.24 + Math.abs(y) * 0.92;
+            const a = hm.ang0 + rawSec * 1.45 + p * 3.14;
+            hm.obj.position.set(Math.cos(a) * waist, y, Math.sin(a) * waist);
+          });
+        }
         // Ритмичные удары 4 кованых молотов Кузницы Дварфов!
         if (rig.hammerPivots && rig.hammerPivots.length) {
           rig.hammerPivots.forEach((hp) => {
@@ -7176,7 +8457,28 @@
       // Анимация 3D-перьев (Серафим/Ангел/Феникс), золотых рун, осколков лавы, искр наковальни и нефритовых чешуек!
       for (let i = legend3dBursts.length - 1; i >= 0; i--) {
         const b = legend3dBursts[i];
-        if (b.isRuneSprite) {
+        if (b.isMythicBurst) {
+          b.age += frameDt;
+          // У Хроно-Сферы кристаллы Времени эффектно ЗАМИРАЮТ В ВОЗДУХЕ (Стоп-Тайм!) на 0.45с, затем ускоряются!
+          const timeFactor = (b.isChronoStop && b.age > 0.22 && b.age < 0.72) ? 0.04 : 1.0;
+          if (b.kind === 'astral_comets' || b.kind === 'astrolabe_sparks') {
+            b.ang += frameDt * (b.kind === 'astral_comets' ? 1.55 : -1.25) * timeFactor;
+            b.rad += frameDt * 0.58 * timeFactor;
+            b.mesh.position.x = b.baseX + Math.cos(b.ang) * b.rad;
+            b.mesh.position.z = b.baseZ + Math.sin(b.ang) * b.rad;
+            b.mesh.position.y += b.vy * timeFactor;
+          } else {
+            b.mesh.position.x += b.vx * timeFactor;
+            b.mesh.position.y += b.vy * timeFactor;
+            b.mesh.position.z += b.vz * timeFactor;
+            if (b.kind === 'starcore_flares') b.vy -= 0.0018 * timeFactor;
+            else b.vy *= 0.992;
+          }
+          b.mesh.rotation.x += b.rx * frameDt * timeFactor;
+          b.mesh.rotation.y += b.ry * frameDt * timeFactor;
+          b.mesh.rotation.z += b.rz * frameDt * timeFactor;
+          b.life -= frameDt * (b.isChronoStop ? 0.24 : 0.30);
+        } else if (b.isRuneSprite) {
           b.ang += frameDt * 1.35;
           b.mesh.position.x = b.baseX + Math.cos(b.ang) * b.rad;
           b.mesh.position.z = b.baseZ + Math.sin(b.ang) * b.rad;
@@ -7377,7 +8679,10 @@
                 spawnVelvetDecal(tr.endX, tr.endZ, isNat20 ? 1.44 : 1.26, true, false, false);
                 spawn3DSparks(tr.endX, tr.endZ, true, false);
                 spawn3DSparks(tr.endX, tr.endZ, true, false);
-                if (prof.legendBurstKind) {
+                if (prof.mythicBurstKind) {
+                  const burst = SPAWN_MYTHIC_3D_BURST(THREE, eng.liveFxGroup, prof.mythicBurstKind, tr.endX, tr.restY, tr.endZ, dieScale);
+                  burst.forEach(b => legend3dBursts.push(b));
+                } else if (prof.legendBurstKind) {
                   const burst = SPAWN_LEGEND_3D_BURST(THREE, eng.liveFxGroup, prof.legendBurstKind, tr.endX, tr.restY, tr.endZ, dieScale);
                   burst.forEach(b => legend3dBursts.push(b));
                 }
