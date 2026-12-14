@@ -1,5 +1,5 @@
 // ================================================================
-// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАПЫ 7–8 ФИНАЛ v15.0 (dice_fx.js v15.0 — Бархатный квинтический S-вылет крылатых в центр без рывка + полная переделка Куба Повелителя Бездны: раскрывающийся железный Саркофаг-Реликварий, двойной квадратный замок, 3D-параллакс шахта Бездны и парящие 3D-кубики)
+// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАПЫ 7–8 ФИНАЛ v15.1 (dice_fx.js v15.1 — Исправлен синтаксис и откидывание наружу створок Саркофага Куба Повелителя Бездны + 1:1 синхронизация полёта летающих Легендарок в центр с расцветом напольной арены, лучей и 3D-салюта)
 // • Мгновенный запуск без лагов: постоянный WebGL-движок (Singleton + фоновый прогрев)
 //   и единый PBR Texture Atlas (2 draw-call вместо 21, кэш атласов на скин+грань)
 // • Полноэкранная 3D-сцена без обрезки деревянно-бархатного лотка на любом мониторе/экране
@@ -2366,14 +2366,14 @@
           float twist = ph * 0.7854 * (mod(kf, 2.0) < 0.5 ? 1.0 : -1.0) + uTime * 0.16;
           vec2 qp = rot2(twist) * p;
           float sqD = max(abs(qp.x), abs(qp.y));
-          float fadeT = smoothstep(0.0, 0.16, ph) * smoothstep(1.0, 0.72, ph);
+          float fadeT = smoothstep(0.0, 0.16, ph) * (1.0 - smoothstep(0.72, 1.0, ph));
           tiers += exp(-sq((sqD - radSq) * 34.0)) * fadeT;
           // 4 угловых замка-кристалла на каждом ярусе
           float diag = abs(abs(qp.x) - abs(qp.y));
           hotSeam += exp(-sq((sqD - radSq) * 42.0)) * exp(-diag * 22.0) * fadeT;
         }
         // Тонкие раскалённые трещины разлома по внешнему краю шахты
-        float rimMask = smoothstep(0.45, 0.76, r) * smoothstep(0.98, 0.78, r);
+        float rimMask = smoothstep(0.45, 0.76, r) * (1.0 - smoothstep(0.78, 0.98, r));
         float fissure = exp(-abs(n2 - 0.50) * 34.0) * rimMask;
         float rimRing = exp(-sq((r - 0.80 + (n - 0.5) * 0.04) * 28.0));
         vec3 abyssDark   = vec3(0.24, 0.02, 0.04);
@@ -2970,7 +2970,9 @@
         subItems.push({ obj: slab, baseY: slab.position.y, ph: k * 1.05, noSpinY: true });
       }
       grp.add(tabOrbit);
-      spinObjs.pu    } else if (rigKind === 'demon_overlord') {
+      spinObjs.push({ obj: tabOrbit, spd: 0.55 });
+
+    } else if (rigKind === 'demon_overlord') {
       // 😈 8. КУБ ПОВЕЛИТЕЛЯ БЕЗДНЫ — ПОЛНАЯ AAA-ПЕРЕДЕЛКА (0% ПОВТОРЕНИЯ С ДРУГИМИ ЛЕГЕНДАРНЫМИ!):
       // • 4 кованые железные СТВОРКИ-ЛЕПЕСТКИ Саркофага с HD-текстурой демонических каналов (плавно ОТКРЫВАЮТСЯ наружу!)
       // • 2 встречно вращающиеся гранёные КВАДРАТНЫЕ РАМЫ-ЗАМКИ Реликвария на уровне пояса куба (НЕ перекрывают цифру!)
@@ -3046,8 +3048,6 @@
 
       // Сохраняем шарниры створок для плавного раскрытия в animate()!
       rigExtraVaultGates = vaultGatePivots;
-
-({ obj: shardRing, spd: -0.95 });
 
     } else if (rigKind === 'jade_dragon_coil') {
       // 🐉 9. НЕФРИТОВЫЙ ДРАКОН: Скульптурный Восточный Дракон с рогатой головой, пастью, гривой и плавниками,
@@ -6516,7 +6516,7 @@
 
     const pendingSecondWaves = [];
     const legend3dBursts = [];
-    const spawnVelvetDecal = (x, z, scaleMul, isFinal, isMinorLegend = false) => {
+    const spawnVelvetDecal = (x, z, scaleMul, isFinal, isMinorLegend = false, flySynced = false) => {
       // Для ЛЕГЕНДАРНЫХ: полная GLSL-арена только на лучшем кубе (и обрезана строго внутри 8-угольного лотка!),
       // а у остальных кубов при множественном броске — аккуратное лёгкое руническое кольцо на бархате!
       if (typeof prof.legendFieldStyle === 'number' && !(isFinal && isNat1)) {
@@ -6533,7 +6533,7 @@
           activeDecals.push({ mesh: mm, mat: mMat, isMinorGlsl: true, targetS: mS, life: 1, persistMin: 0.72, decay: 0.002, spin: 0 });
           return;
         }
-        spawnEpicShockwave(x, z, swCol1, isFinal ? 1.48 : 0.85);
+        if (!flySynced) spawnEpicShockwave(x, z, swCol1, isFinal ? 1.48 : 0.85);
         if (!isFinal) {
           if (prof.legendScorch) {
             const bMat = CREATE_LEGEND_SCORCH_MAT(THREE, 0.42);
@@ -6547,26 +6547,31 @@
           }
           return;
         }
-        pendingSecondWaves.push({ x, z, col: swCol2, scale: 1.92, fireAt: rawSec + 0.15 });
+        if (!flySynced) {
+          pendingSecondWaves.push({ x, z, col: swCol2, scale: 1.92, fireAt: rawSec + 0.15 });
+        }
         const baseS = dieScale * scaleMul * 1.06;
         if (prof.legendScorch) {
-          const scMat = CREATE_LEGEND_SCORCH_MAT(THREE, 0.82);
+          const scMat = CREATE_LEGEND_SCORCH_MAT(THREE, flySynced ? 0.0 : 0.82);
           const scm = new THREE.Mesh(GET_LEGEND_GEOM(THREE, 'leg_scorch_plane'), scMat);
           scm.rotation.x = -Math.PI / 2;
           scm.position.set(x, 0.012 + activeDecals.length * 0.001, z);
-          scm.scale.set(baseS * 0.25, baseS * 0.25, 1);
+          const initSc = flySynced ? 0.01 : baseS * 0.25;
+          scm.scale.set(initSc, initSc, 1);
           eng.decalGroup.add(scm);
-          activeDecals.push({ mesh: scm, mat: scMat, isScorchGlsl: true, targetS: baseS * 1.02, life: 0.82, persistMin: 0.76, decay: 0.002, spin: 0 });
+          activeDecals.push({ mesh: scm, mat: scMat, isScorchGlsl: true, isFlySynced: flySynced, targetS: baseS * 1.02, life: 0.82, persistMin: 0.76, decay: 0.002, spin: 0 });
         }
         const fMat = CREATE_LEGEND_FIELD_MAT(THREE, prof);
         if (isNat20) fMat.uniforms.uColA.value.set('#fff7b0');
+        if (flySynced) fMat.uniforms.uAlpha.value = 0.0;
         const fm = new THREE.Mesh(GET_LEGEND_GEOM(THREE, 'leg_field_plane'), fMat);
         fm.rotation.x = -Math.PI / 2;
         fm.position.set(x, 0.018 + activeDecals.length * 0.002, z);
-        fm.scale.set(baseS * 0.20, baseS * 0.20, 1);
+        const initFs = flySynced ? 0.01 : baseS * 0.20;
+        fm.scale.set(initFs, initFs, 1);
         eng.decalGroup.add(fm);
         activeDecals.push({
-          mesh: fm, mat: fMat, isGlslField: true,
+          mesh: fm, mat: fMat, isGlslField: true, isFlySynced: flySynced,
           targetS: baseS, life: 1, persistMin: 0.94, decay: 0.0012, spin: 0
         });
         return;
@@ -6765,6 +6770,10 @@
     let lastNow = 0;
     let nextEpicSpawn = 0.05;
     let settled = false;
+    let flyArenaSpawned = false;
+    let flyBurstFired = false;
+    let heroGlideK = 0;
+    let heroLiftK = 0;
     let shake = 0;
     let legendFlash = 0;
     let alive = true;
@@ -6870,35 +6879,38 @@
           return t * t * t * (t * (t * 6 - 15) + 10);
         };
 
-        // Летающие/левитирующие Легендарные кубы: пауза посадки -> мягкий взлёт вверх -> плавный перелёт на центр лотка (0, 0.14)!
+        // Летающие/левитирующие Легендарные кубы: единая синхронизированная S-кривая взлёта, перелёта в центр и расцвета арены!
         // При броске нескольких кубов взлетает ТОЛЬКО лучший куб (heroLegIdx), остальные спокойно лежат в лотке!
         if (settled && !d.dimmed && idx === heroLegIdx && prof.takeoffLift > 0) {
           const modeT = prof.takeoffMode || 'seraph_ascend';
-          const delayY = modeT === 'phoenix_rebirth' ? 0.24 : 0.18;
-          const delayXZ = delayY + 0.14; // Сначала куб мягко отрывается от бархата, затем плавно плывёт в центр!
-          const durY = modeT === 'phoenix_rebirth' ? 1.35 : (modeT === 'rune_hover' ? 1.25 : 1.48);
-          const durXZ = modeT === 'phoenix_rebirth' ? 1.42 : 1.56;
+          const delayFly = modeT === 'phoenix_rebirth' ? 0.18 : 0.12;
+          const durFly = modeT === 'rune_hover' ? 1.24 : 1.38;
 
-          liftK = smoothS((afterSec - delayY) / durY);
-          const glideK = smoothS((afterSec - delayXZ) / durXZ);
+          const uFly = (afterSec - delayFly) / durFly;
+          const glideK = smoothS(uFly);
+          liftK = glideK;
+          heroGlideK = glideK;
+          heroLiftK = liftK;
 
-          // Мягкое парение (bob) включается плавно уже после взлёта, без скачка фазы!
-          const bobBlend = smoothS((afterSec - (delayY + durY * 0.55)) / 0.75);
-          const bobAmp = modeT === 'rune_hover' ? 0.055 : 0.095;
-          const bob = Math.sin(Math.max(0, afterSec - (delayY + durY * 0.55)) * 2.05) * bobAmp * bobBlend;
+          // Лёгкая плавная дуга вверх во время перелёта + мягкое парение после прилёта в центр!
+          const arcY = Math.sin(glideK * Math.PI) * 0.16 * dieScale;
+          const bobStart = delayFly + durFly * 0.65;
+          const bobBlend = smoothS((afterSec - bobStart) / 0.72);
+          const bobAmp = modeT === 'rune_hover' ? 0.055 : 0.092;
+          const bob = Math.sin(Math.max(0, afterSec - bobStart) * 2.05) * bobAmp * bobBlend;
 
           curX = curX + (0.0 - curX) * glideK;
           curZ = curZ + (0.14 - curZ) * glideK;
-          curY = curY + prof.takeoffLift * dieScale * liftK + bob;
+          curY = curY + prof.takeoffLift * dieScale * liftK + arcY + bob;
         }
 
         d.mesh.position.set(curX, curY, curZ);
         d.mesh.quaternion.copy(a.q).slerp(b.q, frac);
         // При взлёте плавно (по S-кривой) наклоняем грань куба к камере (+X) + мягкое покачивание крыльев!
         if (liftK > 0.002) {
-          const swayBlend = smoothS((afterSec - 0.65) / 0.85);
+          const swayBlend = smoothS((afterSec - 0.75) / 0.85);
           _liftQ.setFromAxisAngle(_liftAxisX, 0.15 * liftK);
-          _swayQ.setFromAxisAngle(_liftAxisZ, Math.sin(Math.max(0, afterSec - 0.65) * 1.65) * 0.045 * swayBlend);
+          _swayQ.setFromAxisAngle(_liftAxisZ, Math.sin(Math.max(0, afterSec - 0.75) * 1.65) * 0.045 * swayBlend);
           d.mesh.quaternion.premultiply(_liftQ).premultiply(_swayQ);
         }
       });
@@ -6906,9 +6918,51 @@
       // Вычисляем пульс сердцебиения (для Кровавого Рубина и его GLSL-поля!)
       const bloodBeat = Math.pow(Math.max(0, Math.sin(rawSec * 4.4)), 6) + 0.55 * Math.pow(Math.max(0, Math.sin(rawSec * 4.4 - 0.85)), 8);
 
-      // Анимация стихийных полей и следов на бархате (у Эпиков — живые GLSL-поля!)
+      // Синхронизированный запуск напольной арены и салюта для летающих Легендарных кубов:
+      // 1) Арена на бархате появляется ТОЛЬКО когда куб начал взлёт (heroGlideK > 0.002) и плывёт ПОД НИМ прямо в центр!
+      // 2) Ударная волна и салют 3D-перьев/рун раскрываются, когда куб подлетает к центру (heroGlideK >= 0.62)!
+      if (settled && rarRank >= 5 && prof.takeoffLift > 0) {
+        const flyOwn = diceRuntime[heroLegIdx];
+        if (flyOwn && !flyOwn.dimmed) {
+          if (!flyArenaSpawned && heroGlideK > 0.002) {
+            flyArenaSpawned = true;
+            spawnVelvetDecal(flyOwn.mesh.position.x, flyOwn.mesh.position.z, isNat20 ? 1.44 : 1.26, true, false, true);
+          }
+          if (!flyBurstFired && heroGlideK >= 0.62) {
+            flyBurstFired = true;
+            legendFlash = 0.95;
+            const swCol1 = isNat20 ? '#fde047' : (prof.epicColA || prof.particleCol);
+            const swCol2 = prof.epicColB || prof.secondCol || swCol1;
+            spawnEpicShockwave(0.0, 0.14, swCol1, 1.46);
+            pendingSecondWaves.push({ x: 0.0, z: 0.14, col: swCol2, scale: 1.90, fireAt: rawSec + 0.16 });
+            spawn3DSparks(0.0, 0.14, true, false);
+            if (prof.legendBurstKind) {
+              const burst = SPAWN_LEGEND_3D_BURST(THREE, eng.liveFxGroup, prof.legendBurstKind, 0.0, flyOwn.mesh.position.y * 0.55, 0.14, dieScale);
+              burst.forEach(b => legend3dBursts.push(b));
+            }
+          }
+        }
+      }
+
+      // Анимация стихийных полей и следов на бархате (у летающих Легендарных — 1:1 синхрон с полётом куба!)
+      const flyAnchorDie = (rarRank >= 5 && prof.takeoffLift > 0 && diceRuntime[heroLegIdx]) ? diceRuntime[heroLegIdx] : null;
       for (let i = activeDecals.length - 1; i >= 0; i--) {
         const dc = activeDecals[i];
+        if (dc.isFlySynced && flyAnchorDie) {
+          // Напольная аура и ожог летят прямо под парящим кубом и раскрываются ровно в такт его полёту в центр!
+          dc.mesh.position.x = flyAnchorDie.mesh.position.x;
+          dc.mesh.position.z = flyAnchorDie.mesh.position.z;
+          const flyS = Math.max(0.01, dc.targetS * (0.14 + 0.86 * heroGlideK));
+          dc.mesh.scale.set(flyS, flyS, 1);
+          if (dc.isGlslField) {
+            dc.mat.uniforms.uTime.value = rawSec;
+            dc.mat.uniforms.uPulse.value = bloodBeat;
+            dc.mat.uniforms.uAlpha.value = Math.min(0.94, (0.82 + Math.sin(rawSec * 2.4 + i) * 0.08) * heroGlideK);
+          } else if (dc.isScorchGlsl) {
+            dc.mat.uniforms.uOpacity.value = 0.78 * heroGlideK;
+          }
+          continue;
+        }
         if (dc.isGlslField) {
           dc.mat.uniforms.uTime.value = rawSec;
           dc.mat.uniforms.uPulse.value = bloodBeat;
@@ -6933,7 +6987,7 @@
           if (dc.life <= 0) { eng.decalGroup.remove(dc.mesh); dc.mat.dispose(); activeDecals.splice(i, 1); continue; }
           dc.mat.opacity = Math.min(1, dc.life * 1.15);
         }
-        const curS = dc.mesh.scale.x + (dc.targetS - dc.mesh.scale.x) * (dc.isGlslField && prof.takeoffLift > 0 ? 0.055 : 0.12);
+        const curS = dc.mesh.scale.x + (dc.targetS - dc.mesh.scale.x) * 0.12;
         dc.mesh.scale.set(curS, curS, 1);
         if (dc.spin) dc.mesh.rotation.z += dc.spin * 0.016;
       }
@@ -7034,8 +7088,9 @@
         const trOwn = sim.tracks[rig.dieIdx] || sim.tracks[0];
         rig.grp.position.set(own.mesh.position.x, own.mesh.position.y, own.mesh.position.z);
         if (rig.groundGrp) {
-          const gx = (prof.takeoffLift > 0) ? 0.0 : (trOwn ? trOwn.endX : own.mesh.position.x);
-          const gz = (prof.takeoffLift > 0) ? 0.14 : (trOwn ? trOwn.endZ : own.mesh.position.z);
+          // У летающих кубов groundGrp (например, 6 Копий Рассвета) сопровождает куб в центр и вырастает в такт полёту!
+          const gx = (prof.takeoffLift > 0) ? own.mesh.position.x : (trOwn ? trOwn.endX : own.mesh.position.x);
+          const gz = (prof.takeoffLift > 0) ? own.mesh.position.z : (trOwn ? trOwn.endZ : own.mesh.position.z);
           rig.groundGrp.position.set(gx, 0, gz);
         }
         if (rig.isLegendary) {
@@ -7045,20 +7100,24 @@
               return t * t * t * (t * (t * 6 - 15) + 10);
             };
             const isFly = prof.takeoffLift > 0;
-            rig.unfurl = Math.min(1, rig.unfurl + frameDt * (isFly ? 0.92 : 1.35));
-            const eased = smoothU(rig.unfurl);
+            if (isFly) {
+              // Крылья, солнечная корона, астролябия и напольные лучи раскрываются 1-в-1 с кривой полёта heroGlideK!
+              rig.unfurl = heroGlideK;
+            } else {
+              rig.unfurl = Math.min(1, rig.unfurl + frameDt * 1.35);
+            }
+            const eased = isFly ? heroGlideK : smoothU(rig.unfurl);
             const scNow = Math.max(0.001, rig.targetScale * eased);
             rig.grp.scale.setScalar(scNow);
             if (rig.groundGrp) {
-              // У летающих кубов напольные лучи/арена в центре расцветают плавно по мере подлёта куба!
-              const gEased = isFly ? smoothU((afterSec - 0.32) / 1.10) : eased;
+              const gEased = isFly ? smoothU((heroGlideK - 0.25) / 0.75) : eased;
               rig.groundGrp.scale.setScalar(Math.max(0.001, rig.targetScale * gEased));
             }
             // Плавное кинематографическое открывание 4 железных створок Саркофага Повелителя Бездны!
             if (rig.vaultGatePivots && rig.vaultGatePivots.length) {
               rig.vaultGatePivots.forEach((gp) => {
-                const openAng = smoothU((afterSec - 0.10) / 0.95) * 0.86 + Math.sin(rawSec * 1.9 + gp.ph) * 0.035 * eased;
-                gp.hinge.rotation.x = -openAng; // Раскрываются наружу от куба!
+                const openAng = smoothU((afterSec - 0.08) / 0.92) * 1.04 + Math.sin(rawSec * 1.9 + gp.ph) * 0.035 * eased;
+                gp.hinge.rotation.x = openAng; // Положительный угол +X откидывает створку СТРОГО НАРУЖУ от куба!
               });
             }
           } else {
@@ -7310,15 +7369,18 @@
         sim.tracks.forEach((tr, ti) => {
           if (rarRank >= 5) {
             if (ti === heroLegIdx) {
-              // Главный куб с лучшим результатом: для летающих центрируем арену и салют в центре лотка (0, 0.14)!
-              const fxX = (prof.takeoffLift > 0) ? 0.0 : tr.endX;
-              const fxZ = (prof.takeoffLift > 0) ? 0.14 : tr.endZ;
-              spawnVelvetDecal(fxX, fxZ, isNat20 ? 1.44 : 1.26, true, false);
-              spawn3DSparks(fxX, fxZ, true, false);
-              spawn3DSparks(tr.endX, tr.endZ, true, false);
-              if (prof.legendBurstKind) {
-                const burst = SPAWN_LEGEND_3D_BURST(THREE, eng.liveFxGroup, prof.legendBurstKind, fxX, tr.restY, fxZ, dieScale);
-                burst.forEach(b => legend3dBursts.push(b));
+              if (prof.takeoffLift > 0) {
+                // Для летающих Легендарок при посадке даём только мягкую искру в точке остановки;
+                // сама арена на поле, ударная волна и 3D-перья/руны запустятся строго синхронно с началом полёта в центр!
+                spawn3DSparks(tr.endX, tr.endZ, false, false);
+              } else {
+                spawnVelvetDecal(tr.endX, tr.endZ, isNat20 ? 1.44 : 1.26, true, false, false);
+                spawn3DSparks(tr.endX, tr.endZ, true, false);
+                spawn3DSparks(tr.endX, tr.endZ, true, false);
+                if (prof.legendBurstKind) {
+                  const burst = SPAWN_LEGEND_3D_BURST(THREE, eng.liveFxGroup, prof.legendBurstKind, tr.endX, tr.restY, tr.endZ, dieScale);
+                  burst.forEach(b => legend3dBursts.push(b));
+                }
               }
             } else if (!diceRuntime[ti] || !diceRuntime[ti].dimmed) {
               // Остальные Легендарные кубы при множественном броске: лёгкое аккуратное свечение на бархате!
