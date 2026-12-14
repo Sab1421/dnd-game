@@ -1,5 +1,5 @@
 // ================================================================
-// 🏛️🐉🐙 dice_trays_hd.js v2.0 — HD 3D-Лотки, Интеграция Коллекционных Башен
+// 🏛️🐉🐙 dice_trays_hd.js v2.1 — HD 3D-Лотки, Интеграция Коллекционных Башен
 //    Дракона (dice_tower_dragon.js) и Ктулху (dice_tower_cthulhu.js) +
 //    Плавная 5-фазная физика броска через башню (0 дёрганий, 0 исчезновений!)
 // ================================================================
@@ -1062,9 +1062,9 @@
       const funnelZ = -3.55;
 
       // C1-непрерывные параметры спуска по наклонному жёлобу: z0=-3.02 -> z1=-2.24, y0=1.02 -> y1=exitY
-      const zCh0 = -3.02, zCh1 = -2.24;
-      const yCh0 = 1.02, yCh1 = Math.max(sp.restY + 0.24, 0.66);
-      const xCh0 = sx * 0.38, xCh1 = sx * 0.92;
+      const zCh0 = -3.02, zCh1 = -2.20;
+      const yCh0 = 0.88, yCh1 = Math.max(sp.restY + 0.16, 0.54);
+      const xCh0 = sx * 0.28, xCh1 = sx * 0.66;
 
       const vzExit = (5.4 + Math.random() * 1.9) * pwCfg.launchMul;
       const vyExit = -(0.65 + Math.random() * 0.65);
@@ -1136,9 +1136,9 @@
             const u = (tSec - b.tRim) / b.durDrop;
             b.x = b.funnelX * (1 - u * 0.45);
             b.z = b.funnelZ;
-            b.y = 3.28 - (u * 0.45 + u * u * 0.55) * 0.86;
+            b.y = 3.30 - (u * 0.35 + u * u * 0.65) * 1.28;
             b._hidden = false;
-            b._sc = u > 0.35 ? Math.max(0.68, 1.0 - ((u - 0.35) / 0.65) * 0.32) : 1.0;
+            b._sc = u > 0.60 ? Math.max(0.76, 1.0 - ((u - 0.60) / 0.40) * 0.24) : 1.0;
           } else if (tSec < b.tChuteStart) {
             // Фаза 3: Внутри непрозрачной башни (слышны удары о перегородки + башня дрожит!)
             b.x = b.xCh0; b.y = 1.65; b.z = -3.25;
@@ -1151,7 +1151,7 @@
             b.y = b.yCh0 + b.vyCh0 * tc + 0.5 * b.ayCh * tc * tc;
             b.z = b.zCh0 + b.vzCh0 * tc + 0.5 * b.azCh * tc * tc;
             b._hidden = false;
-            b._sc = u < 0.45 ? (0.68 + (u / 0.45) * 0.32) : 1.0;
+            b._sc = u < 0.35 ? (0.76 + (u / 0.35) * 0.24) : 1.0;
           }
 
           const wMagT = Math.hypot(b.wx, b.wy, b.wz);
@@ -1320,7 +1320,7 @@
   }
 
   window.__DICE_TRAYS_HD = {
-    version: '2.0',
+    version: '2.1',
     buildTrayOrTower,
     simulateTowerPhysics,
     onTrayActivated(eng, obj) { if (eng && obj) applyLightProfile(eng.towerAccentLight, obj.id, false); },
@@ -1472,9 +1472,13 @@ if (ENGINE && window.__DICE_TRAYS_HD && window.__DICE_TRAYS_HD.schedulePrewarm) 
     // 7) 360°-осмотр башен: идеальный свет, дистанция и центрирование скульптуры
     out = out.replace(
       /tScene\.add\(tHemi,\s*tKey,\s*tRim\);/,
-      `const tAccentLight = new THREE.PointLight(0xff6218, 0.0, 11.5);
+      `tHemi.intensity = Math.min(tHemi.intensity || 0.75, 0.58);
+tKey.intensity = Math.min(tKey.intensity || 1.45, 1.15);
+const tBackRim = new THREE.DirectionalLight(0xa8c8ff, 0.62);
+tBackRim.position.set(-4.5, 6.5, -5.5);
+const tAccentLight = new THREE.PointLight(0xff6218, 0.0, 11.5);
 tAccentLight.position.set(0, 0.6, -1.0);
-tScene.add(tHemi, tKey, tRim, tAccentLight);
+tScene.add(tHemi, tKey, tRim, tBackRim, tAccentLight);
 eng.trayInspectAccentLight = tAccentLight;`
     );
     out = out.replace(
