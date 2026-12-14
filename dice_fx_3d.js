@@ -1,4 +1,4 @@
-// dice_fx_3d.js v20.0 — Stage 12 FINAL: Interactive 3D WebGL Inspector + Room 3D Sync + Styled Chat Roll Cards!
+// dice_fx_3d.js v20.1 — Zero-Lag Optimization (No Idle RAF/Canvas Leaks, Strict On-Demand WebGL, Clean Arena Teardown!)
 (function INIT_DICE_FX_3D() {
 if (window.__DICE_FX_3D_LOADED) return;
 window.__DICE_FX_3D_LOADED = true;
@@ -110,6 +110,7 @@ btn.classList.toggle('is-active', next);
 window.DICE_SET_SYNC_ROLLS = function(val) {
 window._diceState.syncRolls = !!val;
 try { localStorage.setItem('dnd_dice_room_sync_v1', val ? '1' : '0'); } catch (e) {}
+if (typeof window.DICE_REFRESH_ROOM_SYNC === 'function') window.DICE_REFRESH_ROOM_SYNC();
 };
 function GET_ROOM_SYNC_KEY_3D() {
 if (typeof window.DICE_GET_ROOM_SYNC_KEY === 'function') return window.DICE_GET_ROOM_SYNC_KEY();
@@ -7448,9 +7449,14 @@ ctx.beginPath(); ctx.ellipse(0, 0, len * 0.82, Math.max(0.7, len * 0.1), 0, 0, M
 ctx.restore();
 };
 let t = 0;
+let artRafId = 0;
 const tick = () => {
-if (!bgCanvas.isConnected) return;
-if (document.hidden) { requestAnimationFrame(tick); return; }
+const mEl = document.getElementById('dice-inspect-modal');
+if (!bgCanvas.isConnected || !mEl || !mEl.classList.contains('active')) {
+cancelAnimationFrame(artRafId);
+return;
+}
+if (document.hidden) { artRafId = requestAnimationFrame(tick); return; }
 sync(); t += 0.017;
 bgCtx.clearRect(0, 0, W, H); fgCtx.clearRect(0, 0, W, H);
 const cx = W * 0.5, cy = H * 0.52, floorY = H * 0.83;
@@ -7619,9 +7625,9 @@ ctx.beginPath(); ctx.arc(x, y, mr, 0, Math.PI * 2); ctx.fill();
 ctx.restore();
 }
 }
-requestAnimationFrame(tick);
+artRafId = requestAnimationFrame(tick);
 };
-requestAnimationFrame(tick);
+artRafId = requestAnimationFrame(tick);
 }
 let _inspect3dCleanup = null;
 let _inspect3dState = { rotX: 0.42, rotY: -0.58, velX: 0, velY: 0, zoom: 4.15 };
@@ -7883,8 +7889,14 @@ const dt = Math.min(0.033, Math.max(0.001, (now - lastT) * 0.001));
 lastT = now;
 elapsed += dt;
 
+const hasLiveVisuals = !!(rigObj || coreShaderMats.length || shaderMats.length);
+const autoOn = window._diceState.inspectAutoSpin !== false;
+const isMoving = dragging || autoOn || Math.abs(_inspect3dState.velX) > 0.0004 || Math.abs(_inspect3dState.velY) > 0.0004;
+const zCur = _inspect3dState.zoom || defZoom;
+const zoomChanged = Math.abs((eng.inspectCamera.position.z || 0) - zCur) > 0.001;
+if (!hasLiveVisuals && !isMoving && !zoomChanged && elapsed > 0.2) return;
 if (!dragging) {
-if (window._diceState.inspectAutoSpin !== false) _inspect3dState.rotY += dt * 0.56;
+if (autoOn) _inspect3dState.rotY += dt * 0.56;
 _inspect3dState.rotY += _inspect3dState.velY;
 _inspect3dState.rotX = Math.max(-1.42, Math.min(1.42, _inspect3dState.rotX + _inspect3dState.velX));
 _inspect3dState.velX *= 0.90;
@@ -7892,9 +7904,8 @@ _inspect3dState.velY *= 0.90;
 }
 pivot.rotation.y = _inspect3dState.rotY;
 pivot.rotation.x = _inspect3dState.rotX;
-pivot.position.y = Math.sin(elapsed * 2.1) * 0.075;
+pivot.position.y = (hasLiveVisuals || autoOn) ? Math.sin(elapsed * 2.1) * 0.075 : 0;
 
-const zCur = _inspect3dState.zoom || defZoom;
 eng.inspectCamera.position.set(0, 0.52, zCur);
 eng.inspectCamera.lookAt(0, -0.06, 0);
 
@@ -8585,9 +8596,9 @@ ${isRemote ? `<b style="color:#fff;">${isGm ? '👑 ' : ''}${ESC(remoteRoller)}<
 </div>
 <div style="display:flex; gap:7px; justify-content:center; flex-wrap:wrap; margin-top:10px; padding-top:9px; border-top:1px solid var(--ui-border,#3e372f);">
 ${isRemote
-? `<button class="btn-small btn-save" style="padding:5px 13px; font-size:0.78rem;" onclick="event.stopPropagation(); document.getElementById('dice-fx-overlay')?.remove(); if(typeof DICE_INSPECT_BY_REF==='function') DICE_INSPECT_BY_REF('${ESC_JS(skin.id || skin.name)}');">👁️ 3D-осмотр скина</button>`
+? `<button class="btn-small btn-save" style="padding:5px 13px; font-size:0.78rem;" onclick="event.stopPropagation(); if(typeof window._dfxCloseArena==='function') window._dfxCloseArena(); if(typeof DICE_INSPECT_BY_REF==='function') DICE_INSPECT_BY_REF('${ESC_JS(skin.id || skin.name)}');">👁️ 3D-осмотр скина</button>`
 : `<button class="btn-small btn-save" style="padding:5px 13px; font-size:0.78rem;" onclick="event.stopPropagation(); DICE_ROLL_VISUAL(window._dfxLastRollOpts || {});">🎲 Бросить ещё раз</button>
-<button class="btn-small" style="padding:5px 11px; font-size:0.78rem;" onclick="event.stopPropagation(); document.getElementById('dice-fx-overlay')?.remove(); window._diceState.showSkinPicker=true; OPEN_DICE_TRAY();">🎨 Сменить скин</button>`}
+<button class="btn-small" style="padding:5px 11px; font-size:0.78rem;" onclick="event.stopPropagation(); if(typeof window._dfxCloseArena==='function') window._dfxCloseArena(); window._diceState.showSkinPicker=true; OPEN_DICE_TRAY();">🎨 Сменить скин</button>`}
 <button class="btn-small" style="padding:5px 11px; font-size:0.78rem;" onclick="event.stopPropagation(); if(typeof window._dfxCloseArena==='function'){ window._dfxCloseArena(); } else { document.getElementById('dice-fx-overlay')?.remove(); RENDER_DICE_TRAY_IF_OPEN(); }">Закрыть</button>
 </div>
 </div>`;
@@ -9077,8 +9088,14 @@ while (eng.liveFxGroup.children.length) eng.liveFxGroup.remove(eng.liveFxGroup.c
 while (eng.diceGroup.children.length) eng.diceGroup.remove(eng.diceGroup.children[0]);
 if (eng.renderer.domElement.parentElement === box) box.removeChild(eng.renderer.domElement);
 };
+const hasAnimatedRollFx = !!(
+rarRank >= 4 || isNat20 || isNat1 || prof.takeoffLift > 0 ||
+(prof.mistType && prof.mistType !== 'none') ||
+(prof.live3dFx && prof.live3dFx !== 'none')
+);
 const animate = (now) => {
 if (!alive || !ov.isConnected) return;
+if (document.hidden) { lastNow = 0; eng.rafId = requestAnimationFrame(animate); return; }
 eng.rafId = requestAnimationFrame(animate);
 if (!lastNow) { lastNow = now; return; }
 const frameDt = Math.min(0.033, Math.max(0.001, (now - lastNow) * 0.001));
@@ -9786,6 +9803,10 @@ eng.renderer.shadowMap.needsUpdate = true;
 finalShadowBaked = true;
 }
 eng.renderer.render(eng.scene, eng.camera);
+if (settled && !hasAnimatedRollFx && afterSec > 2.2 && !anyP && !anyM && !activeShockwaves.length && !legend3dBursts.length && shake < 0.004 && finalShadowBaked) {
+cancelAnimationFrame(eng.rafId);
+eng.rafId = 0;
+}
 };
 eng.rafId = requestAnimationFrame(animate);
 };
@@ -9801,7 +9822,6 @@ document.body.appendChild(m);
 }
 m.classList.add('active');
 RENDER_DICE_TRAY();
-WARMUP_ENGINE_IDLE();
 };
 window.RENDER_DICE_TRAY_IF_OPEN = RENDER_DICE_TRAY_IF_OPEN;
 function RENDER_DICE_TRAY_IF_OPEN() {
@@ -9844,15 +9864,6 @@ window.DICE_QUICK_PRESET(sds, cnt, mod, 'normal', raw);
 window.DICE_EQUIP_SKIN_IN_TRAY = function(cosId) {
 if (typeof window.PP_EQUIP_COSMETIC === 'function') window.PP_EQUIP_COSMETIC(cosId);
 RENDER_DICE_TRAY();
-setTimeout(() => {
-if (window.THREE && ENGINE) {
-try {
-const sk = GET_EQUIPPED_SKIN();
-const s = window._diceState.sides === 100 ? 10 : (window._diceState.sides || 20);
-GET_DIE_ATLAS_MATERIALS(window.THREE, sk, s, 'normal');
-} catch (e) {}
-}
-}, 20);
 };
 function BUILD_INLINE_SKIN_PICKER_HTML() {
 const st = window._diceState;
@@ -10045,22 +10056,7 @@ btnWrap.appendChild(btn);
 }
 }
 }
-const _origEquipCos = window.PP_EQUIP_COSMETIC;
-if (typeof _origEquipCos === 'function') {
-window.PP_EQUIP_COSMETIC = function() {
-const r = _origEquipCos.apply(this, arguments);
-setTimeout(() => {
-if (window.THREE && ENGINE) {
-try {
-const sk = GET_EQUIPPED_SKIN();
-const s = window._diceState.sides === 100 ? 10 : (window._diceState.sides || 20);
-GET_DIE_ATLAS_MATERIALS(window.THREE, sk, s, 'normal');
-} catch (e) {}
-}
-}, 120);
-return r;
-};
-}
+if (!window.__DICE_FX_SHELL) {
 ['RENDER_LOBBY_HTML', 'RENDER_GM_LEFT_COLUMN', 'APPLY_ROLE_VIEW'].forEach(fnName => {
 const orig = window[fnName];
 if (typeof orig === 'function') {
@@ -10071,14 +10067,17 @@ return r;
 };
 }
 });
+}
 let gmObsTimer = 0;
 const obs = new MutationObserver(() => {
 if (gmObsTimer) return;
-gmObsTimer = setTimeout(() => { gmObsTimer = 0; INJECT_DICE_BUTTONS(); }, 220);
+gmObsTimer = setTimeout(() => { gmObsTimer = 0; INJECT_DICE_BUTTONS(); }, 500);
 });
 const startWatch = () => {
+if (!window.__DICE_FX_SHELL) {
 INJECT_DICE_BUTTONS();
-if (!window.__DICE_FX_SHELL && document.body) obs.observe(document.body, { childList: true, subtree: true });
+if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+}
 };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startWatch);
 else startWatch();

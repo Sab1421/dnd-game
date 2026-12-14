@@ -1,8 +1,8 @@
 // ================================================================
-// 🎲 dice_fx.js v20.0 (Финал 12-го этапа) — СВЕРХЛЁГКИЙ ЗАГРУЗЧИК + СИНХРОН КОМНАТЫ + КАРТОЧКИ ЧАТА
-// • 0 мс на F5: НЕ качает Three.js и НЕ трогает WebGL до клика/броска!
-// • Авто-синхрон 3D-бросков в комнатах ГМ/игроков (Firebase RTDB)
-// • Красивые RPG-карточки бросков в чате комнаты и Хаба с иконкой скина и 3D-осмотром
+// 🎲 dice_fx.js v20.1 — СВЕРХЛЁГКИЙ ЗАГРУЗЧИК (0 МС В ФОНЕ, 0 ЛИШНИХ СКАНОВ DOM!)
+// • 0 мс на F5 и 0 КБ при наведении мышкой: Three.js + dice_fx_3d.js грузятся ТОЛЬКО по клику!
+// • Точечные наблюдатели чата (WeakSet: каждое сообщение проверяется ровно 1 раз!)
+// • Кэш каталога скинов O(1) + синхрон 3D-бросков комнаты (только при активной сессии)
 // ================================================================
 (function INIT_DICE_FX_SHELL() {
   if (window.__DICE_FX_SHELL || window.__DICE_FX_3D_LOADED) return;
@@ -40,11 +40,11 @@
   }, window._diceState || {});
 
   const _me = document.currentScript || document.querySelector('script[src*="dice_fx.js"]');
-  let _baseDir = '', _verQ = '?v=30';
+  let _baseDir = '', _verQ = '?v=31';
   if (_me && _me.src) {
     const qIdx = _me.src.indexOf('?');
     const clean = qIdx >= 0 ? _me.src.slice(0, qIdx) : _me.src;
-    _verQ = qIdx >= 0 ? _me.src.slice(qIdx) : '?v=30';
+    _verQ = qIdx >= 0 ? _me.src.slice(qIdx) : '?v=31';
     const sl = clean.lastIndexOf('/');
     _baseDir = sl >= 0 ? clean.slice(0, sl + 1) : '';
   }
@@ -219,25 +219,28 @@
   window.DICE_SET_SYNC_ROLLS = function(val) {
     window._diceState.syncRolls = !!val;
     try { localStorage.setItem('dnd_dice_room_sync_v1', val ? '1' : '0'); } catch (e) {}
+    UPDATE_ROOM_DICE_SYNC();
   };
 
   // ================================================================
-  // 📡 СИНХРОНИЗАЦИЯ 3D-БРОСКОВ В КОМНАТЕ (работает даже до открытия лотка!)
+  // 🗂️ O(1) КЭШ КАТАЛОГА СКИНОВ (без повторной сортировки 55 скинов!)
   // ================================================================
-  function GET_ROOM_SYNC_KEY() {
-    const s = (typeof window.GET_SESSION === 'function') ? window.GET_SESSION() : null;
-    if (!s) return '';
-    const raw = s.roomId || s.roomCode || s.code || s.id || s.room || s.name || '';
-    return String(raw).toLowerCase().trim().replace(/[.#$\[\]\/]/g, '_');
-  }
-  window.DICE_GET_ROOM_SYNC_KEY = GET_ROOM_SYNC_KEY;
-
+  let _skinMapCache = null;
   function FIND_SKIN_IN_CATALOG(idOrName) {
     if (!idOrName) return null;
-    const cat = (typeof window.PP_GET_DICE_SKIN_CATALOG === 'function') ? window.PP_GET_DICE_SKIN_CATALOG() : null;
-    if (!cat || !Array.isArray(cat.skins)) return null;
-    const key = String(idOrName).trim().toLowerCase();
-    return cat.skins.find(s => String(s.id || '').toLowerCase() === key || String(s.name || '').trim().toLowerCase() === key) || null;
+    if (!_skinMapCache) {
+      const cat = (typeof window.PP_GET_DICE_SKIN_CATALOG === 'function') ? window.PP_GET_DICE_SKIN_CATALOG() : null;
+      if (cat && Array.isArray(cat.skins) && cat.skins.length) {
+        _skinMapCache = new Map();
+        for (let i = 0; i < cat.skins.length; i++) {
+          const s = cat.skins[i];
+          if (s.id) _skinMapCache.set(String(s.id).toLowerCase(), s);
+          if (s.name) _skinMapCache.set(String(s.name).trim().toLowerCase(), s);
+        }
+      }
+    }
+    if (!_skinMapCache) return null;
+    return _skinMapCache.get(String(idOrName).trim().toLowerCase()) || null;
   }
 
   window.DICE_INSPECT_BY_REF = function(skinIdOrName) {
@@ -250,6 +253,17 @@
     window.OPEN_DICE_INSPECT_MODAL(fallback, { owned: !!(found && found.owned), equipped: false });
   };
 
+  // ================================================================
+  // 📡 СИНХРОНИЗАЦИЯ 3D-БРОСКОВ В КОМНАТЕ (0 нагрузки вне комнаты / при выкл.)
+  // ================================================================
+  function GET_ROOM_SYNC_KEY() {
+    const s = (typeof window.GET_SESSION === 'function') ? window.GET_SESSION() : null;
+    if (!s) return '';
+    const raw = s.roomId || s.roomCode || s.code || s.id || s.room || s.name || '';
+    return String(raw).toLowerCase().trim().replace(/[.#$\[\]\/]/g, '_');
+  }
+  window.DICE_GET_ROOM_SYNC_KEY = GET_ROOM_SYNC_KEY;
+
   let _syncRoomKey = '';
   let _syncRef = null;
   let _syncCb = null;
@@ -257,11 +271,17 @@
   let _syncJoinedAt = 0;
   const _seenRollIds = new Set();
 
+  function STOP_ROOM_SYNC() {
+    if (_syncRef && _syncCb) { try { _syncRef.off('value', _syncCb); } catch (e) {} }
+    if (_syncPoll) { clearInterval(_syncPoll); _syncPoll = 0; }
+    _syncRef = null; _syncCb = null; _syncRoomKey = '';
+  }
+
   function HANDLE_INCOMING_ROOM_ROLL(data) {
     if (!data || typeof data !== 'object' || !data.rollId) return;
     if (_seenRollIds.has(data.rollId)) return;
     _seenRollIds.add(data.rollId);
-    if (_seenRollIds.size > 80) {
+    if (_seenRollIds.size > 60) {
       const first = _seenRollIds.values().next().value;
       _seenRollIds.delete(first);
     }
@@ -294,36 +314,50 @@
     });
   }
 
-  function UPDATE_ROOM_DICE_SYNC() {
-    const rk = GET_ROOM_SYNC_KEY();
-    if (rk === _syncRoomKey) return;
-    if (_syncRef && _syncCb) { try { _syncRef.off('value', _syncCb); } catch (e) {} }
-    if (_syncPoll) { clearInterval(_syncPoll); _syncPoll = 0; }
-    _syncRef = null; _syncCb = null; _syncRoomKey = rk;
-    if (!rk) return;
-    _syncJoinedAt = Date.now();
+  function ATTACH_FIREBASE_SYNC(rk) {
     if (window.firebase && firebase.apps && firebase.apps.length) {
       try {
         _syncRef = firebase.database().ref(`campaign_v2/room_dice_rolls/${rk}`);
         _syncCb = (snap) => { HANDLE_INCOMING_ROOM_ROLL(snap && snap.val ? snap.val() : null); };
         _syncRef.on('value', _syncCb);
-        return;
+        return true;
       } catch (e) {}
     }
+    return false;
+  }
+
+  function UPDATE_ROOM_DICE_SYNC() {
+    if (window._diceState.syncRolls === false) { STOP_ROOM_SYNC(); return; }
+    const rk = GET_ROOM_SYNC_KEY();
+    if (!rk) { STOP_ROOM_SYNC(); return; }
+    if (rk === _syncRoomKey) {
+      if (!_syncRef && ATTACH_FIREBASE_SYNC(rk) && _syncPoll) {
+        clearInterval(_syncPoll); _syncPoll = 0;
+      }
+      return;
+    }
+    STOP_ROOM_SYNC();
+    _syncRoomKey = rk;
+    _syncJoinedAt = Date.now();
+    if (ATTACH_FIREBASE_SYNC(rk)) return;
     _syncPoll = setInterval(() => {
-      if (document.hidden || GET_ROOM_SYNC_KEY() !== rk) return;
+      if (document.hidden || window._diceState.syncRolls === false) return;
+      if (GET_ROOM_SYNC_KEY() !== rk) { STOP_ROOM_SYNC(); return; }
+      if (ATTACH_FIREBASE_SYNC(rk)) { clearInterval(_syncPoll); _syncPoll = 0; return; }
       fetch(`${FB_ROOT}/room_dice_rolls/${encodeURIComponent(rk)}.json`)
         .then(r => r.ok ? r.json() : null)
         .then(d => { if (d) HANDLE_INCOMING_ROOM_ROLL(d); })
         .catch(() => {});
-    }, 2400);
+    }, 4500);
   }
+  window.DICE_REFRESH_ROOM_SYNC = UPDATE_ROOM_DICE_SYNC;
 
   // ================================================================
-  // 🎨 КРАСИВЫЕ КАРТОЧКИ БРОСКОВ В ЧАТЕ (комната + Хаб)
+  // 🎨 ТОЧЕЧНЫЙ ДЕКОРАТОР КАРТОЧЕК ЧАТА (WeakSet — каждое сообщение 1 раз!)
   // ================================================================
   const RAR_COL_MAP = { common: '#9ca3af', uncommon: '#4ade80', rare: '#38bdf8', epic: '#c084fc', legendary: '#fbbf24', mythic: '#ff4d8d' };
   const ROLL_MSG_RE = /(👑\s*\[ГМ\]\s*)?🎲\s*(?:([^:\n]{1,42}):\s*)?(\d+d\d+(?:[+-]\d+)?)(?:\s*\((Преим\.|Помеха)\))?(?:\s*\[([^\]]+)\])?\s*=\s*(-?\d+)(?:\s*(💥[^(\n]*|💀[^(\n]*))?\s*\(([^)\n]+)\)/;
+  const _checkedNodes = new WeakSet();
 
   function BUILD_CHAT_ROLL_CARD_HTML(m) {
     const isGm = !!m[1];
@@ -375,19 +409,23 @@
   }
 
   function UPGRADE_ROLL_NODE(el) {
-    if (!el || el.dataset.dfxChatDone === '1' || el.querySelector('.dfx-chat-card')) return;
-    const txt = el.textContent || '';
-    if (!txt.includes('🎲') || !txt.includes('=')) return;
+    if (!el || el.nodeType !== 1 || _checkedNodes.has(el)) return;
+    const txtNodeTarget = el.querySelector ? (el.querySelector('.pp-ch-msg-text') || el) : el;
+    if (_checkedNodes.has(txtNodeTarget)) { _checkedNodes.add(el); return; }
+    _checkedNodes.add(el);
+    _checkedNodes.add(txtNodeTarget);
+    if (txtNodeTarget.querySelector && txtNodeTarget.querySelector('.dfx-chat-card')) return;
+    const txt = txtNodeTarget.textContent || '';
+    if (txt.indexOf('🎲') === -1 || txt.indexOf('=') === -1) return;
     const m = txt.match(ROLL_MSG_RE);
     if (!m) return;
-    el.dataset.dfxChatDone = '1';
     ENSURE_THUMB_CSS();
     const cardHtml = BUILD_CHAT_ROLL_CARD_HTML(m);
     const fullMatch = m[0];
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const walker = document.createTreeWalker(txtNodeTarget, NodeFilter.SHOW_TEXT);
     let targetNode = null;
     while (walker.nextNode()) {
-      if (walker.currentNode.nodeValue && walker.currentNode.nodeValue.includes('🎲')) {
+      if (walker.currentNode.nodeValue && walker.currentNode.nodeValue.indexOf('🎲') !== -1) {
         targetNode = walker.currentNode;
         break;
       }
@@ -406,55 +444,63 @@
     }
     const idxAll = txt.indexOf(fullMatch);
     const prefix = idxAll > 0 ? txt.slice(0, idxAll).trim() : '';
-    el.innerHTML = (prefix ? `<div style="font-size:0.75rem; color:#c8c2b8; margin-bottom:2px;">${ESC(prefix)}</div>` : '') + cardHtml;
+    txtNodeTarget.innerHTML = (prefix ? `<div style="font-size:0.75rem; color:#c8c2b8; margin-bottom:2px;">${ESC(prefix)}</div>` : '') + cardHtml;
   }
 
-  function DECORATE_DICE_CHAT_CARDS() {
-    const roomChat = document.getElementById('chat-messages');
-    if (roomChat) {
-      Array.from(roomChat.children).forEach(UPGRADE_ROLL_NODE);
-    }
-    const hubChat = document.getElementById('hub-chat-messages');
-    if (hubChat) {
-      hubChat.querySelectorAll('.pp-ch-msg-text').forEach(UPGRADE_ROLL_NODE);
-      hubChat.querySelectorAll('.hub-chat-msg').forEach(msg => {
-        if (!msg.querySelector('.pp-ch-msg-text')) UPGRADE_ROLL_NODE(msg);
-      });
+  const _chatObserved = new WeakSet();
+  function ATTACH_CHAT_OBSERVER(container) {
+    if (!container || _chatObserved.has(container)) return;
+    _chatObserved.add(container);
+    Array.from(container.children).forEach(UPGRADE_ROLL_NODE);
+    const cObs = new MutationObserver((muts) => {
+      for (let i = 0; i < muts.length; i++) {
+        const added = muts[i].addedNodes;
+        for (let j = 0; j < added.length; j++) {
+          const nd = added[j];
+          if (nd && nd.nodeType === 1) UPGRADE_ROLL_NODE(nd);
+        }
+      }
+    });
+    cObs.observe(container, { childList: true });
+  }
+
+  function RENAME_PROFILE_INSPECT_BTNS(root) {
+    if (!root || !root.querySelectorAll) return;
+    const btns = root.querySelectorAll('.dfx4-test-btn');
+    for (let i = 0; i < btns.length; i++) {
+      if (btns[i].textContent && btns[i].textContent.trim() === '👁️ Осмотр') {
+        btns[i].textContent = '👁️ 3D-осмотр';
+      }
     }
   }
 
   function INJECT_DICE_BUTTONS() {
     ENSURE_THUMB_CSS();
-    const attachHoverPreload = (btn) => {
-      btn.addEventListener('mouseenter', () => { ENSURE_DICE_3D_READY(); }, { once: true, passive: true });
-    };
 
     const nav = document.querySelector('.hub-nav-bar');
-    if (nav && !nav.querySelector('#dice-hub-nav-btn')) {
+    if (nav && !document.getElementById('dice-hub-nav-btn')) {
       const anchor = nav.querySelector('#sn-hub-nav-btn') || nav.querySelector('button[onclick*="OPEN_USER_DM_MODAL"]');
       if (anchor) {
         const btn = document.createElement('button');
         btn.id = 'dice-hub-nav-btn'; btn.className = 'btn-small';
         btn.title = '3D-Лоток кубиков D&D и скины'; btn.textContent = '🎲 Кубы';
         btn.onclick = () => window.OPEN_DICE_TRAY();
-        attachHoverPreload(btn);
         anchor.after(btn);
       }
     }
 
     const leftCol = document.getElementById('left-column');
-    if (leftCol && !leftCol.querySelector('#dice-game-btn')) {
+    if (leftCol && !document.getElementById('dice-game-btn')) {
       const btn = document.createElement('button');
       btn.id = 'dice-game-btn'; btn.textContent = '🎲 Кубики и скины';
       btn.title = 'Открыть 3D-лоток кубиков и сменить скин прямо в комнате';
       btn.onclick = () => window.OPEN_DICE_TRAY();
-      attachHoverPreload(btn);
       const invBtn = leftCol.querySelector('button[onclick*="openInventory"]');
       if (invBtn) invBtn.after(btn); else leftCol.appendChild(btn);
     }
 
     const gmMenu = document.getElementById('gm-left-menu');
-    if (gmMenu && !gmMenu.querySelector('#dice-gm-btn')) {
+    if (gmMenu && !document.getElementById('dice-gm-btn')) {
       const firstPanel = gmMenu.querySelector('.panel');
       const btnWrap = (firstPanel && firstPanel.querySelector('div[style*="flex-direction:column"]')) || firstPanel || gmMenu;
       if (btnWrap) {
@@ -462,15 +508,12 @@
         btn.id = 'dice-gm-btn'; btn.textContent = '🎲 Кубики и скины (3D)';
         btn.title = '3D-броски кубиков ГМ (в т.ч. скрытые за ширмой) и выбор скина кубов';
         btn.onclick = () => window.OPEN_DICE_TRAY();
-        attachHoverPreload(btn);
         btnWrap.appendChild(btn);
       }
     }
 
-    document.querySelectorAll('.dfx4-test-btn').forEach(b => {
-      if (b.textContent && b.textContent.trim() === '👁️ Осмотр') b.textContent = '👁️ 3D-осмотр';
-    });
-    DECORATE_DICE_CHAT_CARDS();
+    ATTACH_CHAT_OBSERVER(document.getElementById('chat-messages'));
+    ATTACH_CHAT_OBSERVER(document.getElementById('hub-chat-messages'));
     UPDATE_ROOM_DICE_SYNC();
   }
 
@@ -485,14 +528,41 @@
     }
   });
 
+  // Сверхлёгкий наблюдатель: игнорирует 99% мутаций за <0.01 мс и не сканирует весь DOM!
   let _obsTimer = 0;
-  const _obs = new MutationObserver(() => {
-    if (_obsTimer) return;
-    _obsTimer = setTimeout(() => { _obsTimer = 0; INJECT_DICE_BUTTONS(); }, 320);
+  const _obs = new MutationObserver((muts) => {
+    let needUI = false;
+    for (let i = 0; i < muts.length; i++) {
+      const added = muts[i].addedNodes;
+      for (let j = 0; j < added.length; j++) {
+        const nd = added[j];
+        if (!nd || nd.nodeType !== 1) continue;
+        const id = nd.id || '';
+        const cl = typeof nd.className === 'string' ? nd.className : '';
+        if (cl.indexOf('dfx4-card-stage') !== -1 || cl.indexOf('pp-') !== -1 || id.indexOf('profile') !== -1) {
+          RENAME_PROFILE_INSPECT_BTNS(nd);
+        }
+        if (id === 'hub-chat-messages' || id === 'chat-messages') {
+          ATTACH_CHAT_OBSERVER(nd);
+        } else if (cl.indexOf('hub-chat-msg') !== -1 || cl.indexOf('pp-ch-msg-text') !== -1) {
+          UPGRADE_ROLL_NODE(nd);
+        } else if (
+          id === 'gm-left-menu' || id === 'home-hub-overlay' ||
+          cl.indexOf('hub-nav-bar') !== -1 ||
+          (!document.getElementById('dice-hub-nav-btn') && nd.querySelector && nd.querySelector('.hub-nav-bar')) ||
+          (!document.getElementById('dice-gm-btn') && nd.querySelector && nd.querySelector('#gm-left-menu'))
+        ) {
+          needUI = true;
+        }
+      }
+    }
+    if (!needUI || _obsTimer) return;
+    _obsTimer = setTimeout(() => { _obsTimer = 0; INJECT_DICE_BUTTONS(); }, 600);
   });
 
   const startWatch = () => {
     INJECT_DICE_BUTTONS();
+    RENAME_PROFILE_INSPECT_BTNS(document);
     if (document.body) _obs.observe(document.body, { childList: true, subtree: true });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startWatch);
