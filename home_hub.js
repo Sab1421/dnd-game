@@ -47,8 +47,62 @@
     window._hubDmMobView = 'list';      // 'list' | 'chat' | 'profile'
     window._hubDmShowProfile = false;   // Боковая панель профиля справа внутри Лички
 
+    const HUB_PROFILES_LS_KEY = 'dnd_hub_profiles_v1';
+    const HUB_CHAT_LS_KEY = 'dnd_hub_chat_v1';
+    const HUB_FEED_LS_KEY = 'dnd_hub_feed_v1';
+
     let hubPresenceRef = null;
     let hubCloudBound = false;
+    let hubChatCloudLoaded = false;
+    let hubFeedCloudLoaded = false;
+    let hubProfilesRev = 0;
+    let lastProfilesJson = '';
+
+    function SAVE_HUB_CHAT_CACHE() {
+        try {
+            const slice = (window._hubGlobalChat || []).slice(-100);
+            localStorage.setItem(HUB_CHAT_LS_KEY, JSON.stringify(slice));
+        } catch (e) {}
+    }
+
+    function SAVE_HUB_FEED_CACHE() {
+        const list = (window._hubFeedPosts || []).slice(0, 30);
+        // Сохраняем посты с фото в рамках безопасного бюджета ~600 КБ, чтобы не забить localStorage
+        let budget = 600000;
+        const compact = list.map(p => {
+            if (!p || !p.id) return null;
+            const imgs = Array.isArray(p.images) ? p.images.filter(Boolean) : [];
+            const base = Object.assign({}, p);
+            delete base._cachedNoImg;
+            if (!imgs.length) return base;
+            const imgBytes = imgs.reduce((s, x) => s + (typeof x === 'string' && x.startsWith('data:') ? x.length : 0), 0);
+            if (imgBytes === 0 || imgBytes <= budget) {
+                budget -= imgBytes;
+                return base;
+            }
+            // Если база фото слишком большая — внешние URL оставляем, а тяжёлые data: догрузит Firebase
+            const kept = imgs.filter(x => typeof x === 'string' && !x.startsWith('data:'));
+            base.images = kept;
+            base._cachedNoImg = imgs.length - kept.length;
+            return base;
+        }).filter(Boolean);
+        try {
+            localStorage.setItem(HUB_FEED_LS_KEY, JSON.stringify(compact));
+        } catch (e) {
+            try {
+                const textOnly = compact.map(p => {
+                    const c = Object.assign({}, p);
+                    if (Array.isArray(c.images) && c.images.some(x => typeof x === 'string' && x.startsWith('data:'))) {
+                        const kept = c.images.filter(x => !x.startsWith('data:'));
+                        c._cachedNoImg = (c._cachedNoImg || 0) + (c.images.length - kept.length);
+                        c.images = kept;
+                    }
+                    return c;
+                });
+                localStorage.setItem(HUB_FEED_LS_KEY, JSON.stringify(textOnly));
+            } catch (e2) {}
+        }
+    }
     let dmInboxOwner = '';
     let dmInboxRef = null;
     let dmInboxInitialLoaded = false;
@@ -412,10 +466,63 @@
     }
 
     function SYNC_HUB_CLOUD() {
+        let hadChatCache = false;
+        let hadFeedCache = false;
         try {
-            const cachedP = localStorage.getItem('dnd_hub_profiles_v1');
-            if (cachedP) window._hubProfilesCache = JSON.parse(cachedP) || {};
+            const cachedP = localStorage.getItem(HUB_PROFILES_LS_KEY);
+            if (cachedP) {
+                window._hubProfilesCache = JSON.parse(cachedP) || {};
+                lastProfilesJson = cachedP;
+            }
         } catch (e) {}
+        try {
+            const cachedChat = localStorage.getItem(HUB_CHAT_LS_KEY);
+            if (cachedChat) {
+                const parsed = JSON.parse(cachedChat);
+                if (Array.isArray(parsed) && parsed.length) {
+                    window._hubGlobalChat = parsed;
+                    hadChatCache = true;
+                }
+            }
+        } catch (e) {}
+        try {
+            const cachedFeed = localStorage.getItem(HUB_FEED_LS_KEY);
+            if (cachedFeed) {
+                const parsed = JSON.parse(cachedFeed);
+                if (Array.isArray(parsed) && parsed.length) {
+                    window._hubFeedPosts = parsed;
+                    hadFeedCache = true;
+                }
+            }
+        } catch (e) {}
+
+        // На самом первом заходе (когда кэш пуст) параллельно тянем лёгкий REST, чтобы не ждать очереди WebSocket
+        if (!hadChatCache) {
+            fetch(`${FB_ROOT}/global_tavern_chat.json?orderBy=%22$key%22&limitToLast=120`)
+                .then(r => r.ok ? r.json() : null)
+                .then(chat => {
+                    if (hubChatCloudLoaded) return;
+                    if (chat) {
+                        window._hubGlobalChat = NORMALIZE_BY_TS(chat, 120, false);
+                        SAVE_HUB_CHAT_CACHE();
+                    }
+                    hubChatCloudLoaded = true;
+                    RENDER_GLOBAL_CHAT_ONLY(true);
+                }).catch(() => {});
+        }
+        if (!hadFeedCache) {
+            fetch(`${FB_ROOT}/hub_feed.json?orderBy=%22$key%22&limitToLast=60`)
+                .then(r => r.ok ? r.json() : null)
+                .then(feed => {
+                    if (hubFeedCloudLoaded) return;
+                    if (feed) {
+                        window._hubFeedPosts = NORMALIZE_BY_TS(feed, 60, true);
+                        SAVE_HUB_FEED_CACHE();
+                    }
+                    hubFeedCloudLoaded = true;
+                    RENDER_FEED_ITEMS_ONLY();
+                }).catch(() => {});
+        }
 
         let restFallbackTimer = 0;
         const attach = () => {
@@ -426,19 +533,27 @@
                 const root = firebase.database().ref('campaign_v2');
 
                 root.child('global_tavern_chat').limitToLast(120).on('value', (snap) => {
+                    hubChatCloudLoaded = true;
                     window._hubGlobalChat = NORMALIZE_BY_TS(snap.val(), 120, false);
+                    SAVE_HUB_CHAT_CACHE();
                     RENDER_GLOBAL_CHAT_ONLY();
                 });
 
                 root.child('hub_feed').limitToLast(60).on('value', (snap) => {
+                    hubFeedCloudLoaded = true;
                     window._hubFeedPosts = NORMALIZE_BY_TS(snap.val(), 60, true);
+                    SAVE_HUB_FEED_CACHE();
                     RENDER_FEED_ITEMS_ONLY();
                 });
 
                 root.child('user_profiles').on('value', (snap) => {
                     const val = snap.val() || {};
+                    const serialized = JSON.stringify(val);
+                    if (serialized === lastProfilesJson) return;
+                    lastProfilesJson = serialized;
+                    hubProfilesRev++;
                     window._hubProfilesCache = val;
-                    try { localStorage.setItem('dnd_hub_profiles_v1', JSON.stringify(val)); } catch (e) {}
+                    try { localStorage.setItem(HUB_PROFILES_LS_KEY, serialized); } catch (e) {}
                     REFRESH_HUB_DYNAMIC();
                 });
 
@@ -455,7 +570,7 @@
         };
 
         if (!attach()) {
-            const t = setInterval(() => { if (attach()) clearInterval(t); }, 350);
+            const t = setInterval(() => { if (attach()) clearInterval(t); }, 300);
             setTimeout(() => clearInterval(t), 25000);
             // Резервный REST-запрос запускаем только если Firebase SDK не успел подключиться за 2.2 сек
             restFallbackTimer = setTimeout(() => {
@@ -468,11 +583,24 @@
                 ]).then(([profs, chat, feed]) => {
                     if (hubCloudBound) return;
                     if (profs && typeof profs === 'object') {
-                        window._hubProfilesCache = Object.assign({}, window._hubProfilesCache, profs);
-                        try { localStorage.setItem('dnd_hub_profiles_v1', JSON.stringify(window._hubProfilesCache)); } catch (e) {}
+                        const serialized = JSON.stringify(Object.assign({}, window._hubProfilesCache, profs));
+                        if (serialized !== lastProfilesJson) {
+                            lastProfilesJson = serialized;
+                            hubProfilesRev++;
+                            window._hubProfilesCache = JSON.parse(serialized);
+                            try { localStorage.setItem(HUB_PROFILES_LS_KEY, serialized); } catch (e) {}
+                        }
                     }
-                    if (chat) window._hubGlobalChat = NORMALIZE_BY_TS(chat, 120, false);
-                    if (feed) window._hubFeedPosts = NORMALIZE_BY_TS(feed, 60, true);
+                    if (chat) {
+                        hubChatCloudLoaded = true;
+                        window._hubGlobalChat = NORMALIZE_BY_TS(chat, 120, false);
+                        SAVE_HUB_CHAT_CACHE();
+                    }
+                    if (feed) {
+                        hubFeedCloudLoaded = true;
+                        window._hubFeedPosts = NORMALIZE_BY_TS(feed, 60, true);
+                        SAVE_HUB_FEED_CACHE();
+                    }
                     REFRESH_HUB_DYNAMIC();
                 });
             }, 2200);
@@ -1049,6 +1177,7 @@
         RENDER_DRAFT_IMGS_PREVIEW();
 
         window._hubFeedPosts.unshift(post);
+        SAVE_HUB_FEED_CACHE();
         RENDER_FEED_ITEMS_ONLY();
 
         if (window.firebase && firebase.apps && firebase.apps.length) {
@@ -1064,6 +1193,7 @@
         if (!post.likes || typeof post.likes !== 'object') post.likes = {};
         const had = !!post.likes[myKey];
         if (had) delete post.likes[myKey]; else post.likes[myKey] = true;
+        SAVE_HUB_FEED_CACHE();
         RENDER_FEED_ITEMS_ONLY();
 
         if (window.firebase && firebase.apps && firebase.apps.length) {
@@ -1100,6 +1230,7 @@
         post.comments[cId] = cmt;
         if (inp) inp.value = '';
         window._hubFeedOpenComments[postId] = true;
+        SAVE_HUB_FEED_CACHE();
         RENDER_FEED_ITEMS_ONLY();
 
         if (window.firebase && firebase.apps && firebase.apps.length) {
@@ -1117,6 +1248,7 @@
         if (!post || (!isAdm && SAFE_KEY(post.login) !== myKey)) return;
         if (!confirm('Удалить эту запись из Ленты?')) return;
         window._hubFeedPosts = window._hubFeedPosts.filter(p => p.id !== postId);
+        SAVE_HUB_FEED_CACHE();
         RENDER_FEED_ITEMS_ONLY();
         if (window.firebase && firebase.apps && firebase.apps.length) {
             firebase.database().ref(`campaign_v2/hub_feed/${postId}`).remove().catch(() => {});
@@ -1146,12 +1278,14 @@
         }
         items.sort((a, b) => (b.ts || 0) - (a.ts || 0));
 
-        const feedDigest = filter + '|' + items.map(it => {
+        const feedDigest = filter + '|' + hubProfilesRev + '|' + (hubFeedCloudLoaded ? 1 : 0) + '|' + items.map(it => {
             if (it.kind === 'post') {
                 const p = it.data;
                 const lkCnt = p.likes ? Object.keys(p.likes).length : 0;
+                const myLk = (myKey && p.likes && p.likes[myKey]) ? 1 : 0;
                 const cmCnt = p.comments ? Object.keys(p.comments).length : 0;
-                return `p:${p.id}:${lkCnt}:${cmCnt}:${window._hubFeedOpenComments[p.id] ? 1 : 0}`;
+                const imgCnt = Array.isArray(p.images) ? p.images.filter(Boolean).length : 0;
+                return `p:${p.id}:${lkCnt}:${myLk}:${cmCnt}:${imgCnt}:${p._cachedNoImg || 0}:${window._hubFeedOpenComments[p.id] ? 1 : 0}`;
             }
             return `${it.kind}:${it.ts}`;
         }).join(',');
@@ -1159,7 +1293,10 @@
         box.setAttribute('data-hub-feed-sig', feedDigest);
 
         if (!items.length) {
-            box.innerHTML = `<div style="padding:36px 14px; text-align:center; color:var(--ui-muted,#888); background:var(--ui-panel2,#161412); border:1px dashed var(--ui-border,#3e372f); border-radius:10px;">📰 В ленте пока пусто.<br><small>Опубликуйте первый пост, арт или объявление о наборе в партию!</small></div>`;
+            const emptyMsg = (!hubFeedCloudLoaded && (filter === 'all' || filter === 'posts'))
+                ? '⏳ Загрузка постов ленты...'
+                : '📰 В ленте пока пусто.<br><small>Опубликуйте первый пост, арт или объявление о наборе в партию!</small>';
+            box.innerHTML = `<div style="padding:36px 14px; text-align:center; color:var(--ui-muted,#888); background:var(--ui-panel2,#161412); border:1px dashed var(--ui-border,#3e372f); border-radius:10px;">${emptyMsg}</div>`;
             return;
         }
 
@@ -1182,7 +1319,7 @@
                 const imgsHTML = imgs.length ? `
                     <div class="hub-post-imgs-grid">
                         ${imgs.map(src => `<img src="${src}" loading="lazy" decoding="async" class="hub-post-img-item" onclick="HUB_OPEN_IMG_LIGHTBOX(this.src)" alt="Вложение">`).join('')}
-                    </div>` : '';
+                    </div>` : (p._cachedNoImg ? `<div style="padding:10px; margin:6px 0 10px 0; border-radius:8px; border:1px dashed var(--ui-border,#3e372f); color:var(--ui-muted,#888); font-size:0.8rem; text-align:center;">🖼️ Подгрузка вложений (${p._cachedNoImg})...</div>` : '');
 
                 const cmtsHTML = cmtOpen ? `
                     <div style="margin-top:9px; padding-top:8px; border-top:1px dashed var(--ui-border,#3e372f);">
@@ -1279,6 +1416,7 @@
         if (inp) inp.value = '';
         window._hubGlobalChat.push(msg);
         if (window._hubGlobalChat.length > 120) window._hubGlobalChat.shift();
+        SAVE_HUB_CHAT_CACHE();
         RENDER_GLOBAL_CHAT_ONLY(true);
 
         if (window.firebase && firebase.apps && firebase.apps.length) {
@@ -1294,6 +1432,7 @@
         if (!msg || (!isAdm && SAFE_KEY(msg.login) !== myKey)) return;
         if (!confirm('Удалить это сообщение?')) return;
         window._hubGlobalChat = window._hubGlobalChat.filter(m => m.id !== msgId);
+        SAVE_HUB_CHAT_CACHE();
         RENDER_GLOBAL_CHAT_ONLY();
         if (window.firebase && firebase.apps && firebase.apps.length) {
             firebase.database().ref(`campaign_v2/global_tavern_chat/${msgId}`).remove().catch(() => {});
@@ -1340,18 +1479,23 @@
         const msgs = window._hubGlobalChat || [];
 
         if (!msgs.length) {
-            if (box.getAttribute('data-hub-empty') !== '1') {
-                box.setAttribute('data-hub-empty', '1');
-                box.innerHTML = `<div style="margin:auto; text-align:center; color:var(--ui-muted,#888); padding:22px; font-size:0.88rem;">🍺 В общей Таверне пока тихо.<br>Напишите первое сообщение!</div>`;
+            const emptyState = hubChatCloudLoaded ? 'empty' : 'loading';
+            if (box.getAttribute('data-hub-empty') !== emptyState) {
+                box.setAttribute('data-hub-empty', emptyState);
+                box.innerHTML = hubChatCloudLoaded
+                    ? `<div style="margin:auto; text-align:center; color:var(--ui-muted,#888); padding:22px; font-size:0.88rem;">🍺 В общей Таверне пока тихо.<br>Напишите первое сообщение!</div>`
+                    : `<div style="margin:auto; text-align:center; color:var(--ui-muted,#888); padding:22px; font-size:0.88rem;">⏳ Загрузка чата Таверны...</div>`;
             }
             return;
         }
         box.removeAttribute('data-hub-empty');
 
-        // Инкрементальное обновление: если старые сообщения не удалялись, добавляем в конец только новые,
+        // Инкрементальное обновление: если старые сообщения и профили не менялись, добавляем в конец только новые,
         // не пересоздавая весь DOM и не сбрасывая 60fps-эффекты чата/рамок
+        const curProfRev = String(hubProfilesRev);
+        const profChanged = box.getAttribute('data-hub-prof-rev') !== curProfRev;
         const existingNodes = box.querySelectorAll(':scope > .hub-chat-msg[data-hub-msg-id]');
-        if (existingNodes.length > 0 && existingNodes.length <= msgs.length) {
+        if (!profChanged && existingNodes.length > 0 && existingNodes.length <= msgs.length) {
             let samePrefix = true;
             for (let i = 0; i < existingNodes.length; i++) {
                 if (existingNodes[i].getAttribute('data-hub-msg-id') !== String(msgs[i].id)) {
@@ -1369,6 +1513,7 @@
             }
         }
 
+        box.setAttribute('data-hub-prof-rev', curProfRev);
         box.innerHTML = msgs.map(m => BUILD_CHAT_MSG_HTML(m, myKey, isAdm)).join('');
         if (forceBottom || nearBottom) box.scrollTop = box.scrollHeight;
     }
