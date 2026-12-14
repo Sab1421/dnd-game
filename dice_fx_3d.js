@@ -1,4 +1,4 @@
-// dice_fx_3d.js v19.0 — Stage 11 Cinematic Nat 20 / Nat 1 (Bullet-Time, Table Shatter, Heaven Beam & Multi-Layer Material Audio Engine!)
+// dice_fx_3d.js v19.1 — Stage 11.1 Crit Labels + 12 Thematic Fantasy Audio Engines + Stereo Hall Reverb & Punchy Material Transients!
 (function INIT_DICE_FX_3D() {
 if (window.__DICE_FX_3D_LOADED) return;
 window.__DICE_FX_3D_LOADED = true;
@@ -7572,8 +7572,8 @@ ${diceTypes.map(s => `<button class="btn-small ${curSides === s ? 'btn-save' : '
 ${equipBtnHtml}
 </div>
 <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:7px;">
-<button class="btn-small" style="flex:1; min-width:130px; padding:5px 10px; font-size:0.76rem; border-color:rgba(253,224,71,0.55); color:#fde047;" onclick="DICE_ROLL_VISUAL({ sides: 20, count: 1, mod: 0, forceVal: 20, skinOverride: window._dfxInspectSkin, isPreview: true, postToChat: false })">💥 Тест Нат 20</button>
-<button class="btn-small" style="flex:1; min-width:130px; padding:5px 10px; font-size:0.76rem; border-color:rgba(248,113,113,0.55); color:#fca5a5;" onclick="DICE_ROLL_VISUAL({ sides: 20, count: 1, mod: 0, forceVal: 1, skinOverride: window._dfxInspectSkin, isPreview: true, postToChat: false })">💀 Тест Нат 1</button>
+<button class="btn-small" style="flex:1; min-width:130px; padding:5px 10px; font-size:0.76rem; border-color:rgba(253,224,71,0.55); color:#fde047;" onclick="DICE_ROLL_VISUAL({ sides: 20, count: 1, mod: 0, forceVal: 20, skinOverride: window._dfxInspectSkin, isPreview: true, postToChat: false })">💥 Тест: Крит успех</button>
+<button class="btn-small" style="flex:1; min-width:130px; padding:5px 10px; font-size:0.76rem; border-color:rgba(248,113,113,0.55); color:#fca5a5;" onclick="DICE_ROLL_VISUAL({ sides: 20, count: 1, mod: 0, forceVal: 1, skinOverride: window._dfxInspectSkin, isPreview: true, postToChat: false })">💀 Тест: Крит неудача</button>
 </div>
 `;
 const stage = document.getElementById('dfx6-inspect-stage');
@@ -7589,161 +7589,362 @@ stage.addEventListener('mouseleave', () => { tilt.style.transform = ''; });
 MOUNT_INSPECT_ELEMENT_FX(document.getElementById('dfx6-inspect-bg'), document.getElementById('dfx6-inspect-fg'), prof, skin);
 };
 let _sfxNoiseBuf = null;
+let _sfxBus = null;
 function GET_SFX_NOISE_BUF(ctx) {
 if (_sfxNoiseBuf && _sfxNoiseBuf.sampleRate === ctx.sampleRate) return _sfxNoiseBuf;
-const len = Math.floor(ctx.sampleRate * 0.65);
+const len = Math.floor(ctx.sampleRate * 1.2);
 const buf = ctx.createBuffer(1, len, ctx.sampleRate);
 const ch = buf.getChannelData(0);
 for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
 _sfxNoiseBuf = buf;
 return buf;
 }
-function SFX_TONE(ctx, t0, type, f0, f1, dur, vol, delay = 0) {
-const t = t0 + delay;
-const o = ctx.createOscillator(), g = ctx.createGain();
+function GET_SFX_BUS(ctx) {
+if (_sfxBus && _sfxBus.ctx === ctx) return _sfxBus;
+const comp = ctx.createDynamicsCompressor();
+comp.threshold.value = -14;
+comp.knee.value = 18;
+comp.ratio.value = 4.2;
+comp.attack.value = 0.002;
+comp.release.value = 0.14;
+const master = ctx.createGain();
+master.gain.value = 0.96;
+comp.connect(master);
+master.connect(ctx.destination);
+const dry = ctx.createGain();
+dry.gain.value = 1.0;
+dry.connect(comp);
+const wetSend = ctx.createGain();
+wetSend.gain.value = 0.44;
+try {
+const irLen = Math.floor(ctx.sampleRate * 0.95);
+const irBuf = ctx.createBuffer(2, irLen, ctx.sampleRate);
+for (let c = 0; c < 2; c++) {
+const d = irBuf.getChannelData(c);
+let lp = 0;
+for (let i = 0; i < irLen; i++) {
+const t = i / irLen;
+const env = Math.pow(1 - t, 2.75);
+const raw = (Math.random() * 2 - 1) * env;
+lp = lp * 0.62 + raw * 0.38;
+d[i] = lp * 0.65;
+}
+}
+const conv = ctx.createConvolver();
+conv.buffer = irBuf;
+wetSend.connect(conv);
+conv.connect(comp);
+} catch (e) {
+wetSend.connect(comp);
+}
+_sfxBus = { ctx, dry, wet: wetSend, comp, master };
+return _sfxBus;
+}
+function SFX_VOICE(ctx, bus, t0, type, f0, f1, dur, vol, opts = {}) {
+const t = t0 + (opts.delay || 0);
+const atk = opts.atk ?? 0.004;
+const o = ctx.createOscillator();
 o.type = type;
 o.frequency.setValueAtTime(Math.max(20, f0), t);
 if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-g.gain.setValueAtTime(0.0008, t);
-g.gain.linearRampToValueAtTime(Math.max(0.001, vol), t + Math.min(0.012, dur * 0.18));
-g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-o.connect(g); g.connect(ctx.destination);
-o.start(t); o.stop(t + dur + 0.02);
+const g = ctx.createGain();
+g.gain.setValueAtTime(0.0005, t);
+g.gain.linearRampToValueAtTime(Math.max(0.001, vol), t + atk);
+g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+let head = o;
+if (opts.lp) {
+const flt = ctx.createBiquadFilter();
+flt.type = 'lowpass';
+flt.frequency.setValueAtTime(opts.lp, t);
+if (opts.lpEnd) flt.frequency.exponentialRampToValueAtTime(Math.max(60, opts.lpEnd), t + dur);
+flt.Q.value = opts.q || 1.0;
+head.connect(flt);
+head = flt;
 }
-function SFX_NOISE(ctx, t0, dur, fType, freq0, freq1, qVal, vol, delay = 0) {
-const t = t0 + delay;
+head.connect(g);
+g.connect(bus.dry);
+if (opts.wet && opts.wet > 0) {
+const wg = ctx.createGain();
+wg.gain.value = opts.wet;
+g.connect(wg);
+wg.connect(bus.wet);
+}
+o.start(t);
+o.stop(t + dur + 0.03);
+}
+function SFX_NOISE_HIT(ctx, bus, t0, dur, fType, f0, f1, qVal, vol, opts = {}) {
+const t = t0 + (opts.delay || 0);
+const atk = opts.atk ?? 0.0015;
 const srcN = ctx.createBufferSource();
 srcN.buffer = GET_SFX_NOISE_BUF(ctx);
 const flt = ctx.createBiquadFilter();
 flt.type = fType;
-flt.frequency.setValueAtTime(Math.max(40, freq0), t);
-if (freq1 && freq1 !== freq0) flt.frequency.exponentialRampToValueAtTime(Math.max(40, freq1), t + dur);
-flt.Q.value = qVal || 1.2;
+flt.frequency.setValueAtTime(Math.max(40, f0), t);
+if (f1 && f1 !== f0) flt.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur);
+flt.Q.value = qVal || 1.0;
 const g = ctx.createGain();
-g.gain.setValueAtTime(0.0008, t);
-g.gain.linearRampToValueAtTime(Math.max(0.001, vol), t + Math.min(0.010, dur * 0.15));
-g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-srcN.connect(flt); flt.connect(g); g.connect(ctx.destination);
-srcN.start(t, Math.random() * 0.25, dur + 0.02);
+g.gain.setValueAtTime(0.0005, t);
+g.gain.linearRampToValueAtTime(Math.max(0.001, vol), t + atk);
+g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+srcN.connect(flt);
+flt.connect(g);
+g.connect(bus.dry);
+if (opts.wet && opts.wet > 0) {
+const wg = ctx.createGain();
+wg.gain.value = opts.wet;
+g.connect(wg);
+wg.connect(bus.wet);
 }
-function PLAY_DICE_SFX(kind, sfxMat = 'stone', rarity = 'common', power = 1) {
+srcN.start(t, Math.random() * 0.35, dur + 0.03);
+}
+function RESOLVE_SFX_PROFILE(profOrMat, rarity) {
+if (!profOrMat || typeof profOrMat === 'string') {
+return { mat: profOrMat || 'stone', theme: 'physical', pat: '', rar: rarity || 'common' };
+}
+const pat = String(profOrMat.pattern || '');
+const el = String(profOrMat.element || 'none');
+const mat = String(profOrMat.sfxMat || 'stone');
+const rar = rarity || 'common';
+let theme = 'physical';
+if (el === 'seraph' || pat === 'leg_solar' || pat === 'myt_celestial_halo') {
+theme = 'holy';
+} else if (el === 'hellfire') {
+theme = 'hell';
+} else if (el === 'fire' || el === 'phoenix' || pat === 'myt_starcore') {
+theme = 'fire';
+} else if (el === 'ice') {
+theme = (pat === 'frosted_seaglass') ? 'water' : 'ice';
+} else if (el === 'storm') {
+theme = 'storm';
+} else if (el === 'void' || el === 'singularity') {
+theme = 'void';
+} else if (el === 'chrono' || pat === 'clockwork_gears' || pat === 'steampunk_aether') {
+theme = 'chrono';
+} else if (el === 'blood') {
+theme = 'blood';
+} else if (pat === 'epic_necrotic') {
+theme = 'necrotic';
+} else if (el === 'jade_dragon') {
+theme = 'dragon';
+} else if (el === 'nature') {
+theme = (rar === 'epic' || rar === 'legendary' || rar === 'mythic') ? 'nature' : 'physical';
+} else if (el === 'cosmic' || el === 'starprism' || el === 'opal') {
+theme = 'cosmic';
+}
+return { mat, theme, pat, rar };
+}
+function PLAY_DICE_SFX(kind, profOrMat = 'stone', rarity = 'common', power = 1) {
 try {
 if (window._diceState && window._diceState.soundOn === false) return;
 const AC = window.AudioContext || window.webkitAudioContext;
 if (!AC) return;
 const ctx = window._diceAudioCtx || (window._diceAudioCtx = new AC());
 if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+const bus = GET_SFX_BUS(ctx);
 const now = ctx.currentTime;
-const k = Math.max(0.28, Math.min(1.15, power));
-const rnd = () => 0.92 + Math.random() * 0.16;
+const k = Math.max(0.30, Math.min(1.15, power));
+const rnd = () => 0.91 + Math.random() * 0.18;
+const { mat, theme, pat, rar } = RESOLVE_SFX_PROFILE(profOrMat, rarity);
+
+const playMaterialTransient = (t0, amp, isClack) => {
+const a = amp * k;
+if (theme === 'ice' || theme === 'water') {
+SFX_NOISE_HIT(ctx, bus, t0, 0.022, 'highpass', 3600 * rnd(), 2400, 1.2, 0.36 * a, { atk: 0.001, wet: 0.25 });
+SFX_VOICE(ctx, bus, t0, 'sine', 2480 * rnd(), 2240, 0.13, 0.085 * a, { atk: 0.001, wet: 0.55 });
+SFX_VOICE(ctx, bus, t0, 'sine', 3820 * rnd(), 3450, 0.10, 0.052 * a, { atk: 0.001, delay: 0.005, wet: 0.55 });
+if (theme === 'water') {
+SFX_VOICE(ctx, bus, t0, 'sine', 420 * rnd(), 880 * rnd(), 0.08, 0.075 * a, { atk: 0.004, delay: 0.01, wet: 0.45 });
+}
+} else if (mat === 'wood') {
+SFX_NOISE_HIT(ctx, bus, t0, 0.030, 'bandpass', 620 * rnd(), 360, 3.6, 0.56 * a, { atk: 0.001 });
+SFX_NOISE_HIT(ctx, bus, t0, 0.018, 'bandpass', 1480 * rnd(), 920, 4.0, 0.34 * a, { atk: 0.001 });
+SFX_VOICE(ctx, bus, t0, 'triangle', 310 * rnd(), 145, 0.045, 0.19 * a, { atk: 0.001 });
+} else if (mat === 'metal' || theme === 'chrono') {
+SFX_NOISE_HIT(ctx, bus, t0, 0.022, 'bandpass', 3100 * rnd(), 1800, 2.2, 0.44 * a, { atk: 0.001, wet: 0.20 });
+const baseM = (theme === 'chrono' ? 920 : 660) * rnd();
+SFX_VOICE(ctx, bus, t0, 'triangle', baseM, baseM * 0.94, 0.15, 0.125 * a, { atk: 0.001, wet: 0.38 });
+SFX_VOICE(ctx, bus, t0, 'sine', baseM * 1.58, baseM * 1.54, 0.17, 0.085 * a, { atk: 0.001, wet: 0.45 });
+SFX_VOICE(ctx, bus, t0, 'sine', baseM * 2.37, baseM * 2.31, 0.12, 0.048 * a, { atk: 0.001, wet: 0.45 });
+if (pat === 'clockwork_gears' || pat === 'steampunk_aether') {
+SFX_NOISE_HIT(ctx, bus, t0, 0.085, 'highpass', 3400, 2000, 1.0, 0.14 * a, { atk: 0.008, delay: 0.015 });
+}
+} else if (mat === 'crystal' || mat === 'arcane') {
+SFX_NOISE_HIT(ctx, bus, t0, 0.016, 'highpass', 3800 * rnd(), 2600, 1.1, 0.30 * a, { atk: 0.001, wet: 0.28 });
+const baseC = (isClack ? 2150 : 1780) * rnd();
+SFX_VOICE(ctx, bus, t0, 'sine', baseC, baseC * 0.97, 0.16, 0.095 * a, { atk: 0.001, wet: 0.55 });
+SFX_VOICE(ctx, bus, t0, 'sine', baseC * 1.51, baseC * 1.49, 0.14, 0.055 * a, { atk: 0.001, delay: 0.004, wet: 0.58 });
+SFX_VOICE(ctx, bus, t0, 'sine', baseC * 2.24, baseC * 2.20, 0.10, 0.028 * a, { atk: 0.001, delay: 0.008, wet: 0.58 });
+} else if (mat === 'fire') {
+SFX_NOISE_HIT(ctx, bus, t0, 0.036, 'bandpass', 950 * rnd(), 380, 1.8, 0.46 * a, { atk: 0.001 });
+SFX_NOISE_HIT(ctx, bus, t0, 0.135, 'bandpass', 2400 * rnd(), 680, 1.5, 0.34 * a, { atk: 0.004, delay: 0.01, wet: 0.30 });
+SFX_VOICE(ctx, bus, t0, 'triangle', 165 * rnd(), 58, 0.085, 0.16 * a, { atk: 0.001 });
+} else if (mat === 'storm') {
+SFX_NOISE_HIT(ctx, bus, t0, 0.058, 'highpass', 2900 * rnd(), 1100, 1.1, 0.42 * a, { atk: 0.001, wet: 0.35 });
+SFX_VOICE(ctx, bus, t0, 'sawtooth', 980 * rnd(), 180, 0.055, 0.085 * a, { atk: 0.001, lp: 2600, wet: 0.30 });
+} else {
+SFX_NOISE_HIT(ctx, bus, t0, 0.016, 'highpass', 2200 * rnd(), 1200, 1.2, 0.44 * a, { atk: 0.001 });
+SFX_NOISE_HIT(ctx, bus, t0, 0.044, 'bandpass', 920 * rnd(), 360, 2.0, 0.48 * a, { atk: 0.001 });
+SFX_VOICE(ctx, bus, t0, 'triangle', 175 * rnd(), 58, 0.068, 0.19 * a, { atk: 0.001 });
+}
+};
+
 if (kind === 'wall') {
-SFX_TONE(ctx, now, 'triangle', 175 * rnd(), 64, 0.068, 0.105 * k);
-SFX_NOISE(ctx, now, 0.045, 'bandpass', 780 * rnd(), 340, 2.2, 0.095 * k);
-if (sfxMat === 'metal') {
-SFX_TONE(ctx, now, 'sine', 1120 * rnd(), 960, 0.085, 0.036 * k);
-} else if (sfxMat === 'crystal' || sfxMat === 'arcane') {
-SFX_TONE(ctx, now, 'sine', 2080 * rnd(), 1780, 0.075, 0.032 * k);
-}
+SFX_VOICE(ctx, bus, now, 'triangle', 225 * rnd(), 82, 0.072, 0.24 * k, { atk: 0.001 });
+SFX_NOISE_HIT(ctx, bus, now, 0.038, 'bandpass', 640 * rnd(), 290, 3.2, 0.56 * k, { atk: 0.001 });
+SFX_NOISE_HIT(ctx, bus, now, 0.018, 'bandpass', 1550 * rnd(), 820, 2.6, 0.28 * k, { atk: 0.001 });
+playMaterialTransient(now + 0.004, 0.45, false);
+
 } else if (kind === 'clack') {
-if (sfxMat === 'crystal') {
-SFX_TONE(ctx, now, 'sine', 1840 * rnd(), 1520, 0.095, 0.055 * k);
-SFX_TONE(ctx, now, 'sine', 2780 * rnd(), 2380, 0.075, 0.032 * k, 0.006);
-SFX_NOISE(ctx, now, 0.024, 'highpass', 3200, 1800, 1.0, 0.045 * k);
-} else if (sfxMat === 'metal') {
-SFX_TONE(ctx, now, 'triangle', 820 * rnd(), 610, 0.11, 0.062 * k);
-SFX_TONE(ctx, now, 'sine', 1480 * rnd(), 1260, 0.095, 0.040 * k);
-SFX_NOISE(ctx, now, 0.028, 'bandpass', 2400, 1400, 2.5, 0.052 * k);
-} else if (sfxMat === 'wood') {
-SFX_TONE(ctx, now, 'triangle', 420 * rnd(), 210, 0.052, 0.078 * k);
-SFX_NOISE(ctx, now, 0.032, 'bandpass', 1050 * rnd(), 580, 3.0, 0.075 * k);
-} else if (sfxMat === 'storm') {
-SFX_TONE(ctx, now, 'sawtooth', 940 * rnd(), 260, 0.062, 0.045 * k);
-SFX_NOISE(ctx, now, 0.042, 'highpass', 2800, 1400, 1.4, 0.062 * k);
-} else if (sfxMat === 'fire') {
-SFX_TONE(ctx, now, 'triangle', 340 * rnd(), 145, 0.068, 0.065 * k);
-SFX_NOISE(ctx, now, 0.075, 'bandpass', 1850, 520, 1.6, 0.055 * k);
-} else if (sfxMat === 'arcane') {
-SFX_TONE(ctx, now, 'sine', 1180 * rnd(), 1320, 0.12, 0.044 * k);
-SFX_TONE(ctx, now, 'sine', 1760 * rnd(), 1580, 0.10, 0.028 * k, 0.01);
-} else {
-SFX_TONE(ctx, now, 'triangle', 330 * rnd(), 130, 0.058, 0.078 * k);
-SFX_NOISE(ctx, now, 0.036, 'bandpass', 1150 * rnd(), 460, 1.8, 0.072 * k);
-}
+playMaterialTransient(now, 0.92, true);
+
 } else if (kind === 'bounce') {
-SFX_TONE(ctx, now, 'sine', 96 * rnd(), 34, 0.088, 0.115 * k);
-SFX_NOISE(ctx, now, 0.048, 'lowpass', 380, 140, 0.8, 0.075 * k);
-if (sfxMat === 'crystal') {
-SFX_TONE(ctx, now, 'sine', 1560 * rnd(), 1390, 0.14, 0.042 * k);
-SFX_TONE(ctx, now, 'sine', 2380 * rnd(), 2120, 0.11, 0.026 * k, 0.008);
-SFX_TONE(ctx, now, 'sine', 3520 * rnd(), 3100, 0.08, 0.014 * k, 0.012);
-} else if (sfxMat === 'metal') {
-SFX_TONE(ctx, now, 'triangle', 680 * rnd(), 510, 0.12, 0.058 * k);
-SFX_TONE(ctx, now, 'sine', 1185 * rnd(), 1060, 0.14, 0.036 * k);
-SFX_TONE(ctx, now, 'sine', 1920 * rnd(), 1740, 0.09, 0.020 * k, 0.005);
-} else if (sfxMat === 'wood') {
-SFX_TONE(ctx, now, 'triangle', 235 * rnd(), 105, 0.056, 0.088 * k);
-SFX_NOISE(ctx, now, 0.036, 'bandpass', 640 * rnd(), 360, 3.2, 0.072 * k);
-} else if (sfxMat === 'fire') {
-SFX_TONE(ctx, now, 'triangle', 148 * rnd(), 52, 0.092, 0.078 * k);
-SFX_NOISE(ctx, now, 0.115, 'bandpass', 1950 * rnd(), 440, 1.5, 0.058 * k);
-} else if (sfxMat === 'storm') {
-SFX_TONE(ctx, now, 'sawtooth', 880 * rnd(), 190, 0.068, 0.044 * k);
-SFX_NOISE(ctx, now, 0.065, 'highpass', 3100, 1200, 1.2, 0.064 * k);
-} else if (sfxMat === 'arcane') {
-SFX_TONE(ctx, now, 'sine', 740 * rnd(), 790, 0.16, 0.044 * k);
-SFX_TONE(ctx, now, 'sine', 1110 * rnd(), 1040, 0.14, 0.028 * k, 0.012);
-SFX_TONE(ctx, now, 'sine', 1480 * rnd(), 1560, 0.11, 0.018 * k, 0.022);
-} else {
-SFX_TONE(ctx, now, 'triangle', 172 * rnd(), 56, 0.072, 0.082 * k);
-SFX_NOISE(ctx, now, 0.042, 'bandpass', 920 * rnd(), 320, 2.0, 0.074 * k);
+SFX_VOICE(ctx, bus, now, 'sine', 102 * rnd(), 36, 0.095, 0.25 * k, { atk: 0.0015 });
+SFX_NOISE_HIT(ctx, bus, now, 0.055, 'lowpass', 390, 130, 0.9, 0.30 * k, { atk: 0.002 });
+playMaterialTransient(now, 0.90, false);
+if (k > 0.55) {
+if (theme === 'hell') {
+SFX_VOICE(ctx, bus, now, 'sawtooth', 98 * rnd(), 68, 0.16, 0.075 * k, { atk: 0.006, lp: 420, wet: 0.55 });
+SFX_NOISE_HIT(ctx, bus, now, 0.12, 'bandpass', 2600, 900, 1.8, 0.22 * k, { atk: 0.004, delay: 0.015 });
+} else if (theme === 'holy') {
+SFX_VOICE(ctx, bus, now, 'sine', 1174.66, 1174.66, 0.28, 0.052 * k, { atk: 0.004, wet: 0.75 });
+} else if (theme === 'void') {
+SFX_VOICE(ctx, bus, now, 'sine', 138, 48, 0.22, 0.13 * k, { atk: 0.008, wet: 0.65 });
+} else if (theme === 'cosmic') {
+SFX_VOICE(ctx, bus, now, 'sine', 1568 * rnd(), 1620, 0.24, 0.045 * k, { atk: 0.005, wet: 0.72 });
 }
+}
+
 } else if (kind === 'riser_nat20') {
-SFX_TONE(ctx, now, 'sine', 261.6, 523.25, 0.50, 0.055);
-SFX_TONE(ctx, now, 'triangle', 392.0, 783.99, 0.48, 0.032, 0.04);
-SFX_NOISE(ctx, now, 0.48, 'bandpass', 420, 2400, 2.8, 0.038);
+SFX_NOISE_HIT(ctx, bus, now, 0.52, 'bandpass', 480, 3200, 2.4, 0.24, { atk: 0.12, wet: 0.72 });
+SFX_VOICE(ctx, bus, now, 'sine', 293.66, 587.33, 0.54, 0.085, { atk: 0.12, wet: 0.75 });
+SFX_VOICE(ctx, bus, now, 'triangle', 440.0, 880.0, 0.50, 0.052, { atk: 0.14, delay: 0.04, lp: 1800, wet: 0.75 });
+
 } else if (kind === 'riser_nat1') {
-SFX_TONE(ctx, now, 'sine', 112, 48, 0.44, 0.082);
-SFX_NOISE(ctx, now, 0.42, 'lowpass', 320, 110, 1.4, 0.055);
+SFX_VOICE(ctx, bus, now, 'sine', 115, 42, 0.48, 0.16, { atk: 0.08, wet: 0.50 });
+SFX_NOISE_HIT(ctx, bus, now, 0.44, 'bandpass', 420, 140, 2.2, 0.22, { atk: 0.08, wet: 0.45 });
+
 } else if (kind === 'nat20') {
-SFX_TONE(ctx, now, 'sine', 130, 38, 0.34, 0.18);
-SFX_NOISE(ctx, now, 0.18, 'bandpass', 1800, 5200, 1.4, 0.068);
-[523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => {
-SFX_TONE(ctx, now, 'triangle', f, f * 1.003, 0.88 - i * 0.05, 0.072, i * 0.048);
-SFX_TONE(ctx, now, 'sine', f * 2.0, f * 2.0, 0.58, 0.026, i * 0.048 + 0.02);
+SFX_VOICE(ctx, bus, now, 'sine', 135, 36, 0.42, 0.34, { atk: 0.002, wet: 0.45 });
+SFX_NOISE_HIT(ctx, bus, now, 0.24, 'bandpass', 1800, 5600, 1.3, 0.28, { atk: 0.004, wet: 0.65 });
+const fanfare = [293.66, 440.0, 587.33, 739.99, 880.0, 1174.66, 1479.98];
+fanfare.forEach((f, i) => {
+const dl = i * 0.045;
+SFX_VOICE(ctx, bus, now, 'triangle', f, f * 1.002, 1.05 - i * 0.05, 0.095, { atk: 0.008, delay: dl, lp: 3200, wet: 0.78 });
+SFX_VOICE(ctx, bus, now, 'sine', f * 2.0, f * 2.0, 0.75, 0.036, { atk: 0.012, delay: dl + 0.018, wet: 0.85 });
 });
-SFX_TONE(ctx, now, 'sine', 2093.0, 2088.0, 1.05, 0.034, 0.24);
-SFX_TONE(ctx, now, 'sine', 3135.96, 3130.0, 0.82, 0.018, 0.30);
+SFX_VOICE(ctx, bus, now, 'sine', 2349.32, 2344.0, 1.15, 0.048, { atk: 0.005, delay: 0.26, wet: 0.90 });
+
 } else if (kind === 'nat1') {
-SFX_TONE(ctx, now, 'sine', 108, 24, 0.46, 0.21);
-SFX_NOISE(ctx, now, 0.14, 'bandpass', 620, 180, 1.6, 0.165);
-SFX_NOISE(ctx, now, 0.11, 'highpass', 2400, 720, 1.2, 0.125, 0.032);
-SFX_NOISE(ctx, now, 0.16, 'bandpass', 1400, 320, 2.4, 0.088, 0.075);
-[[130.81, 118.0, 0.04], [92.50, 82.0, 0.16], [61.74, 53.0, 0.30]].forEach(([f0, f1, dl]) => {
-const o = ctx.createOscillator(), flt = ctx.createBiquadFilter(), g = ctx.createGain();
-o.type = 'sawtooth';
-flt.type = 'lowpass'; flt.frequency.setValueAtTime(460, now + dl); flt.frequency.exponentialRampToValueAtTime(140, now + dl + 0.46);
-o.frequency.setValueAtTime(f0, now + dl); o.frequency.exponentialRampToValueAtTime(f1, now + dl + 0.46);
-g.gain.setValueAtTime(0.001, now + dl);
-g.gain.linearRampToValueAtTime(0.082, now + dl + 0.025);
-g.gain.exponentialRampToValueAtTime(0.0008, now + dl + 0.50);
-o.connect(flt); flt.connect(g); g.connect(ctx.destination);
-o.start(now + dl); o.stop(now + dl + 0.54);
+SFX_VOICE(ctx, bus, now, 'sine', 110, 22, 0.52, 0.38, { atk: 0.002, wet: 0.45 });
+SFX_NOISE_HIT(ctx, bus, now, 0.12, 'bandpass', 680, 210, 1.8, 0.68, { atk: 0.001, wet: 0.35 });
+SFX_NOISE_HIT(ctx, bus, now, 0.11, 'highpass', 2200, 680, 1.1, 0.56, { atk: 0.001, delay: 0.028, wet: 0.35 });
+SFX_NOISE_HIT(ctx, bus, now, 0.16, 'bandpass', 1450, 320, 2.2, 0.48, { atk: 0.001, delay: 0.068, wet: 0.42 });
+[[138.59, 123.47, 0.05], [98.0, 87.31, 0.18], [65.41, 55.0, 0.34]].forEach(([f0, f1, dl]) => {
+SFX_VOICE(ctx, bus, now, 'sawtooth', f0, f1, 0.62, 0.125, { atk: 0.022, delay: dl, lp: 520, lpEnd: 150, wet: 0.65 });
 });
+
 } else if (kind === 'settle') {
-const notes = rarity === 'mythic' ? [523.25, 659.25, 987.77, 1318.5]
-: (rarity === 'legendary' ? [440, 554.37, 880]
-: (rarity === 'epic' ? [392, 587.33] : [330]));
-const toneType = (sfxMat === 'crystal' || sfxMat === 'arcane') ? 'sine' : 'triangle';
-notes.forEach((f, i) => {
-SFX_TONE(ctx, now, toneType, f, f, 0.36, 0.048, i * 0.044);
+if (theme === 'physical') {
+SFX_VOICE(ctx, bus, now, 'sine', 90, 42, 0.065, 0.14, { atk: 0.001 });
+playMaterialTransient(now, 0.58, false);
+} else if (theme === 'holy') {
+[293.66, 440.0, 587.33, 739.99, 1174.66, 1479.98].forEach((f, i) => {
+SFX_VOICE(ctx, bus, now, 'sine', f, f, 0.95 - i * 0.06, 0.072, { atk: 0.012, delay: i * 0.052, wet: 0.92 });
+if (i < 4) SFX_VOICE(ctx, bus, now, 'triangle', f * 0.5, f * 0.5, 0.85, 0.042, { atk: 0.03, delay: i * 0.052, lp: 1400, wet: 0.85 });
 });
+SFX_NOISE_HIT(ctx, bus, now, 0.42, 'highpass', 4200, 6200, 1.0, 0.12, { atk: 0.08, wet: 0.85 });
+} else if (theme === 'hell') {
+SFX_VOICE(ctx, bus, now, 'sine', 96, 32, 0.44, 0.28, { atk: 0.004, wet: 0.55 });
+[73.42, 110.0, 155.56].forEach((f, i) => {
+SFX_VOICE(ctx, bus, now, 'sawtooth', f, f * 0.95, 0.78, 0.095 - i * 0.015, { atk: 0.025, delay: i * 0.04, lp: 480, lpEnd: 160, wet: 0.72 });
+});
+SFX_NOISE_HIT(ctx, bus, now, 0.36, 'bandpass', 1800, 420, 1.4, 0.34, { atk: 0.008, delay: 0.02, wet: 0.40 });
+SFX_VOICE(ctx, bus, now, 'triangle', 740, 680, 0.16, 0.085, { atk: 0.001, delay: 0.03, wet: 0.45 });
+SFX_VOICE(ctx, bus, now, 'sine', 1170, 1100, 0.18, 0.055, { atk: 0.001, delay: 0.03, wet: 0.50 });
+} else if (theme === 'fire') {
+SFX_NOISE_HIT(ctx, bus, now, 0.52, 'bandpass', 320, 1250, 1.3, 0.46, { atk: 0.035, wet: 0.45 });
+SFX_NOISE_HIT(ctx, bus, now, 0.34, 'highpass', 2600, 950, 1.2, 0.26, { atk: 0.015, delay: 0.08, wet: 0.35 });
+SFX_VOICE(ctx, bus, now, 'sine', 120, 44, 0.32, 0.24, { atk: 0.003, wet: 0.45 });
+if (pat === 'leg_dwarven' || pat === 'leg_forge_rune') {
+const anv = 780;
+SFX_VOICE(ctx, bus, now, 'triangle', anv, anv * 0.98, 0.58, 0.14, { atk: 0.001, wet: 0.65 });
+SFX_VOICE(ctx, bus, now, 'sine', anv * 1.56, anv * 1.55, 0.52, 0.095, { atk: 0.001, wet: 0.72 });
+SFX_VOICE(ctx, bus, now, 'sine', anv * 2.41, anv * 2.40, 0.38, 0.055, { atk: 0.001, wet: 0.75 });
+} else {
+[146.83, 220.0, 293.66].forEach((f, i) => {
+SFX_VOICE(ctx, bus, now, 'sawtooth', f, f * 1.01, 0.56, 0.068, { atk: 0.02, delay: i * 0.035, lp: 920, lpEnd: 340, wet: 0.65 });
+});
+}
+} else if (theme === 'ice' || theme === 'water') {
+if (theme === 'water') {
+SFX_NOISE_HIT(ctx, bus, now, 0.34, 'bandpass', 900, 2400, 1.8, 0.28, { atk: 0.012, wet: 0.65 });
+[520, 780, 1046, 1568].forEach((f, i) => {
+SFX_VOICE(ctx, bus, now, 'sine', f * 0.82, f * 1.12, 0.24, 0.075, { atk: 0.006, delay: i * 0.055, wet: 0.78 });
+});
+} else {
+SFX_NOISE_HIT(ctx, bus, now, 0.28, 'highpass', 3400, 6400, 1.2, 0.34, { atk: 0.003, wet: 0.62 });
+[1318.5, 1760.0, 2349.3, 2637.0, 3520.0].forEach((f, i) => {
+SFX_VOICE(ctx, bus, now, 'sine', f, f * 0.995, 0.52, 0.062 - i * 0.006, { atk: 0.002, delay: i * 0.044, wet: 0.85 });
+});
+}
+} else if (theme === 'storm') {
+SFX_NOISE_HIT(ctx, bus, now, 0.14, 'highpass', 3200, 900, 1.1, 0.52, { atk: 0.001, wet: 0.50 });
+SFX_VOICE(ctx, bus, now, 'sawtooth', 1420, 220, 0.09, 0.11, { atk: 0.001, lp: 3200, wet: 0.45 });
+SFX_VOICE(ctx, bus, now, 'sawtooth', 980, 160, 0.08, 0.085, { atk: 0.001, delay: 0.06, lp: 2800, wet: 0.45 });
+SFX_NOISE_HIT(ctx, bus, now, 0.72, 'lowpass', 260, 68, 1.2, 0.54, { atk: 0.04, delay: 0.05, wet: 0.72 });
+SFX_VOICE(ctx, bus, now, 'sine', 82, 34, 0.55, 0.22, { atk: 0.02, delay: 0.04, wet: 0.55 });
+} else if (theme === 'cosmic') {
+SFX_NOISE_HIT(ctx, bus, now, 0.48, 'bandpass', 1200, 4200, 2.6, 0.18, { atk: 0.08, wet: 0.85 });
+[329.63, 493.88, 659.25, 924.99, 1318.5, 1849.97].forEach((f, i) => {
+SFX_VOICE(ctx, bus, now, 'sine', f, f * 1.006, 0.92 - i * 0.05, 0.064, { atk: 0.015, delay: i * 0.058, wet: 0.92 });
+});
+} else if (theme === 'void') {
+SFX_VOICE(ctx, bus, now, 'sine', 168, 34, 0.52, 0.30, { atk: 0.008, wet: 0.72 });
+SFX_VOICE(ctx, bus, now, 'triangle', 220, 108, 0.62, 0.095, { atk: 0.02, delay: 0.04, lp: 580, wet: 0.85 });
+SFX_NOISE_HIT(ctx, bus, now, 0.54, 'bandpass', 1400, 260, 3.8, 0.32, { atk: 0.03, wet: 0.78 });
+SFX_VOICE(ctx, bus, now, 'sine', 523.25, 493.88, 0.52, 0.045, { atk: 0.04, delay: 0.14, wet: 0.88 });
+} else if (theme === 'chrono') {
+for (let c = 0; c < 3; c++) {
+const dl = c * 0.105;
+const freq = c % 2 === 0 ? 1950 : 1480;
+SFX_NOISE_HIT(ctx, bus, now, 0.018, 'bandpass', freq * 1.4, freq, 4.5, 0.42, { atk: 0.001, delay: dl });
+SFX_VOICE(ctx, bus, now, 'triangle', freq, freq * 0.92, 0.045, 0.095, { atk: 0.001, delay: dl, wet: 0.35 });
+}
+[587.33, 880.0, 1174.66].forEach((f, i) => {
+SFX_VOICE(ctx, bus, now, 'sine', f, f, 0.58, 0.058, { atk: 0.003, delay: 0.24 + i * 0.045, wet: 0.75 });
+});
+if (pat === 'clockwork_gears' || pat === 'steampunk_aether') {
+SFX_NOISE_HIT(ctx, bus, now, 0.28, 'highpass', 2800, 1600, 1.0, 0.24, { atk: 0.02, delay: 0.12, wet: 0.35 });
+}
+} else if (theme === 'blood') {
+SFX_VOICE(ctx, bus, now, 'sine', 84, 34, 0.18, 0.34, { atk: 0.004, wet: 0.45 });
+SFX_VOICE(ctx, bus, now, 'sine', 74, 30, 0.22, 0.28, { atk: 0.004, delay: 0.21, wet: 0.50 });
+SFX_VOICE(ctx, bus, now, 'sawtooth', 146.83, 138.59, 0.68, 0.072, { atk: 0.06, delay: 0.04, lp: 460, wet: 0.78 });
+SFX_VOICE(ctx, bus, now, 'sine', 220.0, 207.65, 0.62, 0.052, { atk: 0.06, delay: 0.10, wet: 0.80 });
+} else if (theme === 'necrotic') {
+SFX_NOISE_HIT(ctx, bus, now, 0.44, 'bandpass', 2600, 920, 2.2, 0.32, { atk: 0.02, wet: 0.60 });
+[220.0, 311.13, 466.16, 622.25].forEach((f, i) => {
+SFX_VOICE(ctx, bus, now, 'triangle', f, f * 0.96, 0.68, 0.068, { atk: 0.01, delay: i * 0.055, lp: 1400, wet: 0.82 });
+});
+} else if (theme === 'dragon') {
+SFX_VOICE(ctx, bus, now, 'sine', 164.81, 162.0, 0.95, 0.20, { atk: 0.008, wet: 0.82 });
+SFX_VOICE(ctx, bus, now, 'triangle', 246.94, 244.0, 0.78, 0.095, { atk: 0.006, lp: 1200, wet: 0.82 });
+[523.25, 587.33, 659.25, 783.99, 1046.5].forEach((f, i) => {
+SFX_VOICE(ctx, bus, now, 'sine', f, f, 0.56, 0.058, { atk: 0.004, delay: 0.05 + i * 0.052, wet: 0.84 });
+});
+} else {
+SFX_NOISE_HIT(ctx, bus, now, 0.30, 'bandpass', 1600, 2800, 1.4, 0.22, { atk: 0.02, wet: 0.55 });
+[392.0, 493.88, 587.33, 783.99].forEach((f, i) => {
+SFX_VOICE(ctx, bus, now, 'triangle', f, f, 0.42, 0.072, { atk: 0.003, delay: i * 0.052, lp: 1800, wet: 0.72 });
+});
+}
 }
 } catch (e) {}
 }
 function POST_ROLL_TO_CHAT(rec) {
 const modStr = rec.mod > 0 ? `+${rec.mod}` : (rec.mod < 0 ? `${rec.mod}` : '');
 const modeTag = rec.mode === 'adv' ? ' (Преим.)' : (rec.mode === 'dis' ? ' (Помеха)' : '');
-const critTag = rec.isNat20 ? ' 💥 НАТ 20!' : (rec.isNat1 ? ' 💀 НАТ 1!' : '');
+const critTag = rec.isNat20 ? ' 💥 КРИТ УСПЕХ!' : (rec.isNat1 ? ' 💀 КРИТ НЕУДАЧА!' : '');
 const rawPart = rec.raw.length > 1 ? ` [${rec.raw.join(', ')}]` : '';
 const gmPrefix = rec.isGm ? '👑 [ГМ] ' : '';
 const msg = `${gmPrefix}🎲 ${rec.label ? rec.label + ': ' : ''}${rec.count}d${rec.sides}${modStr}${modeTag}${rawPart} = ${rec.total}${critTag} (${rec.skinName})`;
@@ -7858,8 +8059,8 @@ if (!host) return;
 const modTxt = mod > 0 ? ` + ${mod}` : (mod < 0 ? ` − ${Math.abs(mod)}` : '');
 const rawTxt = raw.length > 1 ? ` [${raw.join(', ')}]` : '';
 const critLine = isNat20
-? `<div style="color:#fde047; font-size:0.84rem; font-weight:900; letter-spacing:1.1px; margin-bottom:2px;">💥 КРИТИЧЕСКИЙ УСПЕХ • НАТ 20!</div>`
-: (isNat1 ? `<div style="color:#f87171; font-size:0.84rem; font-weight:900; letter-spacing:0.8px; margin-bottom:2px;">💀 КРИТИЧЕСКИЙ ПРОВАЛ • НАТ 1</div>` : '');
+? `<div style="color:#fde047; font-size:0.84rem; font-weight:900; letter-spacing:1.1px; margin-bottom:2px;">💥 КРИТИЧЕСКИЙ УСПЕХ!</div>`
+: (isNat1 ? `<div style="color:#f87171; font-size:0.84rem; font-weight:900; letter-spacing:0.8px; margin-bottom:2px;">💀 КРИТИЧЕСКАЯ НЕУДАЧА</div>` : '');
 const secretTag = isSecret ? `<span style="font-size:0.7rem; background:#2e2438; border:1px solid #7c58a8; color:#e9d5ff; padding:1px 6px; border-radius:6px; margin-left:6px;">🤫 Скрыто (ГМ)</span>` : '';
 const resCol = isNat20 ? '#fde047' : (isNat1 ? '#f87171' : accent);
 host.innerHTML = `
@@ -7888,7 +8089,7 @@ ${count}d${sides}${modTxt}${mode === 'adv' ? ' • Преим.' : (mode === 'dis
 const eng = THREE ? GET_OR_CREATE_ENGINE(THREE) : null;
 if (!eng) {
 box.innerHTML = `<div style="display:flex; height:100%; align-items:center; justify-content:center; color:#ccc; font-size:1.15rem;">🎲 Итог: <b style="color:${accent}; margin-left:8px; font-size:2rem;">${total}</b></div>`;
-PLAY_DICE_SFX(isNat20 ? 'nat20' : (isNat1 ? 'nat1' : 'settle'), prof.sfxMat, rar);
+PLAY_DICE_SFX(isNat20 ? 'nat20' : (isNat1 ? 'nat1' : 'settle'), prof, rar);
 showResultBanner();
 return;
 }
@@ -8382,10 +8583,10 @@ const uRaw = Math.min(1, rawSec / Math.max(0.3, effDur));
 let uSim = uRaw;
 if (isNat20 && uRaw > 0.62 && uRaw < 1) {
 uSim = 0.62 + Math.pow((uRaw - 0.62) / 0.38, 1.72) * 0.38;
-if (!critRiserPlayed && uRaw > 0.66) { critRiserPlayed = true; PLAY_DICE_SFX('riser_nat20', prof.sfxMat, rar, 1); }
+if (!critRiserPlayed && uRaw > 0.66) { critRiserPlayed = true; PLAY_DICE_SFX('riser_nat20', prof, rar, 1); }
 } else if (isNat1 && uRaw > 0.68 && uRaw < 1) {
 uSim = 0.68 + Math.pow((uRaw - 0.68) / 0.32, 1.48) * 0.32;
-if (!critRiserPlayed && uRaw > 0.72) { critRiserPlayed = true; PLAY_DICE_SFX('riser_nat1', prof.sfxMat, rar, 1); }
+if (!critRiserPlayed && uRaw > 0.72) { critRiserPlayed = true; PLAY_DICE_SFX('riser_nat1', prof, rar, 1); }
 }
 const simT = uSim * sim.durSec;
 for (let ei = 0; ei < sim.events.length; ei++) {
@@ -8394,16 +8595,16 @@ const ev = sim.events[ei];
 if (simT >= ev.t) {
 evFired[ei] = true;
 if (ev.type === 'floor') {
-PLAY_DICE_SFX('bounce', prof.sfxMat, rar, ev.power);
+PLAY_DICE_SFX('bounce', prof, rar, ev.power);
 shake = Math.max(shake, (0.05 + rarRank * 0.012) * ev.power);
 spawnVelvetDecal(ev.x, ev.z, 0.72 + ev.power * 0.3, false);
 spawn3DSparks(ev.x, ev.z, false, false);
 } else if (ev.type === 'wall') {
-PLAY_DICE_SFX('wall', prof.sfxMat, rar, ev.power);
+PLAY_DICE_SFX('wall', prof, rar, ev.power);
 shake = Math.max(shake, 0.075 * ev.power);
 spawn3DSparks(ev.x, ev.z, false, true);
 } else if (ev.type === 'clack') {
-PLAY_DICE_SFX('clack', prof.sfxMat, rar, ev.power);
+PLAY_DICE_SFX('clack', prof, rar, ev.power);
 spawn3DSparks(ev.x, ev.z, false, false);
 }
 }
@@ -9060,11 +9261,11 @@ cBurst.forEach(b => legend3dBursts.push(b));
 const critHud = document.getElementById('dice-fx-crit-hud');
 if (critHud) {
 critHud.innerHTML = isNat20
-? `<div class="dfx-crit-vignette is-nat20"></div><div class="dfx-crit-title is-nat20">💥 Критический Успех • Нат 20!</div>`
-: `<div class="dfx-crit-vignette is-nat1"></div><div class="dfx-crit-title is-nat1">💀 Критический Провал • Нат 1</div>`;
+? `<div class="dfx-crit-vignette is-nat20"></div><div class="dfx-crit-title is-nat20">💥 Критический Успех!</div>`
+: `<div class="dfx-crit-vignette is-nat1"></div><div class="dfx-crit-title is-nat1">💀 Критическая Неудача</div>`;
 }
 }
-PLAY_DICE_SFX(isNat20 ? 'nat20' : (isNat1 ? 'nat1' : 'settle'), prof.sfxMat, rar, 1);
+PLAY_DICE_SFX(isNat20 ? 'nat20' : (isNat1 ? 'nat1' : 'settle'), prof, rar, 1);
 showResultBanner();
 setTimeout(RENDER_DICE_TRAY_IF_OPEN, 350);
 }
