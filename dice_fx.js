@@ -1,20 +1,22 @@
 // ================================================================
-// 🎲 dice_fx.js v19.0 — СВЕРХЛЁГКИЙ ЗАГРУЗЧИК (~6 КБ, 0 МС НА F5!)
-// • При загрузке сайта НЕ качает Three.js, НЕ парсит 3D-движок и НЕ трогает WebGL!
-// • Вся 3D-графика и 55 скинов (dice_fx_3d.js + three.min.js) подгружаются
-//   параллельно и мгновенно ТОЛЬКО при наведении/клике на «Кубы», «Осмотр» или броске!
+// 🎲 dice_fx.js v20.0 (Финал 12-го этапа) — СВЕРХЛЁГКИЙ ЗАГРУЗЧИК + СИНХРОН КОМНАТЫ + КАРТОЧКИ ЧАТА
+// • 0 мс на F5: НЕ качает Three.js и НЕ трогает WebGL до клика/броска!
+// • Авто-синхрон 3D-бросков в комнатах ГМ/игроков (Firebase RTDB)
+// • Красивые RPG-карточки бросков в чате комнаты и Хаба с иконкой скина и 3D-осмотром
 // ================================================================
 (function INIT_DICE_FX_SHELL() {
   if (window.__DICE_FX_SHELL || window.__DICE_FX_3D_LOADED) return;
   window.__DICE_FX_SHELL = true;
 
+  const FB_ROOT = 'https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2';
   const ESC = s => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const ESC_JS = s => String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
   const DEFAULT_DICE_SKIN = {
     id: 'dc_com_stone', name: 'Треснувший Камень', rarity: 'common',
     img: 'assets/dice/dc_com_stone.webp', hasPedestal: true, glow: '#9ca3af'
   };
 
-  let savedThrowPower = 'normal', savedLightPreset = 'standard', savedSoundOn = true;
+  let savedThrowPower = 'normal', savedLightPreset = 'standard', savedSoundOn = true, savedSyncRolls = true;
   try {
     const sp = localStorage.getItem('dnd_dice_throw_power_v1');
     if (['light', 'normal', 'strong'].includes(sp)) savedThrowPower = sp;
@@ -22,28 +24,33 @@
     if (['soft', 'standard', 'bright'].includes(lp)) savedLightPreset = lp;
     const sx = localStorage.getItem('dnd_dice_sfx_v1');
     if (sx === '0' || sx === 'false') savedSoundOn = false;
+    const sy = localStorage.getItem('dnd_dice_room_sync_v1');
+    if (sy === '0' || sy === 'false') savedSyncRolls = false;
   } catch (e) {}
 
+  window._dfxClientId = window._dfxClientId || ('dc_' + Math.random().toString(36).slice(2, 10));
   window._diceState = Object.assign({
     sides: 20, count: 1, mod: 0, mode: 'normal',
-    throwPower: savedThrowPower, lightPreset: savedLightPreset, soundOn: savedSoundOn,
+    throwPower: savedThrowPower, lightPreset: savedLightPreset,
+    soundOn: savedSoundOn, syncRolls: savedSyncRolls,
     postToChat: true, gmSecret: false, showSkinPicker: false,
-    skinFilter: 'all', formulaDraft: '', inspectSides: 20, history: []
+    skinFilter: 'all', formulaDraft: '', inspectSides: 20,
+    inspectViewMode: '3d', inspectAutoSpin: true, inspectShowAura: true,
+    history: []
   }, window._diceState || {});
 
-  // Запоминаем путь и ?v=... прямо из тега <script src="dice_fx.js?v=...">
   const _me = document.currentScript || document.querySelector('script[src*="dice_fx.js"]');
-  let _baseDir = '', _verQ = '?v=28';
+  let _baseDir = '', _verQ = '?v=30';
   if (_me && _me.src) {
     const qIdx = _me.src.indexOf('?');
     const clean = qIdx >= 0 ? _me.src.slice(0, qIdx) : _me.src;
-    _verQ = qIdx >= 0 ? _me.src.slice(qIdx) : '?v=28';
+    _verQ = qIdx >= 0 ? _me.src.slice(qIdx) : '?v=30';
     const sl = clean.lastIndexOf('/');
     _baseDir = sl >= 0 ? clean.slice(0, sl + 1) : '';
   }
 
   function ENSURE_THUMB_CSS() {
-    if (document.getElementById('dice-fx-css-v65') || document.getElementById('dice-fx-thumb-css')) return;
+    if (document.getElementById('dice-fx-thumb-css')) return;
     const st = document.createElement('style');
     st.id = 'dice-fx-thumb-css';
     st.textContent = `
@@ -58,10 +65,10 @@
       .dfx4-test-btn {
         position: absolute; top: 7px; right: 7px; z-index: 7;
         padding: 3px 8px !important; font-size: 0.7rem !important;
-        background: rgba(18,16,20,0.85) !important;
+        background: rgba(18,16,20,0.86) !important;
         border: 1px solid var(--ui-border-strong, #695c4c) !important;
         color: var(--ui-text, #e5e0d7) !important;
-        border-radius: 7px !important; opacity: 0.88;
+        border-radius: 7px !important; opacity: 0.90;
       }
       .dfx4-card-stage:hover .dfx4-test-btn { opacity: 1; border-color: var(--ui-accent, #d2b278) !important; }
       .dfx6-thumb-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; user-select: none; }
@@ -73,11 +80,55 @@
         display: flex; align-items: center; justify-content: center;
         color: #e6c88c; font: 700 1rem/1.4 Georgia, serif; letter-spacing: 0.4px;
       }
+      .dfx-chat-card {
+        display: inline-flex; align-items: center; gap: 9px;
+        margin: 4px 0 2px; padding: 6px 10px 6px 7px;
+        border-radius: 10px; max-width: 100%; box-sizing: border-box;
+        background: linear-gradient(105deg, rgba(22,19,26,0.94) 0%, rgba(15,13,18,0.90) 100%);
+        border: 1px solid var(--dfx-rc-col, #695c4c);
+        border-left: 3px solid var(--dfx-rc-col, #d2b278);
+        box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+        vertical-align: middle; text-align: left;
+      }
+      .dfx-chat-card.is-crit20 {
+        background: linear-gradient(105deg, rgba(66,42,8,0.92) 0%, rgba(28,18,6,0.94) 100%);
+        border-color: #fde047; box-shadow: 0 0 18px rgba(250,204,21,0.28), 0 4px 14px rgba(0,0,0,0.55);
+      }
+      .dfx-chat-card.is-crit1 {
+        background: linear-gradient(105deg, rgba(66,14,16,0.92) 0%, rgba(26,9,11,0.94) 100%);
+        border-color: #f87171; box-shadow: 0 0 16px rgba(248,113,113,0.25), 0 4px 14px rgba(0,0,0,0.55);
+      }
+      .dfx-chat-icon {
+        width: 36px; height: 36px; flex-shrink: 0; border-radius: 8px;
+        background: rgba(10,9,14,0.85); border: 1px solid var(--dfx-rc-col, #52483c);
+        display: flex; align-items: center; justify-content: center; padding: 3px; box-sizing: border-box;
+        cursor: pointer; transition: transform 0.16s ease, border-color 0.16s ease;
+      }
+      .dfx-chat-icon:hover { transform: scale(1.1); border-color: #fff; }
+      .dfx-chat-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
+      .dfx-chat-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; line-height: 1.25; }
+      .dfx-chat-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 0.78rem; color: #e5e0d7; }
+      .dfx-chat-formula { font-weight: 800; color: #fff; }
+      .dfx-chat-chip {
+        display: inline-block; padding: 0 5px; border-radius: 5px; font-size: 0.71rem; font-weight: 700;
+        background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); color: #e5e0d7;
+      }
+      .dfx-chat-chip.is-drop { opacity: 0.45; text-decoration: line-through; }
+      .dfx-chat-sub { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.69rem; color: #aaa296; }
+      .dfx-chat-skin { cursor: pointer; font-weight: 700; color: var(--dfx-rc-col, #d2b278); }
+      .dfx-chat-skin:hover { text-decoration: underline; }
+      .dfx-chat-total {
+        min-width: 34px; padding: 4px 8px; border-radius: 8px; text-align: center;
+        font-size: 1.12rem; font-weight: 900; line-height: 1.1; flex-shrink: 0;
+        background: rgba(0,0,0,0.45); border: 1px solid var(--dfx-rc-col, #695c4c);
+        color: var(--dfx-rc-col, #fde68a); text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+      }
+      .dfx-chat-card.is-crit20 .dfx-chat-total { color: #fde047; border-color: #fde047; background: rgba(180,83,9,0.34); }
+      .dfx-chat-card.is-crit1 .dfx-chat-total { color: #fca5a5; border-color: #f87171; background: rgba(153,27,27,0.38); }
     `;
     document.head.appendChild(st);
   }
 
-  // Лёгкие превью карточек в Профиле (работают мгновенно без 3D-движка!)
   window.DICE_RENDER_SHOWCASE_HTML = function(itemOrSkin, size = 118, opts = {}) {
     ENSURE_THUMB_CSS();
     const s = Object.assign({}, DEFAULT_DICE_SKIN, itemOrSkin || {});
@@ -90,13 +141,11 @@
   window.DICE_RENDER_PREVIEW_SVG = (skinCfg, size = 64) => window.DICE_RENDER_SHOWCASE_HTML(skinCfg, size, { static: true });
   window.DICE_ACTIVATE_FX_IN = function() {};
 
-  // Параллельная ленивая подгрузка Three.js + dice_fx_3d.js (вызывается 1 раз при первом взаимодействии с кубами!)
   let _loadPromise = null;
   function LOAD_SCRIPT(url) {
     return new Promise((resolve) => {
       const sc = document.createElement('script');
-      sc.src = url;
-      sc.async = true;
+      sc.src = url; sc.async = true;
       sc.onload = () => resolve(true);
       sc.onerror = () => resolve(false);
       document.head.appendChild(sc);
@@ -120,7 +169,6 @@
     return _loadPromise;
   }
 
-  // Лёгкие заглушки — при первом вызове мгновенно подгружают 3D-движок и перенаправляют вызов!
   function MAKE_LAZY(fnName, showSpinner) {
     window[fnName] = function() {
       const args = arguments;
@@ -168,6 +216,212 @@
     window._diceState.soundOn = next;
     try { localStorage.setItem('dnd_dice_sfx_v1', next ? '1' : '0'); } catch (e) {}
   };
+  window.DICE_SET_SYNC_ROLLS = function(val) {
+    window._diceState.syncRolls = !!val;
+    try { localStorage.setItem('dnd_dice_room_sync_v1', val ? '1' : '0'); } catch (e) {}
+  };
+
+  // ================================================================
+  // 📡 СИНХРОНИЗАЦИЯ 3D-БРОСКОВ В КОМНАТЕ (работает даже до открытия лотка!)
+  // ================================================================
+  function GET_ROOM_SYNC_KEY() {
+    const s = (typeof window.GET_SESSION === 'function') ? window.GET_SESSION() : null;
+    if (!s) return '';
+    const raw = s.roomId || s.roomCode || s.code || s.id || s.room || s.name || '';
+    return String(raw).toLowerCase().trim().replace(/[.#$\[\]\/]/g, '_');
+  }
+  window.DICE_GET_ROOM_SYNC_KEY = GET_ROOM_SYNC_KEY;
+
+  function FIND_SKIN_IN_CATALOG(idOrName) {
+    if (!idOrName) return null;
+    const cat = (typeof window.PP_GET_DICE_SKIN_CATALOG === 'function') ? window.PP_GET_DICE_SKIN_CATALOG() : null;
+    if (!cat || !Array.isArray(cat.skins)) return null;
+    const key = String(idOrName).trim().toLowerCase();
+    return cat.skins.find(s => String(s.id || '').toLowerCase() === key || String(s.name || '').trim().toLowerCase() === key) || null;
+  }
+
+  window.DICE_INSPECT_BY_REF = function(skinIdOrName) {
+    const found = FIND_SKIN_IN_CATALOG(skinIdOrName);
+    if (found && typeof window.PP_INSPECT_DICE_SKIN === 'function') {
+      window.PP_INSPECT_DICE_SKIN(found.id);
+      return;
+    }
+    const fallback = found || Object.assign({}, DEFAULT_DICE_SKIN, { name: String(skinIdOrName || 'Кость') });
+    window.OPEN_DICE_INSPECT_MODAL(fallback, { owned: !!(found && found.owned), equipped: false });
+  };
+
+  let _syncRoomKey = '';
+  let _syncRef = null;
+  let _syncCb = null;
+  let _syncPoll = 0;
+  let _syncJoinedAt = 0;
+  const _seenRollIds = new Set();
+
+  function HANDLE_INCOMING_ROOM_ROLL(data) {
+    if (!data || typeof data !== 'object' || !data.rollId) return;
+    if (_seenRollIds.has(data.rollId)) return;
+    _seenRollIds.add(data.rollId);
+    if (_seenRollIds.size > 80) {
+      const first = _seenRollIds.values().next().value;
+      _seenRollIds.delete(first);
+    }
+    if (data.senderId && data.senderId === window._dfxClientId) return;
+    if (data.isSecret) return;
+    const ts = Number(data.ts) || 0;
+    if (!ts || ts < _syncJoinedAt - 1800 || (Date.now() - ts) > 14000) return;
+    if (window._diceState.syncRolls === false) return;
+    if (document.hidden) return;
+    const skinObj = FIND_SKIN_IN_CATALOG(data.skinId || data.skinName) || {
+      id: data.skinId || 'dc_com_stone',
+      name: data.skinName || 'Кость',
+      rarity: data.skinRarity || 'common',
+      img: data.skinImg || DEFAULT_DICE_SKIN.img,
+      glow: data.skinGlow || '#d2b278'
+    };
+    window.DICE_ROLL_VISUAL({
+      sides: Number(data.sides) || 20,
+      count: Number(data.count) || 1,
+      mod: parseInt(data.mod, 10) || 0,
+      mode: data.mode || 'normal',
+      label: data.label || '',
+      throwPower: data.throwPower || 'normal',
+      skinOverride: skinObj,
+      isRemote: true,
+      remoteRaw: Array.isArray(data.raw) ? data.raw : null,
+      remoteRoller: data.rollerName || 'Сопартиец',
+      remoteIsGm: !!data.isGm,
+      postToChat: false
+    });
+  }
+
+  function UPDATE_ROOM_DICE_SYNC() {
+    const rk = GET_ROOM_SYNC_KEY();
+    if (rk === _syncRoomKey) return;
+    if (_syncRef && _syncCb) { try { _syncRef.off('value', _syncCb); } catch (e) {} }
+    if (_syncPoll) { clearInterval(_syncPoll); _syncPoll = 0; }
+    _syncRef = null; _syncCb = null; _syncRoomKey = rk;
+    if (!rk) return;
+    _syncJoinedAt = Date.now();
+    if (window.firebase && firebase.apps && firebase.apps.length) {
+      try {
+        _syncRef = firebase.database().ref(`campaign_v2/room_dice_rolls/${rk}`);
+        _syncCb = (snap) => { HANDLE_INCOMING_ROOM_ROLL(snap && snap.val ? snap.val() : null); };
+        _syncRef.on('value', _syncCb);
+        return;
+      } catch (e) {}
+    }
+    _syncPoll = setInterval(() => {
+      if (document.hidden || GET_ROOM_SYNC_KEY() !== rk) return;
+      fetch(`${FB_ROOT}/room_dice_rolls/${encodeURIComponent(rk)}.json`)
+        .then(r => r.ok ? r.json() : null)
+        .then(d => { if (d) HANDLE_INCOMING_ROOM_ROLL(d); })
+        .catch(() => {});
+    }, 2400);
+  }
+
+  // ================================================================
+  // 🎨 КРАСИВЫЕ КАРТОЧКИ БРОСКОВ В ЧАТЕ (комната + Хаб)
+  // ================================================================
+  const RAR_COL_MAP = { common: '#9ca3af', uncommon: '#4ade80', rare: '#38bdf8', epic: '#c084fc', legendary: '#fbbf24', mythic: '#ff4d8d' };
+  const ROLL_MSG_RE = /(👑\s*\[ГМ\]\s*)?🎲\s*(?:([^:\n]{1,42}):\s*)?(\d+d\d+(?:[+-]\d+)?)(?:\s*\((Преим\.|Помеха)\))?(?:\s*\[([^\]]+)\])?\s*=\s*(-?\d+)(?:\s*(💥[^(\n]*|💀[^(\n]*))?\s*\(([^)\n]+)\)/;
+
+  function BUILD_CHAT_ROLL_CARD_HTML(m) {
+    const isGm = !!m[1];
+    const lbl = (m[2] || '').trim();
+    const formula = m[3];
+    const modeTxt = m[4] || '';
+    const rawStr = m[5] || '';
+    const total = m[6];
+    const critRaw = (m[7] || '').trim();
+    const skinName = (m[8] || '').trim();
+    const isCrit20 = critRaw.includes('💥');
+    const isCrit1 = critRaw.includes('💀');
+    const found = FIND_SKIN_IN_CATALOG(skinName);
+    const rar = (found && found.rarity) || 'common';
+    const rCol = isCrit20 ? '#fde047' : (isCrit1 ? '#f87171' : (RAR_COL_MAP[rar] || '#d2b278'));
+    const imgUrl = (found && found.img) || DEFAULT_DICE_SKIN.img;
+    const inspectRef = (found && found.id) || skinName;
+
+    let chipsHtml = '';
+    if (rawStr) {
+      const nums = rawStr.split(',').map(x => parseInt(x.trim(), 10)).filter(n => !isNaN(n));
+      if (nums.length > 1) {
+        let winIdx = -1;
+        if (modeTxt === 'Преим.') winIdx = nums.indexOf(Math.max(...nums));
+        else if (modeTxt === 'Помеха') winIdx = nums.indexOf(Math.min(...nums));
+        chipsHtml = nums.map((n, idx) => `<span class="dfx-chat-chip ${winIdx >= 0 && idx !== winIdx ? 'is-drop' : ''}">${n}</span>`).join('');
+      }
+    }
+    const critBadge = isCrit20
+      ? `<span style="color:#fde047; font-weight:900;">💥 Крит успех!</span>`
+      : (isCrit1 ? `<span style="color:#fca5a5; font-weight:900;">💀 Крит неудача</span>` : '');
+    const gmBadge = isGm ? `<span style="color:#fbbf24; font-weight:800;">👑 ГМ</span>` : '';
+    const lblHtml = lbl ? `<span style="color:#d6cfc2;">${ESC(lbl)}:</span>` : '';
+    const modeHtml = modeTxt ? `<span style="color:#93c5fd; font-size:0.7rem;">(${ESC(modeTxt)})</span>` : '';
+    const cardCls = isCrit20 ? 'is-crit20' : (isCrit1 ? 'is-crit1' : '');
+
+    return `<div class="dfx-chat-card ${cardCls}" style="--dfx-rc-col:${rCol};" data-dfx-roll-card="1">` +
+      `<div class="dfx-chat-icon" title="Нажмите для 3D-осмотра: ${ESC(skinName)}" onclick="event.stopPropagation(); DICE_INSPECT_BY_REF('${ESC_JS(inspectRef)}')">` +
+        `<img src="${ESC(imgUrl)}" alt="${ESC(skinName)}" loading="lazy">` +
+      `</div>` +
+      `<div class="dfx-chat-body">` +
+        `<div class="dfx-chat-top">${gmBadge}${lblHtml}<span class="dfx-chat-formula">🎲 ${ESC(formula)}</span>${modeHtml}${chipsHtml}</div>` +
+        `<div class="dfx-chat-sub"><span style="width:6px; height:6px; border-radius:50%; background:${rCol}; display:inline-block;"></span>` +
+          `<span class="dfx-chat-skin" title="Открыть 3D-осмотр скина" onclick="event.stopPropagation(); DICE_INSPECT_BY_REF('${ESC_JS(inspectRef)}')">${ESC(skinName)}</span>${critBadge}` +
+        `</div>` +
+      `</div>` +
+      `<div class="dfx-chat-total">${ESC(total)}</div>` +
+    `</div>`;
+  }
+
+  function UPGRADE_ROLL_NODE(el) {
+    if (!el || el.dataset.dfxChatDone === '1' || el.querySelector('.dfx-chat-card')) return;
+    const txt = el.textContent || '';
+    if (!txt.includes('🎲') || !txt.includes('=')) return;
+    const m = txt.match(ROLL_MSG_RE);
+    if (!m) return;
+    el.dataset.dfxChatDone = '1';
+    ENSURE_THUMB_CSS();
+    const cardHtml = BUILD_CHAT_ROLL_CARD_HTML(m);
+    const fullMatch = m[0];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let targetNode = null;
+    while (walker.nextNode()) {
+      if (walker.currentNode.nodeValue && walker.currentNode.nodeValue.includes('🎲')) {
+        targetNode = walker.currentNode;
+        break;
+      }
+    }
+    if (targetNode) {
+      const nv = targetNode.nodeValue;
+      const idx = nv.indexOf(fullMatch);
+      if (idx >= 0) {
+        const before = nv.slice(0, idx);
+        const after = nv.slice(idx + fullMatch.length);
+        const wrap = document.createElement('span');
+        wrap.innerHTML = (before ? ESC(before) : '') + cardHtml + (after ? ESC(after) : '');
+        targetNode.parentNode.replaceChild(wrap, targetNode);
+        return;
+      }
+    }
+    const idxAll = txt.indexOf(fullMatch);
+    const prefix = idxAll > 0 ? txt.slice(0, idxAll).trim() : '';
+    el.innerHTML = (prefix ? `<div style="font-size:0.75rem; color:#c8c2b8; margin-bottom:2px;">${ESC(prefix)}</div>` : '') + cardHtml;
+  }
+
+  function DECORATE_DICE_CHAT_CARDS() {
+    const roomChat = document.getElementById('chat-messages');
+    if (roomChat) {
+      Array.from(roomChat.children).forEach(UPGRADE_ROLL_NODE);
+    }
+    const hubChat = document.getElementById('hub-chat-messages');
+    if (hubChat) {
+      hubChat.querySelectorAll('.pp-ch-msg-text').forEach(UPGRADE_ROLL_NODE);
+      hubChat.querySelectorAll('.hub-chat-msg').forEach(msg => {
+        if (!msg.querySelector('.pp-ch-msg-text')) UPGRADE_ROLL_NODE(msg);
+      });
+    }
+  }
 
   function INJECT_DICE_BUTTONS() {
     ENSURE_THUMB_CSS();
@@ -212,6 +466,12 @@
         btnWrap.appendChild(btn);
       }
     }
+
+    document.querySelectorAll('.dfx4-test-btn').forEach(b => {
+      if (b.textContent && b.textContent.trim() === '👁️ Осмотр') b.textContent = '👁️ 3D-осмотр';
+    });
+    DECORATE_DICE_CHAT_CARDS();
+    UPDATE_ROOM_DICE_SYNC();
   }
 
   ['RENDER_LOBBY_HTML', 'RENDER_GM_LEFT_COLUMN', 'APPLY_ROLE_VIEW'].forEach(fnName => {
@@ -225,11 +485,10 @@
     }
   });
 
-  // Лёгкий дебаунсированный наблюдатель (450мс) только для динамически появляющейся навигации Хаба/ГМ
   let _obsTimer = 0;
   const _obs = new MutationObserver(() => {
     if (_obsTimer) return;
-    _obsTimer = setTimeout(() => { _obsTimer = 0; INJECT_DICE_BUTTONS(); }, 450);
+    _obsTimer = setTimeout(() => { _obsTimer = 0; INJECT_DICE_BUTTONS(); }, 320);
   });
 
   const startWatch = () => {

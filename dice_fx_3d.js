@@ -1,4 +1,4 @@
-// dice_fx_3d.js v19.1 — Stage 11.1 Crit Labels + 12 Thematic Fantasy Audio Engines + Stereo Hall Reverb & Punchy Material Transients!
+// dice_fx_3d.js v20.0 — Stage 12 FINAL: Interactive 3D WebGL Inspector + Room 3D Sync + Styled Chat Roll Cards!
 (function INIT_DICE_FX_3D() {
 if (window.__DICE_FX_3D_LOADED) return;
 window.__DICE_FX_3D_LOADED = true;
@@ -12,9 +12,12 @@ img: 'assets/dice/dc_com_stone.webp',
 hasPedestal: true,
 glow: '#9ca3af'
 };
+const FB_ROOT = 'https://dnds-23b7d-default-rtdb.firebaseio.com/campaign_v2';
+const ESC_JS = s => String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 let savedThrowPower = 'normal';
 let savedLightPreset = 'standard';
 let savedSoundOn = true;
+let savedSyncRolls = true;
 try {
 const sp = localStorage.getItem('dnd_dice_throw_power_v1');
 if (['light', 'normal', 'strong'].includes(sp)) savedThrowPower = sp;
@@ -22,7 +25,10 @@ const lp = localStorage.getItem('dnd_dice_light_preset_v1');
 if (['soft', 'standard', 'bright'].includes(lp)) savedLightPreset = lp;
 const sx = localStorage.getItem('dnd_dice_sfx_v1');
 if (sx === '0' || sx === 'false') savedSoundOn = false;
+const sy = localStorage.getItem('dnd_dice_room_sync_v1');
+if (sy === '0' || sy === 'false') savedSyncRolls = false;
 } catch (e) {}
+window._dfxClientId = window._dfxClientId || ('dc_' + Math.random().toString(36).slice(2, 10));
 window._diceState = Object.assign({
 sides: 20,
 count: 1,
@@ -31,12 +37,16 @@ mode: 'normal',
 throwPower: savedThrowPower,
 lightPreset: savedLightPreset,
 soundOn: savedSoundOn,
+syncRolls: savedSyncRolls,
 postToChat: true,
 gmSecret: false,
 showSkinPicker: false,
 skinFilter: 'all',
 formulaDraft: '',
 inspectSides: 20,
+inspectViewMode: '3d',
+inspectAutoSpin: true,
+inspectShowAura: true,
 history: []
 }, window._diceState || {});
 window.DICE_SET_THROW_POWER = function(pw) {
@@ -57,6 +67,11 @@ ENGINE.renderer.toneMappingExposure = c.exp;
 if (ENGINE.keyLight) ENGINE.keyLight.intensity = c.key;
 if (ENGINE.hemiLight) ENGINE.hemiLight.intensity = c.hemi;
 if (ENGINE.rimLight) ENGINE.rimLight.intensity = c.rim;
+if (ENGINE.inspectLights) {
+ENGINE.inspectLights.key.intensity = c.key * 1.12;
+ENGINE.inspectLights.hemi.intensity = c.hemi * 1.15;
+ENGINE.inspectLights.rim.intensity = c.rim * 1.25;
+}
 }
 function APPLY_ENGINE_LIGHT_MOD(dimMul = 1.0) {
 if (!ENGINE || !ENGINE.renderer) return;
@@ -92,6 +107,63 @@ btn.title = next ? 'Звук бросков включён (нажмите, чт
 btn.classList.toggle('is-active', next);
 });
 };
+window.DICE_SET_SYNC_ROLLS = function(val) {
+window._diceState.syncRolls = !!val;
+try { localStorage.setItem('dnd_dice_room_sync_v1', val ? '1' : '0'); } catch (e) {}
+};
+function GET_ROOM_SYNC_KEY_3D() {
+if (typeof window.DICE_GET_ROOM_SYNC_KEY === 'function') return window.DICE_GET_ROOM_SYNC_KEY();
+const s = (typeof window.GET_SESSION === 'function') ? window.GET_SESSION() : null;
+if (!s) return '';
+const raw = s.roomId || s.roomCode || s.code || s.id || s.room || s.name || '';
+return String(raw).toLowerCase().trim().replace(/[.#$\[\]\/]/g, '_');
+}
+function GET_ROLLER_DISPLAY_NAME() {
+const charEl = document.getElementById('main-char-name');
+const charNm = (charEl && charEl.textContent && charEl.textContent.trim() && charEl.textContent.trim() !== '—') ? charEl.textContent.trim() : '';
+const u = (typeof window.GET_CURRENT_USER === 'function') ? window.GET_CURRENT_USER() : null;
+const uNm = (u && (u.name || u.displayName || u.nick || u.login)) ? String(u.name || u.displayName || u.nick || u.login).trim() : '';
+const s = (typeof window.GET_SESSION === 'function') ? window.GET_SESSION() : null;
+if (s && s.role === 'gm') return uNm || 'Мастер';
+return charNm || uNm || 'Игрок';
+}
+function BROADCAST_ROOM_ROLL(rec, skin, throwPower) {
+if (!IS_IN_SESSION() || rec.isSecret || window._diceState.syncRolls === false) return;
+const rk = GET_ROOM_SYNC_KEY_3D();
+if (!rk) return;
+const payload = {
+rollId: window._dfxClientId + '_' + Date.now() + '_' + Math.floor(Math.random() * 9999),
+senderId: window._dfxClientId,
+ts: Date.now(),
+rollerName: GET_ROLLER_DISPLAY_NAME(),
+isGm: !!rec.isGm,
+sides: rec.sides,
+count: rec.count,
+mod: rec.mod,
+mode: rec.mode,
+raw: rec.raw,
+label: rec.label || '',
+throwPower: throwPower || 'normal',
+skinId: (skin && skin.id) || 'dc_com_stone',
+skinName: (skin && skin.name) || 'Кость',
+skinRarity: (skin && skin.rarity) || 'common',
+skinImg: (skin && skin.img) || DEFAULT_DICE_SKIN.img,
+skinGlow: (skin && skin.glow) || '#d2b278'
+};
+try {
+if (window.firebase && firebase.apps && firebase.apps.length) {
+firebase.database().ref(`campaign_v2/room_dice_rolls/${rk}`).set(payload).catch(() => {});
+return;
+}
+} catch (e) {}
+try {
+fetch(`${FB_ROOT}/room_dice_rolls/${encodeURIComponent(rk)}.json`, {
+method: 'PUT',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(payload)
+}).catch(() => {});
+} catch (e) {}
+}
 const IS_IN_SESSION = () => (typeof window.GET_SESSION === 'function') && !!window.GET_SESSION();
 const IS_GM_ROLE = () => {
 const s = (typeof window.GET_SESSION === 'function') ? window.GET_SESSION() : null;
@@ -7272,6 +7344,52 @@ text-shadow: 0 0 16px rgba(239,68,68,0.95), 0 2px 6px rgba(0,0,0,0.95);
 box-shadow: 0 0 34px rgba(220,38,38,0.42), 0 10px 28px rgba(0,0,0,0.75);
 animation: dfxCritTitleIn 0.45s ease-out forwards, dfxCritGlitch 0.38s linear 0.05s 1;
 }
+.dfx6-inspect-stage.is-3d {
+height: 318px;
+background: radial-gradient(ellipse at 50% 42%, #241e2e 0%, #100e16 68%, #07060a 100%);
+cursor: grab;
+touch-action: none;
+user-select: none;
+}
+.dfx6-inspect-stage.is-3d.is-dragging { cursor: grabbing; }
+.dfx6-inspect-3d-host {
+position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3;
+}
+.dfx6-inspect-3d-host canvas { display: block; width: 100% !important; height: 100% !important; }
+.dfx-insp-bar-top {
+position: absolute; top: 8px; left: 8px; right: 8px; z-index: 8;
+display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+pointer-events: none;
+}
+.dfx-insp-pill-grp {
+display: inline-flex; align-items: center; gap: 3px; pointer-events: auto;
+background: rgba(14,12,18,0.86); border: 1px solid rgba(210,178,120,0.34);
+border-radius: 9px; padding: 3px 4px; box-shadow: 0 6px 18px rgba(0,0,0,0.55);
+}
+.dfx-insp-btn {
+border: 1px solid transparent; background: transparent;
+color: #c8c2b8; font-size: 0.71rem; font-weight: 700;
+padding: 3px 8px; border-radius: 6px; cursor: pointer;
+transition: all 0.14s ease;
+}
+.dfx-insp-btn:hover { color: #fff; background: rgba(255,255,255,0.09); }
+.dfx-insp-btn.is-active {
+background: rgba(210,178,120,0.26); border-color: #d2b278; color: #fff4d6;
+}
+.dfx-insp-hint {
+position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 8;
+pointer-events: none; white-space: nowrap;
+background: rgba(12,10,16,0.78); border: 1px solid rgba(255,255,255,0.12);
+color: #bfb8ac; font-size: 0.69rem; padding: 3px 10px; border-radius: 999px;
+}
+.dfx-remote-pill {
+position: fixed; top: 14px; left: 16px; z-index: 9;
+display: inline-flex; align-items: center; gap: 7px;
+background: rgba(18,16,22,0.88); border: 1px solid rgba(210,178,120,0.48);
+color: #f3ead8; font-size: 0.80rem; font-weight: 700;
+padding: 6px 12px; border-radius: 10px;
+box-shadow: 0 8px 24px rgba(0,0,0,0.65);
+}
 `;
 document.head.appendChild(st);
 }
@@ -7505,8 +7623,350 @@ requestAnimationFrame(tick);
 };
 requestAnimationFrame(tick);
 }
+let _inspect3dCleanup = null;
+let _inspect3dState = { rotX: 0.42, rotY: -0.58, velX: 0, velY: 0, zoom: 4.15 };
+
+function STOP_INSPECT_3D_STAGE() {
+if (_inspect3dCleanup) {
+try { _inspect3dCleanup(); } catch (e) {}
+_inspect3dCleanup = null;
+}
+}
+function RESUME_INSPECT_3D_IF_OPEN() {
+const m = document.getElementById('dice-inspect-modal');
+if (m && m.classList.contains('active') && window._dfxInspectSkin && (window._diceState.inspectViewMode || '3d') === '3d') {
+const host = document.getElementById('dfx6-inspect-3d-host');
+if (host) MOUNT_INSPECT_3D_STAGE(host, window._dfxInspectSkin, window._diceState.inspectSides || 20);
+}
+}
+function CLOSE_DICE_INSPECT_MODAL() {
+STOP_INSPECT_3D_STAGE();
+const m = document.getElementById('dice-inspect-modal');
+if (m) m.classList.remove('active');
+}
+window.CLOSE_DICE_INSPECT_MODAL = CLOSE_DICE_INSPECT_MODAL;
+
+window.DICE_INSPECT_ZOOM = function(delta) {
+const isD100 = (window._diceState.inspectSides || 20) === 100;
+const minZ = isD100 ? 3.4 : 2.45;
+const maxZ = isD100 ? 7.6 : 6.8;
+_inspect3dState.zoom = Math.max(minZ, Math.min(maxZ, (_inspect3dState.zoom || 4.15) + delta));
+};
+window.DICE_INSPECT_RESET = function() {
+const isD100 = (window._diceState.inspectSides || 20) === 100;
+_inspect3dState.rotX = 0.42;
+_inspect3dState.rotY = -0.58;
+_inspect3dState.velX = 0;
+_inspect3dState.velY = 0;
+_inspect3dState.zoom = isD100 ? 4.95 : 4.05;
+};
+
+async function MOUNT_INSPECT_3D_STAGE(host, skin, curSides) {
+STOP_INSPECT_3D_STAGE();
+if (!host || !host.isConnected) return;
+host.innerHTML = `<div style="display:flex; height:100%; align-items:center; justify-content:center; color:#bfb8ac; font-size:0.84rem;">🧊 Загрузка 3D-модели...</div>`;
+const THREE = await ENSURE_THREE_LOADED();
+if (!THREE || !host.isConnected) return;
+if (document.getElementById('dice-fx-overlay')) return;
+const eng = GET_OR_CREATE_ENGINE(THREE);
+if (!eng) {
+host.innerHTML = `<div style="display:flex; height:100%; align-items:center; justify-content:center; color:#f87171; font-size:0.82rem;">WebGL недоступен — переключитесь на режим «🖼️ Арт»</div>`;
+return;
+}
+cancelAnimationFrame(eng.rafId);
+
+if (!eng.inspectScene) {
+const iScene = new THREE.Scene();
+iScene.environment = eng.envMap;
+const iCam = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 40);
+const iHemi = new THREE.HemisphereLight(0xfff5e0, 0x161224, 0.64);
+const iKey = new THREE.DirectionalLight(0xffefd2, 1.38);
+iKey.position.set(-4.0, 6.2, 5.2);
+const iRim = new THREE.DirectionalLight(0x93c5fd, 0.62);
+iRim.position.set(4.8, 3.4, -4.6);
+const iElem = new THREE.PointLight(0xd2b278, 0.72, 11);
+iElem.position.set(0, 2.2, 2.2);
+iScene.add(iHemi, iKey, iRim, iElem);
+const iRoot = new THREE.Group();
+iScene.add(iRoot);
+eng.inspectScene = iScene;
+eng.inspectCamera = iCam;
+eng.inspectRoot = iRoot;
+eng.inspectLights = { hemi: iHemi, key: iKey, rim: iRim, elem: iElem };
+APPLY_ENGINE_LIGHT_PRESET(window._diceState.lightPreset || 'standard');
+}
+
+const prof = RESOLVE_SKIN_PROFILE(skin);
+const rar = skin.rarity || 'common';
+const rarRank = { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythic: 6 }[rar] || 1;
+const iRoot = eng.inspectRoot;
+while (iRoot.children.length) iRoot.remove(iRoot.children[0]);
+eng.inspectLights.elem.color.set(prof.particleCol || skin.glow || '#d2b278');
+eng.inspectLights.elem.intensity = prof.element === 'none' ? 0.24 : (rarRank >= 5 ? 1.15 : 0.72);
+
+const ownedMats = [];
+const shaderMats = [];
+const coreShaderMats = [];
+const pivot = new THREE.Group();
+iRoot.add(pivot);
+
+const isD100 = curSides === 100;
+const dieSpecs = isD100
+? [{ sidesKey: 10, labelMode: 'tens', x: -0.96, sc: 0.90 }, { sidesKey: 10, labelMode: 'ones', x: 0.96, sc: 0.90 }]
+: [{ sidesKey: curSides, labelMode: 'normal', x: 0, sc: 1.08 }];
+
+dieSpecs.forEach(sp => {
+const geom = GET_BEVELED_GEOMETRY(THREE, sp.sidesKey);
+const atlas = GET_DIE_ATLAS_MATERIALS(THREE, skin, sp.sidesKey, sp.labelMode);
+const mesh = new THREE.Mesh(geom, [atlas.faceMat, atlas.bevelMat]);
+mesh.position.set(sp.x, 0, 0);
+mesh.scale.setScalar(sp.sc);
+if (typeof prof.glassDepth === 'number' && prof.glassDepth < 0.99) mesh.renderOrder = 2;
+const tier3d = ATTACH_TIER_3D_DETAILS(THREE, mesh, geom, sp.sidesKey, prof, false);
+if (tier3d.tempMats) tier3d.tempMats.forEach(m => ownedMats.push(m));
+if (tier3d.coreShaderMat) coreShaderMats.push(tier3d.coreShaderMat);
+pivot.add(mesh);
+});
+
+let rigObj = null;
+let floorMesh = null;
+let floorMat = null;
+const showAura = window._diceState.inspectShowAura !== false;
+if (showAura) {
+const rigScale = isD100 ? 0.82 : 0.92;
+if (prof.mythic3dRig && prof.mythic3dRig !== 'none') {
+rigObj = BUILD_MYTHIC_3D_RIG(THREE, prof, rigScale, 0, 0);
+} else if (prof.legend3dRig && prof.legend3dRig !== 'none') {
+rigObj = BUILD_LEGEND_3D_RIG(THREE, prof, rigScale, 0, 0);
+} else if (prof.epic3dRig && prof.epic3dRig !== 'none') {
+rigObj = BUILD_EPIC_3D_RIG(THREE, prof, rigScale, 0, 0);
+}
+if (rigObj) {
+rigObj.grp.scale.setScalar(rigScale);
+iRoot.add(rigObj.grp);
+if (rigObj.groundGrp) {
+rigObj.groundGrp.scale.setScalar(rigScale * 0.86);
+rigObj.groundGrp.position.y = -1.24;
+iRoot.add(rigObj.groundGrp);
+}
+if (rigObj.mats) rigObj.mats.forEach(m => ownedMats.push(m));
+if (rigObj.shaderMats) rigObj.shaderMats.forEach(m => shaderMats.push(m));
+}
+if (typeof prof.mythicFieldStyle === 'number') {
+floorMat = CREATE_MYTHIC_FIELD_MAT(THREE, prof);
+floorMesh = new THREE.Mesh(GET_MYTHIC_GEOM(THREE, 'mythic_field_plane'), floorMat);
+} else if (typeof prof.legendFieldStyle === 'number') {
+floorMat = CREATE_LEGEND_FIELD_MAT(THREE, prof);
+floorMesh = new THREE.Mesh(GET_LEGEND_GEOM(THREE, 'leg_field_plane'), floorMat);
+} else if (typeof prof.epicFieldStyle === 'number') {
+floorMat = CREATE_EPIC_FIELD_MAT(THREE, prof);
+floorMesh = new THREE.Mesh(GET_EPIC_GEOM(THREE, 'field_plane'), floorMat);
+}
+if (floorMesh && floorMat) {
+floorMesh.rotation.x = -Math.PI / 2;
+floorMesh.position.y = -1.32;
+floorMesh.scale.setScalar(isD100 ? 1.15 : 0.92);
+iRoot.add(floorMesh);
+ownedMats.push(floorMat);
+shaderMats.push(floorMat);
+}
+}
+
+host.innerHTML = '';
+host.appendChild(eng.renderer.domElement);
+
+const stageEl = document.getElementById('dfx6-inspect-stage');
+const syncSize = () => {
+const w = host.clientWidth || 520;
+const h = host.clientHeight || 318;
+eng.renderer.setSize(w, h, false);
+eng.inspectCamera.aspect = w / Math.max(1, h);
+eng.inspectCamera.updateProjectionMatrix();
+};
+syncSize();
+
+const defZoom = isD100 ? 4.95 : 4.05;
+if (!_inspect3dState._forSides || _inspect3dState._forSides !== curSides) {
+_inspect3dState.zoom = defZoom;
+_inspect3dState._forSides = curSides;
+}
+
+let dragging = false, lastX = 0, lastY = 0, pinchDist = 0;
+const onDown = (e) => {
+if (e.target && e.target.closest && e.target.closest('.dfx-insp-pill-grp')) return;
+if (e.touches && e.touches.length === 2) {
+pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+dragging = false;
+return;
+}
+dragging = true;
+const pt = e.touches ? e.touches[0] : e;
+lastX = pt.clientX; lastY = pt.clientY;
+_inspect3dState.velX = 0; _inspect3dState.velY = 0;
+if (stageEl) stageEl.classList.add('is-dragging');
+};
+const onMove = (e) => {
+if (e.touches && e.touches.length === 2 && pinchDist > 0) {
+const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+window.DICE_INSPECT_ZOOM((pinchDist - nd) * 0.012);
+pinchDist = nd;
+return;
+}
+if (!dragging) return;
+const pt = e.touches ? e.touches[0] : e;
+const dx = pt.clientX - lastX;
+const dy = pt.clientY - lastY;
+lastX = pt.clientX; lastY = pt.clientY;
+_inspect3dState.rotY += dx * 0.0115;
+_inspect3dState.rotX = Math.max(-1.42, Math.min(1.42, _inspect3dState.rotX + dy * 0.0115));
+_inspect3dState.velY = dx * 0.008;
+_inspect3dState.velX = dy * 0.008;
+};
+const onUp = () => {
+dragging = false; pinchDist = 0;
+if (stageEl) stageEl.classList.remove('is-dragging');
+};
+const onWheel = (e) => {
+e.preventDefault();
+window.DICE_INSPECT_ZOOM((e.deltaY > 0 ? 1 : -1) * 0.34);
+};
+const onDblClick = (e) => {
+if (e.target && e.target.closest && e.target.closest('.dfx-insp-pill-grp')) return;
+window.DICE_INSPECT_RESET();
+};
+
+host.addEventListener('mousedown', onDown);
+window.addEventListener('mousemove', onMove);
+window.addEventListener('mouseup', onUp);
+host.addEventListener('touchstart', onDown, { passive: true });
+window.addEventListener('touchmove', onMove, { passive: true });
+window.addEventListener('touchend', onUp);
+host.addEventListener('wheel', onWheel, { passive: false });
+host.addEventListener('dblclick', onDblClick);
+window.addEventListener('resize', syncSize);
+
+let alive = true;
+let lastT = 0;
+let elapsed = 0;
+let rafLocal = 0;
+
+const cleanup = () => {
+alive = false;
+cancelAnimationFrame(rafLocal);
+host.removeEventListener('mousedown', onDown);
+window.removeEventListener('mousemove', onMove);
+window.removeEventListener('mouseup', onUp);
+host.removeEventListener('touchstart', onDown);
+window.removeEventListener('touchmove', onMove);
+window.removeEventListener('touchend', onUp);
+host.removeEventListener('wheel', onWheel);
+host.removeEventListener('dblclick', onDblClick);
+window.removeEventListener('resize', syncSize);
+while (iRoot.children.length) iRoot.remove(iRoot.children[0]);
+ownedMats.forEach(m => { try { m.dispose(); } catch (e) {} });
+if (eng.renderer.domElement.parentElement === host) host.removeChild(eng.renderer.domElement);
+};
+_inspect3dCleanup = cleanup;
+
+const tick = (now) => {
+const modalEl = document.getElementById('dice-inspect-modal');
+if (!alive || !host.isConnected || !modalEl || !modalEl.classList.contains('active')) {
+cleanup();
+if (_inspect3dCleanup === cleanup) _inspect3dCleanup = null;
+return;
+}
+rafLocal = requestAnimationFrame(tick);
+if (document.hidden || document.getElementById('dice-fx-overlay')) { lastT = 0; return; }
+if (eng.renderer.domElement.parentElement !== host) return;
+if (!lastT) { lastT = now; return; }
+const dt = Math.min(0.033, Math.max(0.001, (now - lastT) * 0.001));
+lastT = now;
+elapsed += dt;
+
+if (!dragging) {
+if (window._diceState.inspectAutoSpin !== false) _inspect3dState.rotY += dt * 0.56;
+_inspect3dState.rotY += _inspect3dState.velY;
+_inspect3dState.rotX = Math.max(-1.42, Math.min(1.42, _inspect3dState.rotX + _inspect3dState.velX));
+_inspect3dState.velX *= 0.90;
+_inspect3dState.velY *= 0.90;
+}
+pivot.rotation.y = _inspect3dState.rotY;
+pivot.rotation.x = _inspect3dState.rotX;
+pivot.position.y = Math.sin(elapsed * 2.1) * 0.075;
+
+const zCur = _inspect3dState.zoom || defZoom;
+eng.inspectCamera.position.set(0, 0.52, zCur);
+eng.inspectCamera.lookAt(0, -0.06, 0);
+
+coreShaderMats.forEach(m => { if (m.uniforms && m.uniforms.uTime) m.uniforms.uTime.value = elapsed; });
+shaderMats.forEach(m => { if (m.uniforms && m.uniforms.uTime) m.uniforms.uTime.value = elapsed; });
+
+if (rigObj) {
+rigObj.grp.position.y = pivot.position.y;
+if (rigObj.spinObjs) {
+rigObj.spinObjs.forEach(sp => {
+const ax = sp.axis || 'y';
+sp.obj.rotation[ax] += dt * sp.spd;
+});
+}
+if (rigObj.wingPivots) {
+rigObj.wingPivots.forEach(wp => {
+const flap = Math.sin(elapsed * wp.spd + wp.ph) * wp.amp;
+wp.pivot.rotation.y = wp.baseYRot + wp.side * flap;
+wp.pivot.rotation.z = wp.baseZRot + wp.side * flap * 0.25;
+});
+}
+if (rigObj.hammerPivots) {
+rigObj.hammerPivots.forEach(hp => {
+const cyc = (elapsed * 1.45 + hp.ph) % (Math.PI * 2);
+hp.arm.rotation.x = Math.sin(cyc) * 0.42;
+});
+}
+if (rigObj.vaultGatePivots) {
+rigObj.vaultGatePivots.forEach(vg => {
+vg.hinge.rotation.x = -0.58 - Math.sin(elapsed * 1.6 + vg.ph) * 0.08;
+});
+}
+if (rigObj.hourglassMotes) {
+rigObj.hourglassMotes.forEach(hm => {
+const p = (elapsed * hm.spd + hm.phase) % 1;
+if (hm.isSingularityPull) {
+const rad = 2.05 * (1 - p * 0.72);
+const ang = hm.ang0 + p * 3.8;
+hm.obj.position.set(Math.cos(ang) * rad, hm.tiltY * (1 - p) + Math.sin(p * Math.PI) * 0.2, Math.sin(ang) * rad);
+const sc = hm.baseSc * Math.sin(p * Math.PI);
+hm.obj.scale.setScalar(Math.max(0.01, sc));
+} else {
+const yH = 1.05 - p * 2.1;
+const pinch = 0.22 + Math.abs(yH) * 0.72;
+const ang = hm.ang0 + elapsed * 1.1;
+hm.obj.position.set(Math.cos(ang) * pinch, yH, Math.sin(ang) * pinch);
+}
+});
+}
+if (rigObj.subItems) {
+rigObj.subItems.forEach(it => {
+if (it.orbitR) {
+const a = it.baseA + elapsed * 0.9;
+it.obj.position.set(Math.cos(a) * it.orbitR, it.baseY + Math.sin(elapsed * 2.4 + it.ph) * 0.14, Math.sin(a) * it.orbitR);
+} else if (it.twinkle && it.baseScale) {
+const sc = it.baseScale * (0.78 + 0.32 * Math.sin(elapsed * 3.6 + it.ph));
+it.obj.scale.set(sc, sc, 1);
+} else {
+it.obj.position.y = it.baseY + Math.sin(elapsed * 2.2 + it.ph) * 0.10;
+if (!it.noSpinY) it.obj.rotation.y += dt * 1.1;
+}
+});
+}
+}
+eng.renderer.render(eng.inspectScene, eng.inspectCamera);
+};
+rafLocal = requestAnimationFrame(tick);
+}
+
 window.OPEN_DICE_INSPECT_MODAL = function(skinPayload, meta = {}) {
 ENSURE_DICE_FX_CSS();
+STOP_INSPECT_3D_STAGE();
 const skin = Object.assign({}, DEFAULT_DICE_SKIN, skinPayload || {});
 const prof = RESOLVE_SKIN_PROFILE(skin);
 const rarLabels = { common: 'Обычная', uncommon: 'Необычная', rare: 'Редкая', epic: 'Эпическая', legendary: 'Легендарная', mythic: 'Мифическая' };
@@ -7514,31 +7974,61 @@ const rarCols = { common: '#9ca3af', uncommon: '#4ade80', rare: '#38bdf8', epic:
 const rCol = rarCols[skin.rarity] || '#d2b278';
 window._dfxInspectSkin = skin;
 window._dfxInspectMeta = meta;
-if (window.THREE && ENGINE) {
-setTimeout(() => {
-try { GET_DIE_ATLAS_MATERIALS(window.THREE, skin, window._diceState.inspectSides || 20, 'normal'); } catch (e) {}
-}, 90);
-} else {
-WARMUP_ENGINE_IDLE();
-}
 let m = document.getElementById('dice-inspect-modal');
 if (!m) {
 m = document.createElement('div');
 m.className = 'modal'; m.id = 'dice-inspect-modal'; m.style.zIndex = '96600';
-m.innerHTML = `<div class="modal-content" id="dice-inspect-content" style="max-width:560px; width:96%; padding:16px 18px;"></div>`;
-m.addEventListener('click', e => { if (e.target === m) m.classList.remove('active'); });
+m.innerHTML = `<div class="modal-content" id="dice-inspect-content" style="max-width:580px; width:96%; padding:16px 18px;"></div>`;
+m.addEventListener('click', e => { if (e.target === m) CLOSE_DICE_INSPECT_MODAL(); });
 document.body.appendChild(m);
 }
 m.classList.add('active');
 const cont = document.getElementById('dice-inspect-content');
 if (!cont) return;
 const curSides = window._diceState.inspectSides || 20;
+const viewMode = window._diceState.inspectViewMode === 'art' ? 'art' : '3d';
+const autoSpin = window._diceState.inspectAutoSpin !== false;
+const showAura = window._diceState.inspectShowAura !== false;
+const has3dAura = !!(prof.mythic3dRig || prof.legend3dRig || prof.epic3dRig || typeof prof.epicFieldStyle === 'number' || typeof prof.legendFieldStyle === 'number' || typeof prof.mythicFieldStyle === 'number');
 const diceTypes = [4, 6, 8, 10, 12, 20, 100];
 const shouldFloat = !skin.hasPedestal && ['rare', 'epic', 'legendary', 'mythic'].includes(skin.rarity);
 let equipBtnHtml = '';
 if (meta.equipped) equipBtnHtml = `<button class="btn-small" disabled style="opacity:0.78;">✅ Надето</button>`;
 else if (meta.owned) equipBtnHtml = `<button class="btn-small btn-save" onclick="if(typeof PP_EQUIP_COSMETIC==='function'){ PP_EQUIP_COSMETIC('${skin.id}'); } window._dfxInspectMeta.equipped=true; OPEN_DICE_INSPECT_MODAL(window._dfxInspectSkin, window._dfxInspectMeta);">✨ Надеть облик</button>`;
-else if (meta.craftCost) equipBtnHtml = `<button class="btn-small" onclick="document.getElementById('dice-inspect-modal').classList.remove('active'); if(typeof PP_CRAFT_COSMETIC==='function') PP_CRAFT_COSMETIC('${skin.id}');">✨ Создать (${meta.craftCost} пыли)</button>`;
+else if (meta.craftCost) equipBtnHtml = `<button class="btn-small" onclick="CLOSE_DICE_INSPECT_MODAL(); if(typeof PP_CRAFT_COSMETIC==='function') PP_CRAFT_COSMETIC('${skin.id}');">✨ Создать (${meta.craftCost} пыли)</button>`;
+
+const stageInnerHtml = viewMode === '3d'
+? `
+<div class="dfx-insp-bar-top">
+<div class="dfx-insp-pill-grp">
+<button class="dfx-insp-btn is-active" onclick="window._diceState.inspectViewMode='3d'; OPEN_DICE_INSPECT_MODAL(window._dfxInspectSkin, window._dfxInspectMeta);">🧊 3D-куб</button>
+<button class="dfx-insp-btn" onclick="window._diceState.inspectViewMode='art'; OPEN_DICE_INSPECT_MODAL(window._dfxInspectSkin, window._dfxInspectMeta);">🖼️ Арт</button>
+</div>
+<div class="dfx-insp-pill-grp">
+<button class="dfx-insp-btn ${autoSpin ? 'is-active' : ''}" title="Автовращение" onclick="window._diceState.inspectAutoSpin=!(window._diceState.inspectAutoSpin!==false); this.classList.toggle('is-active', window._diceState.inspectAutoSpin);">🔄 Авто</button>
+${has3dAura ? `<button class="dfx-insp-btn ${showAura ? 'is-active' : ''}" title="Показать 3D-эффекты и ауру скина" onclick="window._diceState.inspectShowAura=!(window._diceState.inspectShowAura!==false); OPEN_DICE_INSPECT_MODAL(window._dfxInspectSkin, window._dfxInspectMeta);">✨ Аура</button>` : ''}
+<button class="dfx-insp-btn" title="Приблизить" onclick="DICE_INSPECT_ZOOM(-0.48)">+</button>
+<button class="dfx-insp-btn" title="Отдалить" onclick="DICE_INSPECT_ZOOM(0.48)">−</button>
+<button class="dfx-insp-btn" title="Сбросить ракурс" onclick="DICE_INSPECT_RESET()">↺</button>
+</div>
+</div>
+<div class="dfx6-inspect-3d-host" id="dfx6-inspect-3d-host"></div>
+<div class="dfx-insp-hint">🖱️ Зажмите и вращайте куб мышкой • Колёсико — зум • 2× клик — сброс</div>
+`
+: `
+<div class="dfx-insp-bar-top">
+<div class="dfx-insp-pill-grp">
+<button class="dfx-insp-btn" onclick="window._diceState.inspectViewMode='3d'; OPEN_DICE_INSPECT_MODAL(window._dfxInspectSkin, window._dfxInspectMeta);">🧊 3D-куб</button>
+<button class="dfx-insp-btn is-active" onclick="window._diceState.inspectViewMode='art'; OPEN_DICE_INSPECT_MODAL(window._dfxInspectSkin, window._dfxInspectMeta);">🖼️ Арт</button>
+</div>
+</div>
+<canvas class="dfx6-inspect-canvas" id="dfx6-inspect-bg"></canvas>
+<div class="dfx6-inspect-art-wrap" id="dfx6-inspect-tilt">
+<img src="${ESC(skin.img)}" alt="${ESC(skin.name)}" class="dfx6-inspect-art ${shouldFloat ? 'is-float' : ''}">
+</div>
+<canvas class="dfx6-inspect-fg" id="dfx6-inspect-fg"></canvas>
+`;
+
 cont.innerHTML = `
 <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--ui-border,#3e372f); padding-bottom:9px; margin-bottom:11px;">
 <div style="text-align:left;">
@@ -7550,17 +8040,13 @@ cont.innerHTML = `
 </div>
 <div style="font-size:0.77rem; color:var(--ui-muted,#aaa); margin-top:2px;">${ESC(prof.elemTitle)}</div>
 </div>
-<button class="btn-small" onclick="document.getElementById('dice-inspect-modal').classList.remove('active')">✕</button>
+<button class="btn-small" onclick="CLOSE_DICE_INSPECT_MODAL()">✕</button>
 </div>
-<div class="dfx6-inspect-stage" id="dfx6-inspect-stage">
-<canvas class="dfx6-inspect-canvas" id="dfx6-inspect-bg"></canvas>
-<div class="dfx6-inspect-art-wrap" id="dfx6-inspect-tilt">
-<img src="${ESC(skin.img)}" alt="${ESC(skin.name)}" class="dfx6-inspect-art ${shouldFloat ? 'is-float' : ''}">
-</div>
-<canvas class="dfx6-inspect-fg" id="dfx6-inspect-fg"></canvas>
+<div class="dfx6-inspect-stage ${viewMode === '3d' ? 'is-3d' : ''}" id="dfx6-inspect-stage">
+${stageInnerHtml}
 </div>
 <div style="background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:10px 12px; margin-bottom:11px;">
-<div style="font-size:0.76rem; color:var(--ui-muted,#aaa); margin-bottom:6px; text-align:left;">Выберите грань для 3D-теста в деревянно-бархатном лотке:</div>
+<div style="font-size:0.76rem; color:var(--ui-muted,#aaa); margin-bottom:6px; text-align:left;">Выберите полиэдр (вращение в 3D и бросок в лотке):</div>
 <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:center;">
 ${diceTypes.map(s => `<button class="btn-small ${curSides === s ? 'btn-save' : ''}" style="min-width:48px; padding:5px 7px; font-weight:800;" onclick="window._diceState.inspectSides=${s}; OPEN_DICE_INSPECT_MODAL(window._dfxInspectSkin, window._dfxInspectMeta);">d${s}</button>`).join('')}
 </div>
@@ -7576,6 +8062,10 @@ ${equipBtnHtml}
 <button class="btn-small" style="flex:1; min-width:130px; padding:5px 10px; font-size:0.76rem; border-color:rgba(248,113,113,0.55); color:#fca5a5;" onclick="DICE_ROLL_VISUAL({ sides: 20, count: 1, mod: 0, forceVal: 1, skinOverride: window._dfxInspectSkin, isPreview: true, postToChat: false })">💀 Тест: Крит неудача</button>
 </div>
 `;
+
+if (viewMode === '3d') {
+MOUNT_INSPECT_3D_STAGE(document.getElementById('dfx6-inspect-3d-host'), skin, curSides);
+} else {
 const stage = document.getElementById('dfx6-inspect-stage');
 const tilt = document.getElementById('dfx6-inspect-tilt');
 if (stage && tilt) {
@@ -7587,6 +8077,7 @@ tilt.style.transform = `rotateX(${((0.5 - py) * 18).toFixed(1)}deg) rotateY(${((
 stage.addEventListener('mouseleave', () => { tilt.style.transform = ''; });
 }
 MOUNT_INSPECT_ELEMENT_FX(document.getElementById('dfx6-inspect-bg'), document.getElementById('dfx6-inspect-fg'), prof, skin);
+}
 };
 let _sfxNoiseBuf = null;
 let _sfxBus = null;
@@ -7983,12 +8474,16 @@ const rarRank = { common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythic
 const prof = RESOLVE_SKIN_PROFILE(skin);
 const accent = skin.glow || prof.edgeHex || '#d2b278';
 const label = opts.label || '';
-const isGm = IS_GM_ROLE();
-const isSecret = !!(opts.gmSecret && isGm);
+const isRemote = !!opts.isRemote;
+const remoteRoller = isRemote ? String(opts.remoteRoller || 'Сопартиец') : '';
+const isGm = isRemote ? !!opts.remoteIsGm : IS_GM_ROLE();
+const isSecret = !isRemote && !!(opts.gmSecret && isGm);
 const forceV = (opts.isPreview && Number.isFinite(Number(opts.forceVal)))
 ? Math.max(1, Math.min(sides, Math.round(Number(opts.forceVal))))
 : 0;
-const raw = Array.from({ length: count }, () => forceV || (1 + Math.floor(Math.random() * sides)));
+const raw = (isRemote && Array.isArray(opts.remoteRaw) && opts.remoteRaw.length)
+? opts.remoteRaw.slice(0, 6).map(v => Math.max(1, Math.min(sides, parseInt(v, 10) || 1)))
+: Array.from({ length: count }, () => forceV || (1 + Math.floor(Math.random() * sides)));
 let kept = raw.slice();
 let winIdx = -1;
 if (mode === 'adv') {
@@ -8008,18 +8503,21 @@ const pad = n => String(n).padStart(2, '0');
 const nowD = new Date();
 const rec = {
 sides, count, mod, mode, raw, kept, total, isNat20, isNat1,
-skinName: skin.name || 'Кость', label, isGm, isSecret,
+skinName: skin.name || 'Кость', label: isRemote ? (remoteRoller + (label ? ' • ' + label : '')) : label, isGm, isSecret,
 time: `${pad(nowD.getHours())}:${pad(nowD.getMinutes())}:${pad(nowD.getSeconds())}`
 };
-if (!opts.isPreview) {
+const throwPowerEff = opts.throwPower || window._diceState.throwPower || 'normal';
+if (!opts.isPreview && !isRemote) {
 window._diceState.history.unshift(rec);
 if (window._diceState.history.length > 25) window._diceState.history.length = 25;
 if (opts.postToChat && !isSecret) POST_ROLL_TO_CHAT(rec);
+if (!isSecret) BROADCAST_ROOM_ROLL(rec, skin, throwPowerEff);
 if (typeof window.PP_ON_DICE_ROLL === 'function') {
 try { window.PP_ON_DICE_ROLL({ sides, raw, kept, total, isNat20, isNat1 }); } catch (e) {}
 }
 }
-window._dfxLastRollOpts = opts;
+if (!isRemote) window._dfxLastRollOpts = opts;
+STOP_INSPECT_3D_STAGE();
 if (activeRollCleanup) { try { activeRollCleanup(); } catch (e) {} activeRollCleanup = null; }
 document.getElementById('dice-fx-overlay')?.remove();
 const ov = document.createElement('div');
@@ -8027,7 +8525,11 @@ ov.id = 'dice-fx-overlay';
 ov.className = 'dfx6-arena';
 const curLp = window._diceState.lightPreset || 'standard';
 const curSfx = window._diceState.soundOn !== false;
+const remoteBadgeHtml = isRemote
+? `<div class="dfx-remote-pill" onclick="event.stopPropagation();"><span>📡 Бросает:</span><b style="color:${accent};">${isGm ? '👑 ' : ''}${ESC(remoteRoller)}</b><span style="opacity:0.75; font-size:0.72rem;">(${ESC(skin.name)})</span></div>`
+: '';
 ov.innerHTML = `
+${remoteBadgeHtml}
 <div class="dfx-light-bar" onclick="event.stopPropagation();" title="Свет и звук 3D-сцены">
 <span style="font-size:0.68rem; color:#9e9689; padding:0 3px;">Свет:</span>
 <button class="dfx-light-btn ${curLp === 'soft' ? 'is-active' : ''}" data-lp="soft" onclick="DICE_SET_LIGHT_PRESET('soft')">🌙 Мягкий</button>
@@ -8044,7 +8546,9 @@ const closeArena = () => {
 if (activeRollCleanup) { try { activeRollCleanup(); } catch (e) {} activeRollCleanup = null; }
 ov.remove();
 RENDER_DICE_TRAY_IF_OPEN();
+RESUME_INSPECT_3D_IF_OPEN();
 };
+window._dfxCloseArena = closeArena;
 ov.addEventListener('click', (e) => {
 if (e.target === ov || e.target.id === 'dice-fx-webgl-box' || e.target.tagName === 'CANVAS') closeArena();
 });
@@ -8075,14 +8579,16 @@ ${critLine}
 Итог: <span style="color:${resCol};">${total}</span>${secretTag}
 </div>
 <div style="font-size:0.79rem; color:var(--ui-muted,#bbb); margin-top:3px;">
-${count}d${sides}${modTxt}${mode === 'adv' ? ' • Преим.' : (mode === 'dis' ? ' • Помеха' : '')}${rawTxt} • <b style="color:${accent};">${ESC(skin.name)}</b>
+${isRemote ? `<b style="color:#fff;">${isGm ? '👑 ' : ''}${ESC(remoteRoller)}</b> • ` : ''}${count}d${sides}${modTxt}${mode === 'adv' ? ' • Преим.' : (mode === 'dis' ? ' • Помеха' : '')}${rawTxt} • <b style="color:${accent};">${ESC(skin.name)}</b>
 </div>
 </div>
 </div>
 <div style="display:flex; gap:7px; justify-content:center; flex-wrap:wrap; margin-top:10px; padding-top:9px; border-top:1px solid var(--ui-border,#3e372f);">
-<button class="btn-small btn-save" style="padding:5px 13px; font-size:0.78rem;" onclick="event.stopPropagation(); DICE_ROLL_VISUAL(window._dfxLastRollOpts || {});">🎲 Бросить ещё раз</button>
-<button class="btn-small" style="padding:5px 11px; font-size:0.78rem;" onclick="event.stopPropagation(); document.getElementById('dice-fx-overlay')?.remove(); window._diceState.showSkinPicker=true; OPEN_DICE_TRAY();">🎨 Сменить скин</button>
-<button class="btn-small" style="padding:5px 11px; font-size:0.78rem;" onclick="event.stopPropagation(); document.getElementById('dice-fx-overlay')?.remove(); RENDER_DICE_TRAY_IF_OPEN();">Закрыть</button>
+${isRemote
+? `<button class="btn-small btn-save" style="padding:5px 13px; font-size:0.78rem;" onclick="event.stopPropagation(); document.getElementById('dice-fx-overlay')?.remove(); if(typeof DICE_INSPECT_BY_REF==='function') DICE_INSPECT_BY_REF('${ESC_JS(skin.id || skin.name)}');">👁️ 3D-осмотр скина</button>`
+: `<button class="btn-small btn-save" style="padding:5px 13px; font-size:0.78rem;" onclick="event.stopPropagation(); DICE_ROLL_VISUAL(window._dfxLastRollOpts || {});">🎲 Бросить ещё раз</button>
+<button class="btn-small" style="padding:5px 11px; font-size:0.78rem;" onclick="event.stopPropagation(); document.getElementById('dice-fx-overlay')?.remove(); window._diceState.showSkinPicker=true; OPEN_DICE_TRAY();">🎨 Сменить скин</button>`}
+<button class="btn-small" style="padding:5px 11px; font-size:0.78rem;" onclick="event.stopPropagation(); if(typeof window._dfxCloseArena==='function'){ window._dfxCloseArena(); } else { document.getElementById('dice-fx-overlay')?.remove(); RENDER_DICE_TRAY_IF_OPEN(); }">Закрыть</button>
 </div>
 </div>`;
 };
@@ -9484,6 +9990,10 @@ onkeydown="if(event.key==='Enter'){ event.preventDefault(); DICE_ROLL_FORMULA_IN
 <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;">
 <input type="checkbox" ${st.postToChat && !(isGm && st.gmSecret) ? 'checked' : ''} ${isGm && st.gmSecret ? 'disabled' : ''} onchange="window._diceState.postToChat=this.checked;" style="width:auto;">
 Отправлять итог в чат
+</label>
+<label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;" title="Показывать 3D-броски сопартийцев в комнате и отправлять свои">
+<input type="checkbox" ${st.syncRolls !== false ? 'checked' : ''} onchange="DICE_SET_SYNC_ROLLS(this.checked);" style="width:auto;">
+📡 Синхрон 3D в комнате
 </label>
 ${isGm ? `
 <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer; color:var(--ui-accent,#e6c88c);">
