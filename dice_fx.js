@@ -1,5 +1,5 @@
 // ================================================================
-// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАП 4B (dice_fx.js v9.5 — Мастер-переработка 9 Редких 1-в-1 по обложкам + metalnessMap + логичная толщина стекла + мягкие спрайты блеска и пара)
+// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАП 4C (dice_fx.js v9.6 — Многослойные кристальные градиенты + чёткое разведение всех 5 ледяных/синих/аметистовых Редких 1-в-1 по обложкам)
 // • Мгновенный запуск без лагов: постоянный WebGL-движок (Singleton + фоновый прогрев)
 //   и единый PBR Texture Atlas (2 draw-call вместо 21, кэш атласов на скин+грань)
 // • Полноэкранная 3D-сцена без обрезки деревянно-бархатного лотка на любом мониторе/экране
@@ -342,25 +342,26 @@
       return {
         element: 'ice', inspectFx: 'gem_shimmer', impactDecal: 'crystal_ring', edgeStyle: 'filigree',
         tierFx: 'rare', rollTrail: 'glint', mistType: 'none',
-        glassDepth: 0.90, innerCoreCol: '#0d2254', innerCoreEm: '#1d4ed8', innerCoreEmInt: 0.42,
-        elemTitle: '💎 Сапфировая филигрань: гранёный кобальтовый сапфир в рельефном серебре', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#132a60', faceAccent: '#2b5db8', edgeHex: '#cddbeb', inkHex: '#f2f8ff',
-        inkStroke: 'rgba(8,20,54,0.92)',
-        emissiveHex: '#2563eb', emissiveInt: 0.24, metalness: 0.06, roughness: 0.12, clearcoat: 1.0,
-        bevelMetal: 0.88, bevelRough: 0.20,
-        pattern: 'sapphire_filigree', fontStyle: 'serif', particleCol: '#60a5fa', secondCol: '#e6f0ff'
+        glassDepth: 0.91, innerCoreCol: '#081742', innerCoreEm: '#1d4ed8', innerCoreEmInt: 0.46,
+        elemTitle: '💎 Сапфировая филигрань: глубокий королевский сапфир с градиентом в рельефном серебре', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#091945', faceAccent: '#255cc4', edgeHex: '#d8e6f5', inkHex: '#f5f9ff',
+        inkStroke: 'rgba(6,16,48,0.95)',
+        emissiveHex: '#3b82f6', emissiveInt: 0.28, metalness: 0.05, roughness: 0.10, clearcoat: 1.0,
+        bevelMetal: 0.90, bevelRough: 0.16,
+        pattern: 'sapphire_filigree', fontStyle: 'serif', particleCol: '#60a5fa', secondCol: '#ffffff'
       };
     }
     if (id === 'dc_rar_ice') {
       return {
         element: 'ice', inspectFx: 'frost_crystals', impactDecal: 'frost_rime', edgeStyle: 'monolithic',
-        tierFx: 'rare', rollTrail: 'frost', mistType: 'frost', mistCol: '#d8f3ff',
-        glassDepth: 0.85, innerCoreCol: '#387699', innerCoreEm: '#38bdf8', innerCoreEmInt: 0.34,
-        elemTitle: '❄️ Ледниковый кристалл: прозрачный голубой лёд с морозными трещинами и инеем', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#3c7a9e', faceAccent: '#7bc3e0', edgeHex: '#c2ecfa', inkHex: '#0d3652',
-        inkStroke: 'rgba(235,252,255,0.90)',
-        emissiveHex: '#4bc4f0', emissiveInt: 0.18, metalness: 0.04, roughness: 0.14, clearcoat: 1.0,
-        pattern: 'glacial_ice', fontStyle: 'serif', particleCol: '#9be2ff', secondCol: '#ffffff'
+        tierFx: 'rare', rollTrail: 'frost', mistType: 'frost', mistCol: '#dff6ff',
+        glassDepth: 0.80, innerCoreCol: '#1f5e85', innerCoreEm: '#38bdf8', innerCoreEmInt: 0.36,
+        elemTitle: '❄️ Ледниковый кристалл: глянцевый прозрачный лёд с бело-голубым градиентом и трещинами', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#1f5e85', faceAccent: '#90daf7', edgeHex: '#def7ff', inkHex: '#ffffff',
+        inkStroke: 'rgba(12,62,96,0.92)',
+        emissiveHex: '#52c8f5', emissiveInt: 0.20, metalness: 0.04, roughness: 0.08, clearcoat: 1.0,
+        bevelMetal: 0.05, bevelRough: 0.10,
+        pattern: 'glacial_ice', fontStyle: 'serif', particleCol: '#a6e6ff', secondCol: '#ffffff'
       };
     }
     if (id === 'dc_rar_clockwork') {
@@ -379,25 +380,27 @@
     if (id === 'dc_rar_seaglass') {
       return {
         element: 'ice', inspectFx: 'frost_crystals', impactDecal: 'water_ripple', edgeStyle: 'monolithic',
-        tierFx: 'rare', rollTrail: 'aqua', mistType: 'aqua', mistCol: '#baf5f0',
-        glassDepth: 0.87, innerCoreCol: '#1f6e73', innerCoreEm: '#14b8a6', innerCoreEmInt: 0.30,
-        elemTitle: '🌊 Морское стекло: матовое бирюзовое стекло, обточенное волнами, с пузырьками', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#256c73', faceAccent: '#52b5b8', edgeHex: '#a2e6e3', inkHex: '#ebfffe',
-        inkStroke: 'rgba(10,56,62,0.88)',
-        emissiveHex: '#2dd4bf', emissiveInt: 0.16, metalness: 0.03, roughness: 0.36, clearcoat: 0.48,
-        pattern: 'frosted_seaglass', fontStyle: 'serif', particleCol: '#7ef0e8', secondCol: '#d9fffa'
+        tierFx: 'rare', rollTrail: 'aqua', mistType: 'aqua', mistCol: '#a8f5e8',
+        glassDepth: 0.86, innerCoreCol: '#0d5452', innerCoreEm: '#14b8a6', innerCoreEmInt: 0.32,
+        elemTitle: '🌊 Морское стекло: матово-бархатистый градиент морской пены и лазурно-изумрудной волны', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#0d5452', faceAccent: '#42ccbc', edgeHex: '#9af0e4', inkHex: '#ebfffb',
+        inkStroke: 'rgba(6,52,50,0.92)',
+        emissiveHex: '#2dd4bf', emissiveInt: 0.16, metalness: 0.02, roughness: 0.48, clearcoat: 0.28,
+        bevelMetal: 0.02, bevelRough: 0.46,
+        pattern: 'frosted_seaglass', fontStyle: 'serif', particleCol: '#5eead4', secondCol: '#ccfbf1'
       };
     }
     if (id === 'dc_rar_frost_rune') {
       return {
-        element: 'ice', inspectFx: 'frost_crystals', impactDecal: 'nordic_rune_ring', edgeStyle: 'monolithic',
-        tierFx: 'rare', rollTrail: 'frost', mistType: 'frost', mistCol: '#c4f2ff',
-        glassDepth: 0.90, innerCoreCol: '#3f7694', innerCoreEm: '#00c8ff', innerCoreEmInt: 0.36,
-        elemTitle: '❄️ Северные руны льда: морозный камень-лёд со светящимися скандинавскими рунами', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#4f85a3', faceAccent: '#8ec7de', edgeHex: '#bce9f7', inkHex: '#0a334d',
-        inkStroke: 'rgba(195,248,255,0.92)',
-        emissiveHex: '#00d8ff', emissiveInt: 0.34, metalness: 0.05, roughness: 0.22, clearcoat: 0.78,
-        pattern: 'frost_runes', fontStyle: 'rune', particleCol: '#4de4ff', secondCol: '#e0f8ff'
+        element: 'ice', inspectFx: 'frost_crystals', impactDecal: 'nordic_rune_ring', edgeStyle: 'glow_rim',
+        tierFx: 'rare', rollTrail: 'frost', mistType: 'frost', mistCol: '#b8f0ff',
+        glassDepth: 0.94, innerCoreCol: '#244b66', innerCoreEm: '#00d8ff', innerCoreEmInt: 0.44,
+        elemTitle: '❄️ Северные руны льда: матовый заиндевелый камень-лёд с яркими скандинавскими рунами', sfxMat: 'crystal', matWeight: 'heavy',
+        baseHex: '#284d69', faceAccent: '#9bcce0', edgeHex: '#5fa4c7', inkHex: '#08253b',
+        inkStroke: 'rgba(120,238,255,0.95)',
+        emissiveHex: '#00e5ff', emissiveInt: 0.44, metalness: 0.06, roughness: 0.44, clearcoat: 0.24,
+        bevelMetal: 0.08, bevelRough: 0.38,
+        pattern: 'frost_runes', fontStyle: 'rune', particleCol: '#00e5ff', secondCol: '#e0f8ff'
       };
     }
     if (id === 'dc_rar_steampunk_cube') {
@@ -417,12 +420,13 @@
       return {
         element: 'cosmic', inspectFx: 'gem_shimmer', impactDecal: 'crystal_ring', edgeStyle: 'monolithic',
         tierFx: 'rare', rollTrail: 'glint', mistType: 'none',
-        glassDepth: 0.86, innerCoreCol: '#37145c', innerCoreEm: '#9333ea', innerCoreEmInt: 0.40,
-        elemTitle: '🔮 Кристалл аметиста: натуральный гранёный аметист с фиолетовыми бликами', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#431d6b', faceAccent: '#864cb8', edgeHex: '#ccb0e6', inkHex: '#faf2ff',
-        inkStroke: 'rgba(32,10,56,0.90)',
-        emissiveHex: '#a855f7', emissiveInt: 0.24, metalness: 0.05, roughness: 0.10, clearcoat: 1.0,
-        pattern: 'amethyst_facets', fontStyle: 'astral', particleCol: '#d8b4fe', secondCol: '#ffffff'
+        glassDepth: 0.84, innerCoreCol: '#240845', innerCoreEm: '#a855f7', innerCoreEmInt: 0.48,
+        elemTitle: '🔮 Кристалл аметиста: сиренево-фиолетовый градиент натурального самоцвета с пурпурным огнём', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#280a4a', faceAccent: '#b064eb', edgeHex: '#e6cffc', inkHex: '#fdf7ff',
+        inkStroke: 'rgba(28,6,54,0.95)',
+        emissiveHex: '#c084fc', emissiveInt: 0.28, metalness: 0.05, roughness: 0.08, clearcoat: 1.0,
+        bevelMetal: 0.08, bevelRough: 0.12,
+        pattern: 'amethyst_facets', fontStyle: 'astral', particleCol: '#d8b4fe', secondCol: '#f5d0fe'
       };
     }
     if (id === 'dc_rar_aqua_filigree') {
@@ -1088,6 +1092,54 @@
       cr.fillStyle = roughFill(0.20); cr.beginPath(); cr.arc(rx, ry, rad + 0.5, 0, Math.PI * 2); cr.fill();
     };
 
+    // Многослойный направленный градиент кристалла/льда с переходом оттенков (1-в-1 с артами!)
+    const paintRichCrystalGradient = (cx, cy, rad, cellR, fi, stops, fireCol, fireAlpha = 0.34, facetAlpha = 0.22, emHex = null, emAlpha = 0.48) => {
+      // Угол градиента слегка варьируется от грани к грани — при вращении куб переливается как живой кристалл!
+      const ang = -Math.PI * 0.72 + (fi % 5) * 0.16;
+      const dx = Math.cos(ang) * cellR * 0.96, dy = Math.sin(ang) * cellR * 0.96;
+      const lg = cm.createLinearGradient(cx - dx, cy - dy, cx + dx, cy + dy);
+      stops.forEach(([pos, col]) => lg.addColorStop(pos, col));
+      cm.fillStyle = lg;
+      cm.fillRect(cx - cellR, cy - cellR, cellR * 2, cellR * 2);
+
+      // Внутренний каустический свет / перелив второго оттенка (создаёт глубину самоцвета!)
+      if (fireCol && fireAlpha > 0) {
+        const fx = cx - dx * 0.28, fy = cy - dy * 0.28;
+        const rg = cm.createRadialGradient(fx, fy, rad * 0.04, cx, cy, rad * 0.92);
+        rg.addColorStop(0, HEX_RGBA(fireCol, fireAlpha));
+        rg.addColorStop(0.55, HEX_RGBA(fireCol, fireAlpha * 0.32));
+        rg.addColorStop(1, 'rgba(0,0,0,0)');
+        cm.fillStyle = rg;
+        cm.fillRect(cx - cellR, cy - cellR, cellR * 2, cellR * 2);
+      }
+
+      // Тонкие полупрозрачные плоскости внутренней огранки (НЕ перекрывают градиент!)
+      if (facetAlpha > 0) {
+        const ox = cx + (srnd() - 0.5) * rad * 0.22, oy = cy + (srnd() - 0.5) * rad * 0.22;
+        const nSub = 6;
+        for (let k = 0; k < nSub; k++) {
+          const a0 = (Math.PI * 2 * k) / nSub + srnd() * 0.18;
+          const a1 = (Math.PI * 2 * (k + 1)) / nSub + srnd() * 0.18;
+          const x1 = cx + Math.cos(a0) * rad * 1.12, y1 = cy + Math.sin(a0) * rad * 1.12;
+          const x2 = cx + Math.cos(a1) * rad * 1.12, y2 = cy + Math.sin(a1) * rad * 1.12;
+          cm.fillStyle = k % 2 === 0 ? `rgba(255,255,255,${facetAlpha * 0.58})` : `rgba(5,12,28,${facetAlpha * 0.72})`;
+          cm.beginPath(); cm.moveTo(ox, oy); cm.lineTo(x1, y1); cm.lineTo(x2, y2); cm.closePath(); cm.fill();
+          cm.strokeStyle = `rgba(255,255,255,${facetAlpha * 0.85})`; cm.lineWidth = 1.0; cm.stroke();
+          cb.strokeStyle = 'rgba(215,215,215,0.22)'; cb.lineWidth = 1.2;
+          cb.beginPath(); cb.moveTo(ox, oy); cb.lineTo(x1, y1); cb.stroke();
+        }
+      }
+
+      // Мягкая глубина в карте свечения
+      if (emHex && emAlpha > 0) {
+        const eg = ce.createRadialGradient(cx - dx * 0.2, cy - dy * 0.2, 2, cx, cy, rad * 0.84);
+        eg.addColorStop(0, HEX_RGBA(emHex, emAlpha));
+        eg.addColorStop(0.55, HEX_RGBA(emHex, emAlpha * 0.35));
+        eg.addColorStop(1, 'rgba(0,0,0,0)');
+        ce.fillStyle = eg; ce.beginPath(); ce.arc(cx, cy, rad * 0.88, 0, Math.PI * 2); ce.fill();
+      }
+    };
+
     const drawCrystalFacets = (cx, cy, rad, cLight, cMid, cDark, emHex) => {
       const nSub = 7;
       const ox = cx + (srnd() - 0.5) * rad * 0.22, oy = cy + (srnd() - 0.5) * rad * 0.22;
@@ -1399,9 +1451,13 @@
       // 9 СКИНОВ RARE — МАСТЕРСКИЕ PBR-ПОВЕРХНОСТИ 1-в-1 С КАРТИНКАМИ!
       // ================================================================
       } else if (pat === 'sapphire_filigree') {
-        // 💎 Сапфировая Филигрань: глубокий королевский синий сапфир + барочная СЕРЕБРЯНАЯ филигрань!
-        drawCrystalFacets(cxPx, cyPx, radPx, 'rgba(96,165,250,0.45)', 'rgba(37,99,235,0.34)', 'rgba(12,26,74,0.72)', '#2563eb');
-        drawOrnateFiligree(cxPx, cyPx, polyPx, '#c8d8e8', '#ffffff', 1.05);
+        // 💎 Сапфировая Филигрань: глубокий градиент полночно-синего → кобальта → яркого сапфира + барочная СЕРЕБРЯНАЯ филигрань!
+        paintRichCrystalGradient(
+          cxPx, cyPx, radPx, cellR, fi,
+          [[0, '#6db6ff'], [0.28, '#2864d4'], [0.64, '#133280'], [1, '#071236']],
+          '#60a5fa', 0.40, 0.20, '#2563eb', 0.56
+        );
+        drawOrnateFiligree(cxPx, cyPx, polyPx, '#d4e2f2', '#ffffff', 1.08);
 
       } else if (pat === 'aqua_filigree') {
         // 🌊 Аквамариновый Узор: светлый прозрачный аквамарин + утончённая БЕЛАЯ платиновая филигрань!
@@ -1409,68 +1465,85 @@
         drawOrnateFiligree(cxPx, cyPx, polyPx, '#dceff0', '#ffffff', 0.95);
 
       } else if (pat === 'glacial_ice') {
-        // ❄️ Ледниковый Кристалл: многослойный голубой лёд, внутренние трещины, заиндевелые края!
-        drawCrystalFacets(cxPx, cyPx, radPx, 'rgba(218,248,255,0.52)', 'rgba(116,196,230,0.36)', 'rgba(34,92,128,0.56)', '#52c8f5');
-        // Заиндевелый край грани (иней + лёгкая матовость на roughnessMap!)
-        traceShrink(cm, 0.91); cm.strokeStyle = 'rgba(225,248,255,0.55)'; cm.lineWidth = 7.5; cm.stroke();
-        traceShrink(cr, 0.91); cr.strokeStyle = roughFill(0.42); cr.lineWidth = 8.0; cr.stroke();
-        // Острые внутренние трещины льда
+        // ❄️ Ледниковый Кристалл: зеркально-глянцевый прозрачный лёд с выразительным бело-небесно-глубоководным градиентом!
+        paintRichCrystalGradient(
+          cxPx, cyPx, radPx, cellR, fi,
+          [[0, '#f4fdff'], [0.28, '#a6e5fc'], [0.64, '#45a2cf'], [1, '#18547a']],
+          '#e0f7ff', 0.44, 0.26, '#52c8f5', 0.38
+        );
+        // Чёткий глянцевый снежно-белый край скола льдины (высокий контраст!)
+        traceShrink(cm, 0.93); cm.strokeStyle = 'rgba(242,253,255,0.72)'; cm.lineWidth = 6.2; cm.stroke();
+        // Острые кристаллические полосы преломления и трещины во льду
         for (let k = 0; k < 4; k++) {
-          let px = cxPx + (srnd() - 0.5) * radPx * 1.2, py = cyPx + (srnd() - 0.5) * radPx * 1.2;
-          cm.strokeStyle = 'rgba(240,252,255,0.72)'; cm.lineWidth = 1.6;
-          cb.strokeStyle = '#202020'; cb.lineWidth = 2.4;
-          ce.strokeStyle = '#bae6fd'; ce.lineWidth = 1.5;
+          let px = cxPx + (srnd() - 0.5) * radPx * 1.18, py = cyPx + (srnd() - 0.5) * radPx * 1.18;
+          cm.strokeStyle = 'rgba(255,255,255,0.82)'; cm.lineWidth = 1.9;
+          cb.strokeStyle = '#202020'; cb.lineWidth = 2.6;
+          ce.strokeStyle = '#d8f5ff'; ce.lineWidth = 1.6;
           cm.beginPath(); cb.beginPath(); ce.beginPath();
           cm.moveTo(px, py); cb.moveTo(px, py); ce.moveTo(px, py);
-          for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.52; py += (srnd() - 0.5) * radPx * 0.52; cm.lineTo(px, py); cb.lineTo(px, py); ce.lineTo(px, py); }
+          for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.54; py += (srnd() - 0.5) * radPx * 0.54; cm.lineTo(px, py); cb.lineTo(px, py); ce.lineTo(px, py); }
           cm.stroke(); cb.stroke(); ce.stroke();
         }
-        // Несколько крошечных замороженных пузырьков воздуха во льду
+        // Нежные застывшие пузырьки воздуха внутри прозрачного льда
         for (let b = 0; b < 7; b++) {
-          const bx = cxPx + (srnd() - 0.5) * radPx * 1.0, by = cyPx + (srnd() - 0.5) * radPx * 1.0, br = 1.8 + srnd() * 2.8;
-          cm.fillStyle = 'rgba(255,255,255,0.45)'; cm.beginPath(); cm.arc(bx, by, br, 0, Math.PI * 2); cm.fill();
+          const bx = cxPx + (srnd() - 0.5) * radPx * 1.0, by = cyPx + (srnd() - 0.5) * radPx * 1.0, br = 1.6 + srnd() * 2.6;
+          cm.fillStyle = 'rgba(255,255,255,0.60)'; cm.beginPath(); cm.arc(bx, by, br, 0, Math.PI * 2); cm.fill();
         }
 
       } else if (pat === 'frost_runes') {
-        // ❄️ Северные Руны Льда: бледный заиндевелый лёд + резные светящиеся РУНЫ Старшего Футарка!
-        drawCrystalFacets(cxPx, cyPx, radPx, 'rgba(218,246,255,0.44)', 'rgba(134,196,222,0.34)', 'rgba(54,108,138,0.52)', '#38d8ff');
-        // Морозная изморозь по периметру
-        traceShrink(cm, 0.92); cm.strokeStyle = 'rgba(230,250,255,0.45)'; cm.lineWidth = 6.5; cm.stroke();
-        // Вырезаем настоящие светящиеся скандинавские руны вдоль каждой стороны грани!
+        // ❄️ Северные Руны Льда: МАТОВЫЙ заиндевелый камень-лёд (контраст к глянцу Ледникового!) + ЯРКИЕ вырезанные руны Футарка!
+        paintRichCrystalGradient(
+          cxPx, cyPx, radPx, cellR, fi,
+          [[0, '#e8f6fb'], [0.34, '#a2cee0'], [0.70, '#5a8ea8'], [1, '#294e69']],
+          '#d8f3fc', 0.25, 0.06, '#00c8ff', 0.22
+        );
+        // Матовая инеистая зернистость на поверхности (roughness 0.42–0.60 — реально морозный иней!)
+        for (let i = 0; i < 110; i++) {
+          const x = cxPx + (srnd() - 0.5) * cellR * 1.85, y = cyPx + (srnd() - 0.5) * cellR * 1.85;
+          cm.fillStyle = i % 2 === 0 ? 'rgba(245,252,255,0.12)' : 'rgba(20,52,78,0.10)';
+          cm.fillRect(x, y, 2.4, 2.4);
+          cr.fillStyle = roughFill(0.42 + srnd() * 0.20); cr.fillRect(x, y, 3.5, 3.5);
+        }
+        // Врезанная светящаяся рунная рамка-кольцо по периметру каждой грани (сразу отличает скин!)
+        traceShrink(cm, 0.87); cm.strokeStyle = 'rgba(10,56,88,0.62)'; cm.lineWidth = 4.6; cm.stroke();
+        traceShrink(cm, 0.87); cm.strokeStyle = '#7ef0ff'; cm.lineWidth = 2.0; cm.stroke();
+        traceShrink(cb, 0.87); cb.strokeStyle = '#181818'; cb.lineWidth = 5.2; cb.stroke();
+        traceShrink(ce, 0.87); ce.strokeStyle = '#00e5ff'; ce.lineWidth = 3.2; ce.stroke();
+        // Крупные чёткие светящиеся скандинавские руны Старшего Футарка на каждой стороне грани!
         const m = polyPx.length;
         for (let j = 0; j < m; j++) {
           const p0 = polyPx[j], p1 = polyPx[(j + 1) % m];
-          const ex = cxPx + ((p0[0] + p1[0]) * 0.5 - cxPx) * 0.74;
-          const ey = cyPx + ((p0[1] + p1[1]) * 0.5 - cyPx) * 0.74;
+          const ex = cxPx + ((p0[0] + p1[0]) * 0.5 - cxPx) * 0.72;
+          const ey = cyPx + ((p0[1] + p1[1]) * 0.5 - cyPx) * 0.72;
           const ang = Math.atan2(ey - cyPx, ex - cxPx) + Math.PI / 2;
-          drawNordicRuneGlyph(ex, ey, radPx * 0.135, ang, fi + j, '#cff8ff', '#00dcff');
+          drawNordicRuneGlyph(ex, ey, radPx * 0.165, ang, fi + j, '#0a3a5c', '#00eeff');
+          drawNordicRuneGlyph(ex, ey, radPx * 0.165, ang, fi + j, '#b8f8ff', '#00eeff');
         }
 
       } else if (pat === 'frosted_seaglass') {
-        // 🌊 Морское Стекло: сатиново-матовая обточенная волнами бирюза + нежные пузырьки с бликами!
-        const sg = cm.createRadialGradient(cxPx - radPx * 0.12, cyPx - radPx * 0.15, radPx * 0.08, cxPx, cyPx, cellR);
-        sg.addColorStop(0, '#72d6d4'); sg.addColorStop(0.55, '#3ca3a6'); sg.addColorStop(1, '#1d5d64');
-        cm.fillStyle = sg; cm.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
-        // Мягкое матовое «песчаное» обтачивание волнами
-        for (let i = 0; i < 140; i++) {
+        // 🌊 Морское Стекло: НЕ СИНЕЕ, а настоящий зелёно-бирюзовый градиент морской пены и лагуны + сатиновая матовость!
+        paintRichCrystalGradient(
+          cxPx, cyPx, radPx, cellR, fi,
+          [[0, '#bdfce9'], [0.28, '#54d9c6'], [0.64, '#1b8f85'], [1, '#094a4d']],
+          '#7ef7df', 0.34, 0.0, '#2dd4bf', 0.38
+        );
+        // Мягкое матово-бархатистое «обтачивание морским песком» (БЕЗ острых граней!)
+        for (let i = 0; i < 160; i++) {
           const x = cxPx + (srnd() - 0.5) * cellR * 1.9, y = cyPx + (srnd() - 0.5) * cellR * 1.9;
-          cm.fillStyle = i % 2 === 0 ? 'rgba(220,255,252,0.09)' : 'rgba(12,56,62,0.10)';
-          cm.fillRect(x, y, 2.4, 2.4);
-          cr.fillStyle = roughFill(0.32 + srnd() * 0.22); cr.fillRect(x, y, 3.2, 3.2);
+          cm.fillStyle = i % 2 === 0 ? 'rgba(225,255,248,0.10)' : 'rgba(6,52,50,0.11)';
+          cm.fillRect(x, y, 2.5, 2.5);
+          cr.fillStyle = roughFill(0.44 + srnd() * 0.22); cr.fillRect(x, y, 3.6, 3.6);
         }
-        // Мягкий белый морской кант по краю
-        traceShrink(cm, 0.90); cm.strokeStyle = 'rgba(205,252,248,0.34)'; cm.lineWidth = 6.0; cm.stroke();
-        // Объёмные пузырьки воздуха внутри стекла (с полумесяцем-бликом!)
-        for (let b = 0; b < 11; b++) {
+        // Мягкий обкатанный водой светло-мятный ореол по краям грани
+        traceShrink(cm, 0.90); cm.strokeStyle = 'rgba(205,255,244,0.44)'; cm.lineWidth = 7.5; cm.stroke();
+        // Объёмные пузырьки воздуха внутри зелёно-бирюзового стекла (с полумесяцем-бликом!)
+        for (let b = 0; b < 12; b++) {
           const bx = cxPx + (srnd() - 0.5) * radPx * 1.15, by = cyPx + (srnd() - 0.5) * radPx * 1.15;
-          const br = 2.6 + srnd() * 5.2;
-          cm.fillStyle = 'rgba(18,74,80,0.22)'; cm.beginPath(); cm.arc(bx, by, br, 0, Math.PI * 2); cm.fill();
-          cm.strokeStyle = 'rgba(218,255,252,0.58)'; cm.lineWidth = 1.4; cm.stroke();
-          cm.fillStyle = 'rgba(255,255,255,0.72)'; cm.beginPath(); cm.arc(bx - br * 0.32, by - br * 0.32, br * 0.28, 0, Math.PI * 2); cm.fill();
+          const br = 2.6 + srnd() * 5.4;
+          cm.fillStyle = 'rgba(8,64,62,0.24)'; cm.beginPath(); cm.arc(bx, by, br, 0, Math.PI * 2); cm.fill();
+          cm.strokeStyle = 'rgba(218,255,248,0.64)'; cm.lineWidth = 1.5; cm.stroke();
+          cm.fillStyle = 'rgba(255,255,255,0.78)'; cm.beginPath(); cm.arc(bx - br * 0.32, by - br * 0.32, br * 0.28, 0, Math.PI * 2); cm.fill();
         }
-        const eg = ce.createRadialGradient(cxPx, cyPx, 4, cxPx, cyPx, radPx * 0.72);
-        eg.addColorStop(0, 'rgba(94,234,212,0.45)'); eg.addColorStop(1, 'rgba(0,0,0,0)');
-        ce.fillStyle = eg; ce.beginPath(); ce.arc(cxPx, cyPx, radPx * 0.78, 0, Math.PI * 2); ce.fill();
 
       } else if (pat === 'clockwork_gears') {
         // ⚙️ Паровой Механизм: 100% плотный античный латунно-бронзовый механизм с шестернями и винтами!
@@ -1531,15 +1604,21 @@
         ce.fillStyle = eg; ce.beginPath(); ce.arc(cxPx, cyPx, radPx * 0.62, 0, Math.PI * 2); ce.fill();
 
       } else if (pat === 'amethyst_facets') {
-        // 🔮 Кристалл Аметиста: чистые натуральные фиолетовые плоскости огранки (БЕЗ металла!)
-        drawCrystalFacets(cxPx, cyPx, radPx, 'rgba(218,180,252,0.52)', 'rgba(136,72,196,0.42)', 'rgba(42,14,76,0.72)', '#9333ea');
-        // Тонкие кристаллические грани-переливы по диагонали
+        // 🔮 Кристалл Аметиста: богатый самоцветный градиент от жемчужно-сиреневого до глубокого виноградного индиго с пурпурным огнём!
+        paintRichCrystalGradient(
+          cxPx, cyPx, radPx, cellR, fi,
+          [[0, '#f0dcff'], [0.26, '#be74f5'], [0.60, '#782dc2'], [1, '#240745']],
+          '#e879f9', 0.36, 0.24, '#a855f7', 0.56
+        );
+        // Жемчужно-сиреневый светящийся кант природной кристаллической кромки (как на обложке Кристалла Аметиста!)
+        traceShrink(cm, 0.92); cm.strokeStyle = 'rgba(242,222,255,0.56)'; cm.lineWidth = 5.4; cm.stroke();
+        // Диагональные линии скола натурального кристалла
         for (let k = 0; k < 3; k++) {
           const a = srnd() * Math.PI;
-          const dx = Math.cos(a) * radPx * 0.9, dy = Math.sin(a) * radPx * 0.9;
-          cm.strokeStyle = 'rgba(240,224,255,0.38)'; cm.lineWidth = 1.6;
+          const dx = Math.cos(a) * radPx * 0.92, dy = Math.sin(a) * radPx * 0.92;
+          cm.strokeStyle = 'rgba(248,236,255,0.48)'; cm.lineWidth = 1.8;
           cm.beginPath(); cm.moveTo(cxPx - dx, cyPx - dy); cm.lineTo(cxPx + dx, cyPx + dy); cm.stroke();
-          cb.strokeStyle = 'rgba(230,230,230,0.35)'; cb.lineWidth = 2.0;
+          cb.strokeStyle = 'rgba(235,235,235,0.38)'; cb.lineWidth = 2.2;
           cb.beginPath(); cb.moveTo(cxPx - dx, cyPx - dy); cb.lineTo(cxPx + dx, cyPx + dy); cb.stroke();
         }
 
@@ -1721,7 +1800,11 @@
         cmt.fillStyle = metalFill(0.88); cmt.fillText(txt, cxPx, yOff);
       }
 
-      if (prof.emissiveInt > 0.22 && !isDarkInk) {
+      if (pat === 'frost_runes') {
+        ce.font = `${weight} ${fontPx}px ${fontFam}`;
+        ce.textAlign = 'center'; ce.textBaseline = 'middle';
+        ce.strokeStyle = '#00e5ff'; ce.lineWidth = Math.max(4, fontPx * 0.09); ce.strokeText(txt, cxPx, yOff);
+      } else if (prof.emissiveInt > 0.22 && !isDarkInk) {
         ce.font = `${weight} ${fontPx}px ${fontFam}`;
         ce.textAlign = 'center'; ce.textBaseline = 'middle';
         ce.fillStyle = prof.inkHex; ce.fillText(txt, cxPx, yOff);
