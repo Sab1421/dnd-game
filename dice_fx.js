@@ -1,5 +1,5 @@
 // ================================================================
-// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАП 5.5 (dice_fx.js v11.0 — AAA GLSL волюметрические поля на бархате + скульптурные 3D-обвесы/ленты/молнии для всех 9 Эпиков 1-в-1 по карточкам)
+// 🎲 AAA 3D-КУБИКИ D&D НА WEBGL (THREE.JS) — ЭТАП 5.6 (dice_fx.js v11.1 — Точная доработка 6 Эпиков: глубокий градиент Аметиста и Кровавого Рубина + фиолетово-зелёные Бездна/Изумруд + коричневые ветки на Терновнике/Лесном Камне)
 // • Мгновенный запуск без лагов: постоянный WebGL-движок (Singleton + фоновый прогрев)
 //   и единый PBR Texture Atlas (2 draw-call вместо 21, кэш атласов на скин+грань)
 // • Полноэкранная 3D-сцена без обрезки деревянно-бархатного лотка на любом мониторе/экране
@@ -465,16 +465,16 @@
     if (id === 'dc_epi_amethyst') {
       return {
         element: 'cosmic', inspectFx: 'gem_shimmer', impactDecal: 'arcane_amethyst_seal', edgeStyle: 'filigree',
-        tierFx: 'epic', rollTrail: 'glint', mistType: 'mist', mistCol: '#eb96f5',
-        epicFieldStyle: 0, epicColA: '#f5a3f5', epicColB: '#b43fd9', epicColC: '#ffd99e',
+        tierFx: 'epic', rollTrail: 'glint', mistType: 'mist', mistCol: '#c45ee0',
+        epicFieldStyle: 0, epicColA: '#de78eb', epicColB: '#6e199e', epicColC: '#e8b684',
         epic3dRig: 'amethyst_shards', live3dFx: 'arcane_orbit',
-        glassDepth: 0.84, innerCoreCol: '#691b8a', innerCoreEm: '#e85df0', innerCoreEmInt: 0.65,
-        elemTitle: '🔮 Тайный аметист: сияющий розово-фиолетовый кристалл + парящие призмы и туманность', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#4e1469', faceAccent: '#e37be8', edgeHex: '#f0c29e', inkHex: '#fff7ed',
-        inkStroke: 'rgba(48,8,66,0.94)',
-        emissiveHex: '#e85df0', emissiveInt: 0.40, metalness: 0.05, roughness: 0.08, clearcoat: 1.0,
-        bevelMetal: 0.92, bevelRough: 0.16,
-        pattern: 'epic_amethyst', fontStyle: 'astral', particleCol: '#f59eff', secondCol: '#ffdfb0'
+        glassDepth: 0.86, innerCoreCol: '#2b0642', innerCoreEm: '#9e26c9', innerCoreEmInt: 0.52,
+        elemTitle: '🔮 Тайный аметист: глубокий аметистовый градиент с тёмной огранкой и парящими призмами', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#1b042b', faceAccent: '#a83cc4', edgeHex: '#deb088', inkHex: '#fff4e8',
+        inkStroke: 'rgba(26,4,42,0.96)',
+        emissiveHex: '#c03ae0', emissiveInt: 0.34, metalness: 0.05, roughness: 0.09, clearcoat: 1.0,
+        bevelMetal: 0.92, bevelRough: 0.18,
+        pattern: 'epic_amethyst', fontStyle: 'astral', particleCol: '#e07af0', secondCol: '#f0c490'
       };
     }
     if (id === 'dc_epi_storm') {
@@ -510,76 +510,76 @@
     if (id === 'dc_epi_void') {
       return {
         element: 'void', inspectFx: 'singularity_rift', impactDecal: 'abyss_vortex_seal', edgeStyle: 'glow_rim',
-        tierFx: 'epic', rollTrail: 'glint', mistType: 'mist', mistCol: '#5cdbd0',
-        epicFieldStyle: 2, epicColA: '#46f2de', epicColB: '#9333ea', epicColC: '#130b2e',
+        tierFx: 'epic', rollTrail: 'glint', mistType: 'mist', mistCol: '#3cb8a0',
+        epicFieldStyle: 2, epicColA: '#3ce0bd', epicColB: '#7c2bd9', epicColC: '#071c19',
         epic3dRig: 'void_ribbons', live3dFx: 'void_vortex',
-        // 100% ПЛОТНЫЙ обсидиан Бездны — никакой прозрачности!
-        elemTitle: '🌀 Некротическая Бездна: обсидиан + вьющиеся 3D-ленты дыма и вихрь Бездны', sfxMat: 'arcane', matWeight: 'heavy',
-        baseHex: '#14152b', faceAccent: '#3d3f6b', edgeHex: '#5eead4', inkHex: '#e0b8ff',
-        inkStroke: 'rgba(12,8,28,0.96)',
-        emissiveHex: '#a855f7', emissiveInt: 0.46, metalness: 0.18, roughness: 0.26, clearcoat: 0.50,
-        bevelMetal: 0.56, bevelRough: 0.26,
-        pattern: 'epic_void', fontStyle: 'rune', particleCol: '#46f2de', secondCol: '#c084fc'
+        // 100% ПЛОТНЫЙ обсидиан Бездны — фиолетово-тёмно-зелёный градиент!
+        elemTitle: '🌀 Некротическая Бездна: фиолетово-тёмно-зелёный разлом + вьющиеся ленты Бездны', sfxMat: 'arcane', matWeight: 'heavy',
+        baseHex: '#091f1c', faceAccent: '#4b2a7a', edgeHex: '#42cca8', inkHex: '#e4baff',
+        inkStroke: 'rgba(10,6,22,0.96)',
+        emissiveHex: '#9c4df0', emissiveInt: 0.42, metalness: 0.16, roughness: 0.26, clearcoat: 0.48,
+        bevelMetal: 0.52, bevelRough: 0.28,
+        pattern: 'epic_void', fontStyle: 'rune', particleCol: '#42e0bc', secondCol: '#b870ff'
       };
     }
     if (id === 'dc_epi_bramble') {
       return {
         element: 'nature', inspectFx: 'nature_spores', impactDecal: 'bramble_bloom_seal', edgeStyle: 'monolithic',
-        tierFx: 'epic', rollTrail: 'glint', mistType: 'mist', mistCol: '#6ee787',
-        epicFieldStyle: 3, epicColA: '#b8ff70', epicColB: '#22c55e', epicColC: '#0a2e12',
+        tierFx: 'epic', rollTrail: 'glint', mistType: 'mist', mistCol: '#48b85e',
+        epicFieldStyle: 3, epicColA: '#6ee062', epicColB: '#1b6e28', epicColC: '#071f0c',
         epic3dRig: 'bramble_vines', live3dFx: 'nature_spores',
-        // 100% ПЛОТНЫЙ живой терновник (кора + шипы + сияющее изумрудное сердце!)
-        elemTitle: '🌿 Живой терновник: изумрудное сердце + 3D-лозы с листьями и живая аура леса', sfxMat: 'wood', matWeight: 'medium',
-        baseHex: '#153b16', faceAccent: '#58c948', edgeHex: '#254a1c', inkHex: '#f4ffd6',
-        inkStroke: 'rgba(8,32,8,0.96)',
-        emissiveHex: '#70f252', emissiveInt: 0.38, metalness: 0.04, roughness: 0.30, clearcoat: 0.46,
-        bevelMetal: 0.04, bevelRough: 0.84,
-        pattern: 'epic_bramble', fontStyle: 'rune', particleCol: '#86efac', secondCol: '#e4ff8a'
+        // 100% ПЛОТНЫЙ живой терновник: глубокий зелёный кристалл-сердце + коричневые шипастые ветки!
+        elemTitle: '🌿 Живой терновник: глубокое зелёное сердце в коричневых шипастых ветвях + лесные споры', sfxMat: 'wood', matWeight: 'medium',
+        baseHex: '#0a210d', faceAccent: '#2b7a30', edgeHex: '#4f3019', inkHex: '#e2ffd9',
+        inkStroke: 'rgba(6,22,8,0.96)',
+        emissiveHex: '#3ec74a', emissiveInt: 0.24, metalness: 0.04, roughness: 0.28, clearcoat: 0.52,
+        bevelMetal: 0.04, bevelRough: 0.88,
+        pattern: 'epic_bramble', fontStyle: 'rune', particleCol: '#6ee07a', secondCol: '#b4f08a'
       };
     }
     if (id === 'dc_epi_forest_rune') {
       return {
         element: 'nature', inspectFx: 'nature_spores', impactDecal: 'druid_rune_seal', edgeStyle: 'monolithic',
         tierFx: 'epic', rollTrail: 'glint', mistType: 'none',
-        epicFieldStyle: 6, epicColA: '#f2ff75', epicColB: '#65a30d', epicColC: '#1a2e10',
+        epicFieldStyle: 6, epicColA: '#d9eb6a', epicColB: '#386e24', epicColC: '#0e1f0c',
         epic3dRig: 'druid_sanctum', live3dFx: 'druid_fireflies',
-        // 100% ПЛОТНЫЙ замшелый камень друидов!
-        elemTitle: '🌲 Лесной рунный камень: мшистый камень + световой столб друида и 3D-светлячки', sfxMat: 'stone', matWeight: 'heavy',
-        baseHex: '#283f18', faceAccent: '#719e3c', edgeHex: '#7da348', inkHex: '#faff8c',
-        inkStroke: 'rgba(18,34,8,0.96)',
-        emissiveHex: '#ddff52', emissiveInt: 0.46, metalness: 0.04, roughness: 0.80, clearcoat: 0.05,
-        bevelMetal: 0.04, bevelRough: 0.88,
-        pattern: 'epic_forest_rune', fontStyle: 'rune', particleCol: '#f5ff78', secondCol: '#86efac'
+        // 100% ПЛОТНЫЙ матовый мшистый камень-монолит с древними коричневыми корнями и золотыми рунами!
+        elemTitle: '🌲 Лесной рунный камень: тёмный мшистый гранит, коричневые корни, руны друидов и светлячки', sfxMat: 'stone', matWeight: 'heavy',
+        baseHex: '#132612', faceAccent: '#385e29', edgeHex: '#4a351e', inkHex: '#ffea80',
+        inkStroke: 'rgba(14,24,10,0.96)',
+        emissiveHex: '#c9e048', emissiveInt: 0.30, metalness: 0.03, roughness: 0.86, clearcoat: 0.02,
+        bevelMetal: 0.03, bevelRough: 0.90,
+        pattern: 'epic_forest_rune', fontStyle: 'rune', particleCol: '#ebff78', secondCol: '#6cc975'
       };
     }
     if (id === 'dc_epi_necrotic') {
       return {
         element: 'nature', inspectFx: 'nature_spores', impactDecal: 'necrotic_curse_seal', edgeStyle: 'metal_rim',
-        tierFx: 'epic', rollTrail: 'glint', mistType: 'mist', mistCol: '#4ade80',
-        epicFieldStyle: 5, epicColA: '#4ade80', epicColB: '#9333ea', epicColC: '#0e071c',
+        tierFx: 'epic', rollTrail: 'glint', mistType: 'mist', mistCol: '#38d974',
+        epicFieldStyle: 5, epicColA: '#46f082', epicColB: '#7a22bd', epicColC: '#0b0517',
         epic3dRig: 'necrotic_claws', live3dFx: 'necrotic_vortex',
-        // 100% ПЛОТНЫЙ проклятый камень в фиолетово-чёрных когтях некромантии!
-        elemTitle: '💀 Проклятый изумруд: проклятые 3D-щупальца + фиолетово-ядовитый дым и неон', sfxMat: 'metal', matWeight: 'heavy',
-        baseHex: '#131d1c', faceAccent: '#36524b', edgeHex: '#5b3f82', inkHex: '#85ffa3',
-        inkStroke: 'rgba(6,12,10,0.96)',
-        emissiveHex: '#34f57e', emissiveInt: 0.48, metalness: 0.22, roughness: 0.30, clearcoat: 0.50,
-        bevelMetal: 0.72, bevelRough: 0.26,
-        pattern: 'epic_necrotic', fontStyle: 'gothic', particleCol: '#4ade80', secondCol: '#a855f7'
+        // 100% ПЛОТНЫЙ гранёный проклятый изумруд: тёмно-зелёный ↔ сливово-фиолетовый градиент + когти!
+        elemTitle: '💀 Проклятый изумруд: тёмно-изумрудно-фиолетовый кристалл в проклятых 3D-когтях', sfxMat: 'metal', matWeight: 'heavy',
+        baseHex: '#11081c', faceAccent: '#1e6642', edgeHex: '#56327d', inkHex: '#7dff9a',
+        inkStroke: 'rgba(6,14,10,0.96)',
+        emissiveHex: '#2ee874', emissiveInt: 0.44, metalness: 0.16, roughness: 0.24, clearcoat: 0.64,
+        bevelMetal: 0.78, bevelRough: 0.24,
+        pattern: 'epic_necrotic', fontStyle: 'gothic', particleCol: '#46f082', secondCol: '#a348f0'
       };
     }
     if (id === 'dc_epi_blood_ruby') {
       return {
         element: 'blood', inspectFx: 'blood_pulse', impactDecal: 'blood_ruby_seal', edgeStyle: 'filigree',
-        tierFx: 'epic', rollTrail: 'glint', mistType: 'mist', mistCol: '#e0242e',
-        epicFieldStyle: 7, epicColA: '#ff4d4d', epicColB: '#b91c1c', epicColC: '#f59e0b',
+        tierFx: 'epic', rollTrail: 'glint', mistType: 'mist', mistCol: '#a80c16',
+        epicFieldStyle: 7, epicColA: '#e01624', epicColB: '#5c020a', epicColC: '#c48332',
         epic3dRig: 'blood_ribbon', live3dFx: 'blood_pulse',
-        glassDepth: 0.84, innerCoreCol: '#590408', innerCoreEm: '#ef232d', innerCoreEmInt: 0.62,
-        elemTitle: '🩸 Кровавый рубин: алый самоцвет + 3D-лента крови, левитирующие капли и пульс', sfxMat: 'crystal', matWeight: 'medium',
-        baseHex: '#470508', faceAccent: '#db1d2b', edgeHex: '#e6ae5c', inkHex: '#fff5e8',
-        inkStroke: 'rgba(46,2,5,0.96)',
-        emissiveHex: '#ff2b36', emissiveInt: 0.42, metalness: 0.05, roughness: 0.07, clearcoat: 1.0,
-        bevelMetal: 0.94, bevelRough: 0.15,
-        pattern: 'epic_blood_ruby', fontStyle: 'gothic', particleCol: '#ff4242', secondCol: '#ffd080'
+        glassDepth: 0.85, innerCoreCol: '#240104', innerCoreEm: '#a80612', innerCoreEmInt: 0.52,
+        elemTitle: '🩸 Кровавый рубин: тёмно-бордовый и ало-кровавый градиент + 3D-лента и капли крови', sfxMat: 'crystal', matWeight: 'medium',
+        baseHex: '#1f0104', faceAccent: '#940612', edgeHex: '#cc8f3e', inkHex: '#fff0e0',
+        inkStroke: 'rgba(32,0,3,0.98)',
+        emissiveHex: '#c90c1a', emissiveInt: 0.34, metalness: 0.05, roughness: 0.07, clearcoat: 1.0,
+        bevelMetal: 0.92, bevelRough: 0.18,
+        pattern: 'epic_blood_ruby', fontStyle: 'gothic', particleCol: '#d91624', secondCol: '#e0a24c'
       };
     }
     if (id === 'dc_epi_starlight') {
@@ -1401,13 +1401,13 @@
     if (rigKind === 'amethyst_shards') {
       // 🔮 Тайный Аметист: 5 изящных 6-гранных сияющих кристаллов аметиста + текучая розово-фиолетовая лента!
       const cMat = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color('#f09cf7'),
-        emissive: new THREE.Color('#b832d9'),
-        emissiveIntensity: 0.75,
+        color: new THREE.Color('#b442cc'),
+        emissive: new THREE.Color('#6b138f'),
+        emissiveIntensity: 0.68,
         roughness: 0.08, metalness: 0.12, clearcoat: 1.0,
-        transparent: true, opacity: 0.88, flatShading: true
+        transparent: true, opacity: 0.90, flatShading: true
       });
-      const rMat = CREATE_EPIC_RIBBON_MAT(THREE, 0, '#ffbdf8', '#a855f7', 0.68);
+      const rMat = CREATE_EPIC_RIBBON_MAT(THREE, 0, '#eb8ef5', '#741ba8', 0.64);
       mats.push(cMat, rMat); shaderMats.push(rMat);
 
       const prismG = GET_EPIC_GEOM(THREE, 'crystal_prism');
@@ -1428,8 +1428,8 @@
 
     } else if (rigKind === 'void_ribbons') {
       // 🌀 Некротическая Бездна: 2 встречные текучие 3D-ленты (яркая бирюза + глубокий фиолет), как на карточке!
-      const mTeal = CREATE_EPIC_RIBBON_MAT(THREE, 0, '#64ffea', '#0d9488', 0.86);
-      const mPurp = CREATE_EPIC_RIBBON_MAT(THREE, 0, '#e0a3ff', '#7c3aed', 0.82);
+      const mTeal = CREATE_EPIC_RIBBON_MAT(THREE, 0, '#42e0a8', '#0d5e48', 0.84);
+      const mPurp = CREATE_EPIC_RIBBON_MAT(THREE, 0, '#d28aff', '#6b21a8', 0.82);
       mats.push(mTeal, mPurp); shaderMats.push(mTeal, mPurp);
       const rA = new THREE.Mesh(GET_EPIC_GEOM(THREE, 'helix_ribbon_a'), mTeal);
       const rB = new THREE.Mesh(GET_EPIC_GEOM(THREE, 'helix_ribbon_b'), mPurp);
@@ -1471,14 +1471,14 @@
       spinObjs.push({ obj: rA, spd: 1.65 });
 
     } else if (rigKind === 'bramble_vines') {
-      // 🌿 Живой Терновник: 2 органические тёмно-зелёные вьющиеся 3D-лозы со светящимися листьями!
+      // 🌿 Живой Терновник: 2 органические КОРИЧНЕВЫЕ древесные шипастые 3D-лозы с глубокими зелёными листьями!
       const vMat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#204a1a'), emissive: new THREE.Color('#1f6e22'),
-        emissiveIntensity: 0.35, roughness: 0.76, metalness: 0.05
+        color: new THREE.Color('#573419'), emissive: new THREE.Color('#211005'),
+        emissiveIntensity: 0.22, roughness: 0.88, metalness: 0.04
       });
       const lMat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#70f252'), emissive: new THREE.Color('#38d94b'),
-        emissiveIntensity: 0.75, roughness: 0.32, side: THREE.DoubleSide
+        color: new THREE.Color('#38a83e'), emissive: new THREE.Color('#1d6e26'),
+        emissiveIntensity: 0.45, roughness: 0.38, side: THREE.DoubleSide
       });
       mats.push(vMat, lMat);
       const vG = GET_EPIC_GEOM(THREE, 'vine_tendril');
@@ -1544,10 +1544,10 @@
     } else if (rigKind === 'blood_ribbon') {
       // 🩸 Кровавый Рубин: текучая лента жидкой крови + 5 глянцевых левитирующих капель крови!
       const dropMat = new THREE.MeshPhysicalMaterial({
-        color: new THREE.Color('#e61224'), emissive: new THREE.Color('#b91c1c'),
-        emissiveIntensity: 0.68, roughness: 0.06, metalness: 0.08, clearcoat: 1.0
+        color: new THREE.Color('#8f0610'), emissive: new THREE.Color('#5c0208'),
+        emissiveIntensity: 0.56, roughness: 0.05, metalness: 0.08, clearcoat: 1.0
       });
-      const rMat = CREATE_EPIC_RIBBON_MAT(THREE, 0, '#ff6666', '#991b1b', 0.88);
+      const rMat = CREATE_EPIC_RIBBON_MAT(THREE, 0, '#d91422', '#590208', 0.86);
       mats.push(dropMat, rMat); shaderMats.push(rMat);
       const rA = new THREE.Mesh(GET_EPIC_GEOM(THREE, 'helix_ribbon_a'), rMat);
       rA.scale.set(1.02, 0.85, 1.02);
@@ -1981,6 +1981,62 @@
       ce.strokeStyle = glowCol; ce.lineWidth = 3.6; ce.lineCap = 'round'; renderPath(ce);
     };
 
+    // Мягкое глубокое затемнение краёв грани (кьяроскуро-виньетка для объёма дорогих самоцветов!)
+    const drawEdgeVignette = (cx, cy, rad, cellR, darkRgba) => {
+      const vg = cm.createRadialGradient(cx, cy, rad * 0.24, cx, cy, cellR * 1.02);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(0.58, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, darkRgba);
+      cm.fillStyle = vg;
+      cm.fillRect(cx - cellR, cy - cellR, cellR * 2, cellR * 2);
+    };
+
+    // Рельефная коричневая древесная веточка с корой, ответвлением и опциональными шипами/листиками
+    const drawWoodyTwig = (x0, y0, x1, y1, cx, cy, thickness, withThorns = true, withLeaves = true) => {
+      const mx = (x0 + x1) * 0.5 + (cx - (x0 + x1) * 0.5) * 0.14;
+      const my = (y0 + y1) * 0.5 + (cy - (y0 + y1) * 0.5) * 0.14;
+      const strokeCurve = (ctx2, lw, col) => {
+        ctx2.strokeStyle = col; ctx2.lineWidth = lw; ctx2.lineCap = 'round';
+        ctx2.beginPath(); ctx2.moveTo(x0, y0); ctx2.quadraticCurveTo(mx, my, x1, y1); ctx2.stroke();
+      };
+      cm.save(); cm.translate(1.8, 2.2); strokeCurve(cm, thickness + 3.2, 'rgba(6,10,4,0.78)'); cm.restore();
+      strokeCurve(cm, thickness + 1.2, '#2e190b');
+      strokeCurve(cm, thickness * 0.78, '#5c361a');
+      strokeCurve(cm, thickness * 0.30, '#8a5932');
+      strokeCurve(cb, thickness + 1.5, '#f2f2f2');
+      strokeCurve(cr, thickness + 2.5, roughFill(0.92));
+      strokeCurve(cmt, thickness + 2.5, metalFill(0.02));
+
+      const bx = mx + (cx - mx) * 0.28, by = my + (cy - my) * 0.28;
+      const bCtrlX = mx + (x1 - x0) * 0.12, bCtrlY = my + (y1 - y0) * 0.12;
+      cm.strokeStyle = '#3d2210'; cm.lineWidth = Math.max(2.6, thickness * 0.46); cm.lineCap = 'round';
+      cm.beginPath(); cm.moveTo(mx, my); cm.quadraticCurveTo(bCtrlX, bCtrlY, bx, by); cm.stroke();
+      cm.strokeStyle = '#784c28'; cm.lineWidth = Math.max(1.2, thickness * 0.20);
+      cm.beginPath(); cm.moveTo(mx, my); cm.quadraticCurveTo(bCtrlX, bCtrlY, bx, by); cm.stroke();
+      cb.strokeStyle = '#e6e6e6'; cb.lineWidth = Math.max(3.0, thickness * 0.50);
+      cb.beginPath(); cb.moveTo(mx, my); cb.quadraticCurveTo(bCtrlX, bCtrlY, bx, by); cb.stroke();
+      cr.strokeStyle = roughFill(0.92); cr.lineWidth = Math.max(3.6, thickness * 0.55);
+      cr.beginPath(); cr.moveTo(mx, my); cr.quadraticCurveTo(bCtrlX, bCtrlY, bx, by); cr.stroke();
+
+      if (withThorns) {
+        const ang = Math.atan2(y1 - y0, x1 - x0);
+        for (const frac of [0.30, 0.72]) {
+          const sx = x0 + (x1 - x0) * frac, sy = y0 + (y1 - y0) * frac;
+          const thX = sx + (cx - sx) * 0.18 + Math.cos(ang + 1.1) * 4;
+          const thY = sy + (cy - sy) * 0.18 + Math.sin(ang + 1.1) * 4;
+          cm.strokeStyle = '#361e0d'; cm.lineWidth = 2.6;
+          cm.beginPath(); cm.moveTo(sx, sy); cm.lineTo(thX, thY); cm.stroke();
+        }
+      }
+      if (withLeaves) {
+        const la = Math.atan2(by - my, bx - mx);
+        cm.fillStyle = '#2d7a32';
+        cm.beginPath(); cm.ellipse(bx, by, 6.2, 3.0, la + 0.45, 0, Math.PI * 2); cm.fill();
+        cm.fillStyle = '#4fb348';
+        cm.beginPath(); cm.ellipse(bx - Math.cos(la) * 1.5, by - Math.sin(la) * 1.5, 4.0, 1.8, la + 0.45, 0, Math.PI * 2); cm.fill();
+      }
+    };
+
     def.faces.forEach((f, fi) => {
       const { cxPx, cyPx, radPx, polyPx } = f;
       const cellR = radPx * 1.12;
@@ -2352,35 +2408,46 @@
       // 9 СКИНОВ EPIC — ЭТАП 5.5: ТОЧНОЕ 1-в-1 СООТВЕТСТВИЕ КАРТОЧКАМ (image_7822ea.jpg)
       // ================================================================
       } else if (pat === 'epic_amethyst') {
-        // 🔮 Тайный Аметист: ЯРКИЙ розово-сиреневый аметистовый кристалл с тёплым свечением изнутри + филигрань из розового золота!
+        // 🔮 Тайный Аметист: глубокий ювелирный градиент от светящегося пурпурного центра к тёмно-сливовым граням + виньетка!
         paintRichCrystalGradient(
           cxPx, cyPx, radPx, cellR, fi,
-          [[0, '#ffdbf8'], [0.28, '#e37ae8'], [0.62, '#9e38ba'], [1, '#441163']],
-          '#ff9ef0', 0.52, 0.24, '#f066f5', 0.72
+          [[0, '#eb8ef0'], [0.24, '#a634bf'], [0.56, '#58147a'], [0.82, '#2c0742'], [1, '#12021f']],
+          '#e868ed', 0.42, 0.28, '#c038e0', 0.58
         );
-        drawOrnateFiligree(cxPx, cyPx, polyPx, '#f0c094', '#fff5e0', 1.15);
+        // Глубокое затемнение по периметру для объёмной «королевской» посадки кристалла (как на карточке!)
+        drawEdgeVignette(cxPx, cyPx, radPx, cellR, 'rgba(14,2,26,0.72)');
+        drawOrnateFiligree(cxPx, cyPx, polyPx, '#d9a476', '#ffebd2', 1.14);
         polyPx.forEach(p => {
           const bx = cxPx + (p[0] - cxPx) * 0.72, by = cyPx + (p[1] - cyPx) * 0.72;
-          cm.fillStyle = '#ffb8f8'; cm.beginPath(); cm.arc(bx, by, 3.6, 0, Math.PI * 2); cm.fill();
-          ce.fillStyle = '#f08cff'; ce.beginPath(); ce.arc(bx, by, 4.4, 0, Math.PI * 2); ce.fill();
+          cm.fillStyle = '#eb8cf5'; cm.beginPath(); cm.arc(bx, by, 3.4, 0, Math.PI * 2); cm.fill();
+          ce.fillStyle = '#d45ef0'; ce.beginPath(); ce.arc(bx, by, 4.2, 0, Math.PI * 2); ce.fill();
         });
 
       } else if (pat === 'epic_blood_ruby') {
-        // 🩸 Кровавый Рубин: сияющий алый рубин с глубоким гранатовым краем + античное золото и готические когти!
+        // 🩸 Кровавый Рубин: настоящий насыщенный кроваво-красный → глубокий бордовый → тёмно-венозный градиент (0 лососёвого!)
         paintRichCrystalGradient(
           cxPx, cyPx, radPx, cellR, fi,
-          [[0, '#ff8e7a'], [0.26, '#e61e2e'], [0.60, '#8c0a14'], [1, '#2b0206']],
-          '#ff5252', 0.48, 0.26, '#ff2630', 0.72
+          [[0, '#d40e1c'], [0.26, '#960612'], [0.56, '#57020a'], [0.82, '#290105'], [1, '#0e0002']],
+          '#d90f1d', 0.38, 0.28, '#b80814', 0.62
         );
-        drawOrnateFiligree(cxPx, cyPx, polyPx, '#e6ab56', '#fff0bf', 1.12);
+        // Тёмные внутренние прожилки запекшейся крови и бордовая виньетка по краям!
+        for (let k = 0; k < 3; k++) {
+          let px = cxPx + (srnd() - 0.5) * radPx * 0.9, py = cyPx + (srnd() - 0.5) * radPx * 0.9;
+          cm.strokeStyle = 'rgba(20,0,2,0.52)'; cm.lineWidth = 2.6;
+          cm.beginPath(); cm.moveTo(px, py);
+          for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.55; py += (srnd() - 0.5) * radPx * 0.55; cm.lineTo(px, py); }
+          cm.stroke();
+        }
+        drawEdgeVignette(cxPx, cyPx, radPx, cellR, 'rgba(16,0,2,0.78)');
+        drawOrnateFiligree(cxPx, cyPx, polyPx, '#c78c3c', '#f5cb82', 1.10);
         polyPx.forEach(p => {
           const vx = cxPx + (p[0] - cxPx) * 0.88, vy = cyPx + (p[1] - cyPx) * 0.88;
           const tx = cxPx + (p[0] - cxPx) * 0.48, ty = cyPx + (p[1] - cyPx) * 0.48;
-          cm.strokeStyle = '#f2be6b'; cm.lineWidth = 3.6; cm.lineCap = 'round';
+          cm.strokeStyle = '#d49a48'; cm.lineWidth = 3.6; cm.lineCap = 'round';
           cm.beginPath(); cm.moveTo(vx, vy); cm.lineTo(tx, ty); cm.stroke();
           cb.strokeStyle = '#ffffff'; cb.lineWidth = 4.2;
           cb.beginPath(); cb.moveTo(vx, vy); cb.lineTo(tx, ty); cb.stroke();
-          cmt.strokeStyle = metalFill(0.96); cmt.lineWidth = 4.4;
+          cmt.strokeStyle = metalFill(0.95); cmt.lineWidth = 4.4;
           cmt.beginPath(); cmt.moveTo(vx, vy); cmt.lineTo(tx, ty); cmt.stroke();
         });
 
@@ -2448,134 +2515,132 @@
         traceShrink(ce, 0.92); ce.strokeStyle = '#4df5ff'; ce.lineWidth = 4.0; ce.stroke();
 
       } else if (pat === 'epic_void') {
-        // 🌀 Некротическая Бездна: тёмный обсидиан-индиго + светящиеся ФИОЛЕТОВЫЕ и БИРЮЗОВЫЕ потоки разлома (1-в-1 с карточкой!)
+        // 🌀 Некротическая Бездна: ФИОЛЕТОВО → ТЁМНО-ЗЕЛЁНЫЙ градиент (фиолет-доминанта в эфирную тёмную зелень + спирали портала!)
         paintRichCrystalGradient(
           cxPx, cyPx, radPx, cellR, fi,
-          [[0, '#5f6499'], [0.32, '#2d2f5e'], [0.68, '#171736'], [1, '#0a0a1c']],
-          '#a855f7', 0.36, 0.14, '#9333ea', 0.48
+          [[0, '#7c3eb8'], [0.28, '#462570'], [0.56, '#18423a'], [0.82, '#0b2620'], [1, '#051210']],
+          '#a855f7', 0.34, 0.08, '#8b3df0', 0.44
         );
-        // Двухцветные энергетические потоки Бездны (бирюза + фиолет!)
+        drawEdgeVignette(cxPx, cyPx, radPx, cellR, 'rgba(4,16,14,0.68)');
+        // Эфирные закрученные спирали портала Бездны (отличает от гранёного Проклятого Изумруда!)
         for (let arm = 0; arm < 2; arm++) {
-          const colA = arm === 0 ? '#46f2de' : '#c084fc';
-          cm.strokeStyle = HEX_RGBA(colA, 0.55); cm.lineWidth = 3.0;
-          ce.strokeStyle = colA; ce.lineWidth = 3.2;
+          const colA = arm === 0 ? '#42e0bc' : '#c084fc';
+          cm.strokeStyle = HEX_RGBA(colA, 0.62); cm.lineWidth = 3.2;
+          ce.strokeStyle = colA; ce.lineWidth = 3.4;
           cm.beginPath(); ce.beginPath();
-          for (let s = 0; s <= 24; s++) {
-            const t = s / 24, a = arm * Math.PI + t * Math.PI * 2.2, r = radPx * 0.16 + t * radPx * 0.66;
+          for (let s = 0; s <= 26; s++) {
+            const t = s / 26, a = arm * Math.PI + t * Math.PI * 2.35, r = radPx * 0.14 + t * radPx * 0.68;
             const sx = cxPx + Math.cos(a) * r, sy = cyPx + Math.sin(a) * r;
             if (s === 0) { cm.moveTo(sx, sy); ce.moveTo(sx, sy); } else { cm.lineTo(sx, sy); ce.lineTo(sx, sy); }
           }
           cm.stroke(); ce.stroke();
         }
-        for (let k = 0; k < 4; k++) {
-          let px = cxPx + (srnd() - 0.5) * radPx * 1.1, py = cyPx + (srnd() - 0.5) * radPx * 1.1;
-          const cCol = k % 2 === 0 ? '#46f2de' : '#d896ff';
-          cm.strokeStyle = HEX_RGBA(cCol, 0.90); cm.lineWidth = 2.4;
-          cb.strokeStyle = '#121212'; cb.lineWidth = 3.8;
-          ce.strokeStyle = cCol; ce.lineWidth = 3.6;
-          cm.beginPath(); cb.beginPath(); ce.beginPath();
-          cm.moveTo(px, py); cb.moveTo(px, py); ce.moveTo(px, py);
-          for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.58; py += (srnd() - 0.5) * radPx * 0.58; cm.lineTo(px, py); cb.lineTo(px, py); ce.lineTo(px, py); }
-          cm.stroke(); cb.stroke(); ce.stroke();
-        }
-        traceShrink(cm, 0.89); cm.strokeStyle = 'rgba(70,242,222,0.78)'; cm.lineWidth = 3.4; cm.stroke();
-        traceShrink(ce, 0.89); ce.strokeStyle = '#46f2de'; ce.lineWidth = 3.4; ce.stroke();
+        // Тонкая двойная эфирная кайма Бездны (без тяжёлой железной рамы!)
+        traceShrink(cm, 0.90); cm.strokeStyle = 'rgba(66,224,188,0.75)'; cm.lineWidth = 3.0; cm.stroke();
+        traceShrink(cm, 0.83); cm.strokeStyle = 'rgba(184,112,255,0.48)'; cm.lineWidth = 1.6; cm.stroke();
+        traceShrink(ce, 0.90); ce.strokeStyle = '#3ce0bd'; ce.lineWidth = 3.0; ce.stroke();
 
       } else if (pat === 'epic_bramble') {
-        // 🌿 Живой Терновник: яркое изумрудное сердце + густые шипастые тёмно-зелёные лозы и листья!
-        const bg = cm.createRadialGradient(cxPx, cyPx, radPx * 0.06, cxPx, cyPx, cellR * 0.96);
-        bg.addColorStop(0, '#d8ff8a'); bg.addColorStop(0.38, '#58d448'); bg.addColorStop(0.72, '#1f7822'); bg.addColorStop(1, '#0d2e0f');
-        cm.fillStyle = bg; cm.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
-        cr.fillStyle = roughFill(0.16); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
-        const eg = ce.createRadialGradient(cxPx, cyPx, 4, cxPx, cyPx, radPx * 0.70);
-        eg.addColorStop(0, 'rgba(176,255,96,0.82)'); eg.addColorStop(0.6, 'rgba(74,222,128,0.32)'); eg.addColorStop(1, 'rgba(0,0,0,0)');
-        ce.fillStyle = eg; ce.beginPath(); ce.arc(cxPx, cyPx, radPx * 0.74, 0, Math.PI * 2); ce.fill();
+        // 🌿 Живой Терновник: приглушённый глубокий ИЗУМРУДНО-ЗЕЛЁНЫЙ глянцевый кристалл-сердце + КОРИЧНЕВЫЕ шипастые веточки!
+        paintRichCrystalGradient(
+          cxPx, cyPx, radPx, cellR, fi,
+          [[0, '#4bb846'], [0.34, '#247829'], [0.68, '#104217'], [1, '#061c0a']],
+          '#54d14d', 0.28, 0.20, '#36bd45', 0.42
+        );
+        // Глянцевая сердцевина терновника (контраст к матовому Лесному Рунному Камню!)
+        cr.fillStyle = roughFill(0.20); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        drawEdgeVignette(cxPx, cyPx, radPx, cellR, 'rgba(4,18,6,0.68)');
 
+        // Густое плетение КОРИЧНЕВЫХ древесных шипастых веточек с листьями вдоль всех краёв и перехлёстом по граням!
         const m = polyPx.length;
         for (let j = 0; j < m; j++) {
           const p0 = polyPx[j], p1 = polyPx[(j + 1) % m];
           const x0 = cxPx + (p0[0] - cxPx) * 0.90, y0 = cyPx + (p0[1] - cyPx) * 0.90;
           const x1 = cxPx + (p1[0] - cxPx) * 0.90, y1 = cyPx + (p1[1] - cyPx) * 0.90;
-          const mx = (x0 + x1) * 0.5 + (cxPx - (x0 + x1) * 0.5) * 0.16;
-          const my = (y0 + y1) * 0.5 + (cyPx - (y0 + y1) * 0.5) * 0.16;
-          cm.strokeStyle = 'rgba(6,18,6,0.82)'; cm.lineWidth = 11.5; cm.lineCap = 'round';
-          cm.beginPath(); cm.moveTo(x0, y0); cm.quadraticCurveTo(mx, my, x1, y1); cm.stroke();
-          cm.strokeStyle = '#244d1d'; cm.lineWidth = 8.0;
-          cm.beginPath(); cm.moveTo(x0, y0); cm.quadraticCurveTo(mx, my, x1, y1); cm.stroke();
-          cm.strokeStyle = '#78d45c'; cm.lineWidth = 2.8;
-          cm.beginPath(); cm.moveTo(x0, y0); cm.quadraticCurveTo(mx, my, x1, y1); cm.stroke();
-          cb.strokeStyle = '#ffffff'; cb.lineWidth = 9.0;
-          cb.beginPath(); cb.moveTo(x0, y0); cb.quadraticCurveTo(mx, my, x1, y1); cb.stroke();
-          cr.strokeStyle = roughFill(0.88); cr.lineWidth = 10.0;
-          cr.beginPath(); cr.moveTo(x0, y0); cr.quadraticCurveTo(mx, my, x1, y1); cr.stroke();
-          const tx = mx + (cxPx - mx) * 0.30, ty = my + (cyPx - my) * 0.30;
-          cm.strokeStyle = '#193b12'; cm.lineWidth = 3.8;
-          cm.beginPath(); cm.moveTo(mx, my); cm.lineTo(tx, ty); cm.stroke();
-          cm.fillStyle = '#68cf4e'; cm.beginPath(); cm.ellipse(tx, ty, 6.2, 3.2, Math.atan2(ty - my, tx - mx) + 0.4, 0, Math.PI * 2); cm.fill();
-          ce.fillStyle = '#4ade80'; ce.beginPath(); ce.ellipse(tx, ty, 4.5, 2.2, Math.atan2(ty - my, tx - mx) + 0.4, 0, Math.PI * 2); ce.fill();
+          drawWoodyTwig(x0, y0, x1, y1, cxPx, cyPx, 7.2, true, true);
         }
+        // Тонкая коричневая шипастая веточка переползает край грани внутрь (не мешая цифре!)
+        const pA = polyPx[0], pB = polyPx[Math.min(m - 1, 2)];
+        const ax0 = cxPx + (pA[0] - cxPx) * 0.86, ay0 = cyPx + (pA[1] - cyPx) * 0.86;
+        const ax1 = cxPx + ((pA[0] + pB[0]) * 0.5 - cxPx) * 0.56, ay1 = cyPx + ((pA[1] + pB[1]) * 0.5 - cyPx) * 0.56;
+        drawWoodyTwig(ax0, ay0, ax1, ay1, cxPx, cyPx, 4.2, true, true);
 
       } else if (pat === 'epic_forest_rune') {
-        // 🌲 Лесной Рунный Камень: замшелый древний оливковый камень + яркие золотисто-лаймовые руны друидов!
+        // 🌲 Лесной Рунный Камень: 100% МАТОВЫЙ тёмный мшисто-зелёный древний гранит + коричневые корни из углов + золотые руны!
         paintRichCrystalGradient(
           cxPx, cyPx, radPx, cellR, fi,
-          [[0, '#a3cc5c'], [0.35, '#5e8a34'], [0.72, '#33521e'], [1, '#1a2e10']],
-          '#b8e066', 0.24, 0.0, '#d4ff52', 0.28
+          [[0, '#4c7838'], [0.36, '#2b4f23'], [0.72, '#173015'], [1, '#0c1c0c']],
+          '#5b8c3e', 0.16, 0.0, '#a8cf42', 0.16
         );
-        for (let i = 0; i < 120; i++) {
-          const x = cxPx + (srnd() - 0.5) * cellR * 1.85, y = cyPx + (srnd() - 0.5) * cellR * 1.85;
-          cm.fillStyle = i % 3 === 0 ? 'rgba(196,230,108,0.16)' : 'rgba(14,26,8,0.24)';
-          cm.fillRect(x, y, 2.5 + srnd() * 2.5, 2.5 + srnd() * 2.5);
-          cb.fillStyle = i % 2 === 0 ? 'rgba(220,220,220,0.34)' : 'rgba(42,42,42,0.34)';
-          cb.fillRect(x, y, 3, 3);
+        // Грубая матовая фактура древнего лесного камня и трещинки (резкий контраст к глянцевому Терновнику!)
+        cr.fillStyle = roughFill(0.90); cr.fillRect(cxPx - cellR, cyPx - cellR, cellR * 2, cellR * 2);
+        for (let i = 0; i < 140; i++) {
+          const x = cxPx + (srnd() - 0.5) * cellR * 1.88, y = cyPx + (srnd() - 0.5) * cellR * 1.88;
+          cm.fillStyle = i % 3 === 0 ? 'rgba(130,174,82,0.12)' : 'rgba(8,18,6,0.28)';
+          cm.fillRect(x, y, 2.4 + srnd() * 2.8, 2.4 + srnd() * 2.8);
+          cb.fillStyle = i % 2 === 0 ? 'rgba(220,220,220,0.38)' : 'rgba(38,38,38,0.38)';
+          cb.fillRect(x, y, 3.2, 3.2);
         }
-        polyPx.forEach(p => {
-          const mx = cxPx + (p[0] - cxPx) * 0.78, my = cyPx + (p[1] - cyPx) * 0.78, mr = radPx * 0.28;
+        drawEdgeVignette(cxPx, cyPx, radPx, cellR, 'rgba(8,16,6,0.62)');
+        // Мягкие бархатные пятна мха + тонкие корявые КОРИЧНЕВЫЕ корни-веточки, ползущие из углов камня (БЕЗ шипов и рамки!)
+        polyPx.forEach((p, pi) => {
+          const ux = cxPx + (p[0] - cxPx) * 0.88, uy = cyPx + (p[1] - cyPx) * 0.88;
+          const mx = cxPx + (p[0] - cxPx) * 0.76, my = cyPx + (p[1] - cyPx) * 0.76, mr = radPx * 0.24;
           const mg = cm.createRadialGradient(mx, my, 2, mx, my, mr);
-          mg.addColorStop(0, 'rgba(104,162,48,0.78)'); mg.addColorStop(1, 'rgba(42,74,22,0)');
+          mg.addColorStop(0, 'rgba(72,124,42,0.68)'); mg.addColorStop(1, 'rgba(22,48,16,0)');
           cm.fillStyle = mg; cm.beginPath(); cm.arc(mx, my, mr, 0, Math.PI * 2); cm.fill();
-          cr.fillStyle = roughFill(0.96); cr.beginPath(); cr.arc(mx, my, mr * 0.85, 0, Math.PI * 2); cr.fill();
+          // Узловатый коричневый корешок-веточка из вершины к рунному кольцу
+          const rx = cxPx + (p[0] - cxPx) * 0.56 + (pi % 2 === 0 ? 5 : -5);
+          const ry = cyPx + (p[1] - cyPx) * 0.56 + (pi % 2 === 0 ? -4 : 4);
+          drawWoodyTwig(ux, uy, rx, ry, cxPx, cyPx, 3.6, false, false);
         });
-        cm.strokeStyle = 'rgba(22,40,8,0.78)'; cm.lineWidth = 5.0;
-        cm.beginPath(); cm.arc(cxPx, cyPx, radPx * 0.62, 0, Math.PI * 2); cm.stroke();
-        cm.strokeStyle = '#f2ff80'; cm.lineWidth = 2.6;
-        cm.beginPath(); cm.arc(cxPx, cyPx, radPx * 0.62, 0, Math.PI * 2); cm.stroke();
-        cb.strokeStyle = '#181818'; cb.lineWidth = 5.4;
-        cb.beginPath(); cb.arc(cxPx, cyPx, radPx * 0.62, 0, Math.PI * 2); cb.stroke();
-        ce.strokeStyle = '#e0ff4d'; ce.lineWidth = 3.8;
-        ce.beginPath(); ce.arc(cxPx, cyPx, radPx * 0.62, 0, Math.PI * 2); ce.stroke();
+        // Высеченное в камне золотисто-янтарное кольцо друидов + древние руны Старшего Футарка
+        cm.strokeStyle = 'rgba(14,24,6,0.84)'; cm.lineWidth = 5.4;
+        cm.beginPath(); cm.arc(cxPx, cyPx, radPx * 0.60, 0, Math.PI * 2); cm.stroke();
+        cm.strokeStyle = '#f5de73'; cm.lineWidth = 2.4;
+        cm.beginPath(); cm.arc(cxPx, cyPx, radPx * 0.60, 0, Math.PI * 2); cm.stroke();
+        cb.strokeStyle = '#141414'; cb.lineWidth = 5.8;
+        cb.beginPath(); cb.arc(cxPx, cyPx, radPx * 0.60, 0, Math.PI * 2); cb.stroke();
+        ce.strokeStyle = '#d9e84a'; ce.lineWidth = 3.2;
+        ce.beginPath(); ce.arc(cxPx, cyPx, radPx * 0.60, 0, Math.PI * 2); ce.stroke();
         const m = polyPx.length;
         for (let j = 0; j < m; j++) {
           const p0 = polyPx[j], p1 = polyPx[(j + 1) % m];
-          const ex = cxPx + ((p0[0] + p1[0]) * 0.5 - cxPx) * 0.75;
-          const ey = cyPx + ((p0[1] + p1[1]) * 0.5 - cyPx) * 0.75;
-          drawNordicRuneGlyph(ex, ey, radPx * 0.155, Math.atan2(ey - cyPx, ex - cxPx) + Math.PI / 2, fi + j + 2, '#f8ff96', '#d8ff42');
+          const ex = cxPx + ((p0[0] + p1[0]) * 0.5 - cxPx) * 0.74;
+          const ey = cyPx + ((p0[1] + p1[1]) * 0.5 - cyPx) * 0.74;
+          drawNordicRuneGlyph(ex, ey, radPx * 0.145, Math.atan2(ey - cyPx, ex - cxPx) + Math.PI / 2, fi + j + 2, '#ffe97d', '#c9e842');
         }
 
       } else if (pat === 'epic_necrotic') {
-        // 💀 Проклятый Изумруд: тёмный угольно-изумрудный камень + НЕОНОВЫЕ ТОКСИЧНЫЕ трещины + тёмно-фиолетовая кованая оправа!
+        // 💀 Проклятый Изумруд: ТЁМНО-ИЗУМРУДНО → ПРОКЛЯТО-ФИОЛЕТОВЫЙ градиент (изумруд-доминанта + гранёные сколы + фиолетовая кованая броня с клёпками — НЕ копирка Бездны!)
         paintRichCrystalGradient(
           cxPx, cyPx, radPx, cellR, fi,
-          [[0, '#466b60'], [0.34, '#243d38'], [0.70, '#132121'], [1, '#090e12']],
-          '#34f57e', 0.28, 0.14, '#22e872', 0.48
+          [[0, '#2a854e'], [0.30, '#145232'], [0.60, '#271747'], [0.84, '#3d1966'], [1, '#11061c']],
+          '#2ee874', 0.30, 0.24, '#22e872', 0.46
         );
+        drawEdgeVignette(cxPx, cyPx, radPx, cellR, 'rgba(16,4,28,0.64)');
+        // Острые ядовито-изумрудные трещины проклятия (геометрический контраст к плавным спиралям Бездны!)
         for (let k = 0; k < 4; k++) {
-          let px = cxPx + (srnd() - 0.5) * radPx * 1.05, py = cyPx + (srnd() - 0.5) * radPx * 1.05;
-          const colT = k % 3 === 0 ? '#c084fc' : '#5cff9e';
-          cm.strokeStyle = colT; cm.lineWidth = 2.8;
-          cb.strokeStyle = '#121212'; cb.lineWidth = 4.4;
-          ce.strokeStyle = colT; ce.lineWidth = 3.8;
+          let px = cxPx + (srnd() - 0.5) * radPx * 1.0, py = cyPx + (srnd() - 0.5) * radPx * 1.0;
+          const colT = k === 0 ? '#b86bff' : '#5cff9e';
+          cm.strokeStyle = colT; cm.lineWidth = 2.6;
+          cb.strokeStyle = '#121212'; cb.lineWidth = 4.2;
+          ce.strokeStyle = colT; ce.lineWidth = 3.6;
           cm.beginPath(); cb.beginPath(); ce.beginPath();
           cm.moveTo(px, py); cb.moveTo(px, py); ce.moveTo(px, py);
-          for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.58; py += (srnd() - 0.5) * radPx * 0.58; cm.lineTo(px, py); cb.lineTo(px, py); ce.lineTo(px, py); }
+          for (let s = 0; s < 3; s++) { px += (srnd() - 0.5) * radPx * 0.56; py += (srnd() - 0.5) * radPx * 0.56; cm.lineTo(px, py); cb.lineTo(px, py); ce.lineTo(px, py); }
           cm.stroke(); cb.stroke(); ce.stroke();
         }
-        traceShrink(cm, 0.90); cm.strokeStyle = '#5c3f8a'; cm.lineWidth = 7.4; cm.stroke();
-        traceShrink(cm, 0.84); cm.strokeStyle = 'rgba(92,255,158,0.82)'; cm.lineWidth = 2.4; cm.stroke();
-        traceShrink(cb, 0.90); cb.strokeStyle = '#ededed'; cb.lineWidth = 7.8; cb.stroke();
-        traceShrink(cmt, 0.90); cmt.strokeStyle = metalFill(0.86); cmt.lineWidth = 8.0; cmt.stroke();
-        traceShrink(cr, 0.90); cr.strokeStyle = roughFill(0.26); cr.lineWidth = 8.0; cr.stroke();
-        traceShrink(ce, 0.84); ce.strokeStyle = '#38ff86'; ce.lineWidth = 3.2; ce.stroke();
+        // Тяжёлая тёмно-фиолетовая кованая оправа-броня с угловыми когтями-заклёпками и неоновым швом!
+        traceShrink(cm, 0.90); cm.strokeStyle = '#4e2c78'; cm.lineWidth = 8.4; cm.stroke();
+        traceShrink(cm, 0.84); cm.strokeStyle = 'rgba(82,255,150,0.86)'; cm.lineWidth = 2.2; cm.stroke();
+        traceShrink(cb, 0.90); cb.strokeStyle = '#f0f0f0'; cb.lineWidth = 8.8; cb.stroke();
+        traceShrink(cmt, 0.90); cmt.strokeStyle = metalFill(0.88); cmt.lineWidth = 9.0; cmt.stroke();
+        traceShrink(cr, 0.90); cr.strokeStyle = roughFill(0.24); cr.lineWidth = 9.0; cr.stroke();
+        traceShrink(ce, 0.84); ce.strokeStyle = '#38ff86'; ce.lineWidth = 3.0; ce.stroke();
+        polyPx.forEach(p => {
+          drawScrewRivet(cxPx + (p[0] - cxPx) * 0.78, cyPx + (p[1] - cyPx) * 0.78, 3.8, '#7a4db0');
+        });
 
       } else if (pat === 'epic_starlight') {
         // ✨ Звёздное Сияние: королевский небесно-космический кристалл + яркие созвездия + сияющая платиновая филигрань!
