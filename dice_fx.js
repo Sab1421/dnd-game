@@ -1,5 +1,5 @@
 // ================================================================
-// 🎲 dice_fx.js v20.1 — СВЕРХЛЁГКИЙ ЗАГРУЗЧИК (0 МС В ФОНЕ, 0 ЛИШНИХ СКАНОВ DOM!)
+// 🎲 dice_fx.js v21.0 — СВЕРХЛЁГКИЙ ЗАГРУЗЧИК (0 МС В ФОНЕ, 0 ЛИШНИХ СКАНОВ DOM!)
 // • 0 мс на F5 и 0 КБ при наведении мышкой: Three.js + dice_fx_3d.js грузятся ТОЛЬКО по клику!
 // • Точечные наблюдатели чата (WeakSet: каждое сообщение проверяется ровно 1 раз!)
 // • Кэш каталога скинов O(1) + синхрон 3D-бросков комнаты (только при активной сессии)
@@ -16,7 +16,7 @@
     img: 'assets/dice/dc_com_stone.webp', hasPedestal: true, glow: '#9ca3af'
   };
 
-  let savedThrowPower = 'normal', savedLightPreset = 'standard', savedSoundOn = true, savedSyncRolls = true;
+  let savedThrowPower = 'normal', savedLightPreset = 'standard', savedSoundOn = true, savedSyncRolls = true, savedTrayId = 'classic_oak';
   try {
     const sp = localStorage.getItem('dnd_dice_throw_power_v1');
     if (['light', 'normal', 'strong'].includes(sp)) savedThrowPower = sp;
@@ -26,6 +26,8 @@
     if (sx === '0' || sx === 'false') savedSoundOn = false;
     const sy = localStorage.getItem('dnd_dice_room_sync_v1');
     if (sy === '0' || sy === 'false') savedSyncRolls = false;
+    const stId = localStorage.getItem('dnd_dice_tray_skin_v1');
+    if (stId && /^[a-z0-9_]{3,36}$/.test(stId)) savedTrayId = stId;
   } catch (e) {}
 
   window._dfxClientId = window._dfxClientId || ('dc_' + Math.random().toString(36).slice(2, 10));
@@ -33,18 +35,18 @@
     sides: 20, count: 1, mod: 0, mode: 'normal',
     throwPower: savedThrowPower, lightPreset: savedLightPreset,
     soundOn: savedSoundOn, syncRolls: savedSyncRolls,
-    postToChat: true, gmSecret: false, showSkinPicker: false,
+    trayId: savedTrayId, postToChat: true, gmSecret: false, showSkinPicker: false, showTrayPicker: false,
     skinFilter: 'all', formulaDraft: '', inspectSides: 20,
     inspectViewMode: '3d', inspectAutoSpin: true, inspectShowAura: true,
     history: []
   }, window._diceState || {});
 
   const _me = document.currentScript || document.querySelector('script[src*="dice_fx.js"]');
-  let _baseDir = '', _verQ = '?v=31';
+  let _baseDir = '', _verQ = '?v=33';
   if (_me && _me.src) {
     const qIdx = _me.src.indexOf('?');
     const clean = qIdx >= 0 ? _me.src.slice(0, qIdx) : _me.src;
-    _verQ = qIdx >= 0 ? _me.src.slice(qIdx) : '?v=31';
+    _verQ = qIdx >= 0 ? _me.src.slice(qIdx) : '?v=33';
     const sl = clean.lastIndexOf('/');
     _baseDir = sl >= 0 ? clean.slice(0, sl + 1) : '';
   }
@@ -194,6 +196,7 @@
 
   MAKE_LAZY('OPEN_DICE_TRAY', false);
   MAKE_LAZY('OPEN_DICE_INSPECT_MODAL', false);
+  MAKE_LAZY('OPEN_TRAY_INSPECT_MODAL', false);
   MAKE_LAZY('DICE_ROLL_VISUAL', true);
   MAKE_LAZY('DICE_TRAY_ROLL_NOW', true);
   MAKE_LAZY('DICE_QUICK_PRESET', true);
@@ -220,6 +223,11 @@
     window._diceState.syncRolls = !!val;
     try { localStorage.setItem('dnd_dice_room_sync_v1', val ? '1' : '0'); } catch (e) {}
     UPDATE_ROOM_DICE_SYNC();
+  };
+  window.DICE_SET_TRAY_SKIN = function(tid) {
+    const clean = (tid && /^[a-z0-9_]{3,36}$/.test(String(tid))) ? String(tid) : 'classic_oak';
+    window._diceState.trayId = clean;
+    try { localStorage.setItem('dnd_dice_tray_skin_v1', clean); } catch (e) {}
   };
 
   // ================================================================
@@ -305,6 +313,7 @@
       mode: data.mode || 'normal',
       label: data.label || '',
       throwPower: data.throwPower || 'normal',
+      trayOverride: data.trayId || '',
       skinOverride: skinObj,
       isRemote: true,
       remoteRaw: Array.isArray(data.raw) ? data.raw : null,

@@ -1,4 +1,4 @@
-// dice_fx_3d.js v20.2 — HD Crispness Fix (2x HiDPI DPR, 2000px Diffuse + 1360px PBR Maps, 16x Anisotropy, Zero d8 Stretch!)
+// dice_fx_3d.js v21.0 — Custom 3D Dice Trays & Dice Towers Collection 1 (5 Trays + Dragon & Cthulhu 3D Towers + Tower Drop Physics + 360° Tray Inspector!)
 (function INIT_DICE_FX_3D() {
 if (window.__DICE_FX_3D_LOADED) return;
 window.__DICE_FX_3D_LOADED = true;
@@ -18,6 +18,7 @@ let savedThrowPower = 'normal';
 let savedLightPreset = 'standard';
 let savedSoundOn = true;
 let savedSyncRolls = true;
+let savedTrayId = 'classic_oak';
 try {
 const sp = localStorage.getItem('dnd_dice_throw_power_v1');
 if (['light', 'normal', 'strong'].includes(sp)) savedThrowPower = sp;
@@ -27,7 +28,57 @@ const sx = localStorage.getItem('dnd_dice_sfx_v1');
 if (sx === '0' || sx === 'false') savedSoundOn = false;
 const sy = localStorage.getItem('dnd_dice_room_sync_v1');
 if (sy === '0' || sy === 'false') savedSyncRolls = false;
+const stId = localStorage.getItem('dnd_dice_tray_skin_v1');
+if (stId && /^[a-z0-9_]{3,36}$/.test(stId)) savedTrayId = stId;
 } catch (e) {}
+const TRAY_SKINS_CATALOG = [
+{
+id: 'classic_oak', name: 'Классический дуб', type: 'tray', rarity: 'common',
+icon: '🪵', accent: '#d2b278', bgGrad: 'linear-gradient(135deg,#294a3b 0%,#14261f 55%,#3b2213 100%)',
+desc: 'Полированный орех, изумрудный бархат и латунные уголки'
+},
+{
+id: 'travel_leather', name: 'Походная кожа', type: 'tray', rarity: 'uncommon',
+icon: '🥾', accent: '#d99b52', bgGrad: 'linear-gradient(135deg,#6e4023 0%,#3a1f10 60%,#211108 100%)',
+desc: 'Прошитая седельная кожа с розой ветров и кованой медью'
+},
+{
+id: 'marble_temple', name: 'Мраморный храм', type: 'tray', rarity: 'rare',
+icon: '🏛️', accent: '#fde68a', bgGrad: 'linear-gradient(135deg,#e2ded5 0%,#9e978b 55%,#4f4330 100%)',
+desc: 'Белый мрамор с золотой инкрустацией и античными колоннами'
+},
+{
+id: 'frozen_lake', name: 'Замёрзшее озеро', type: 'tray', rarity: 'epic',
+icon: '❄️', accent: '#38bdf8', bgGrad: 'linear-gradient(135deg,#67e8f9 0%,#0c4a6e 55%,#082032 100%)',
+desc: 'Треснувший глянцевый лёд с бирюзовым сиянием и 3D-кристаллами'
+},
+{
+id: 'star_chart', name: 'Звёздная карта', type: 'tray', rarity: 'epic',
+icon: '🌌', accent: '#a78bfa', bgGrad: 'linear-gradient(135deg,#312e81 0%,#130f33 55%,#070514 100%)',
+desc: 'Космический атлас созвездий, золотые кольца и парящие звёзды'
+},
+{
+id: 'dragon_tower', name: 'Башня Дракона', type: 'tower', towerTheme: 'dragon', rarity: 'legendary',
+icon: '🐉', accent: '#fb923c', bgGrad: 'linear-gradient(135deg,#9a3412 0%,#3b1008 55%,#140706 100%)',
+desc: 'Обсидиановая башня: кубы падают сверху и вылетают из огненной пасти дракона'
+},
+{
+id: 'cthulhu_tower', name: 'Башня Ктулху', type: 'tower', towerTheme: 'cthulhu', rarity: 'mythic',
+icon: '🐙', accent: '#2dd4bf', bgGrad: 'linear-gradient(135deg,#115e59 0%,#1e1b4b 55%,#061318 100%)',
+desc: 'Монолит Р’льеха с 6 шевелящимися 3D-щупальцами и порталом Ока Бездны'
+}
+];
+function GET_TRAY_SKIN_BY_ID(tid) {
+const key = String(tid || (window._diceState && window._diceState.trayId) || 'classic_oak');
+return TRAY_SKINS_CATALOG.find(t => t.id === key) || TRAY_SKINS_CATALOG[0];
+}
+window.DICE_GET_TRAY_CATALOG = () => TRAY_SKINS_CATALOG.slice();
+window.DICE_SET_TRAY_SKIN = function(tid) {
+const found = GET_TRAY_SKIN_BY_ID(tid);
+window._diceState.trayId = found.id;
+try { localStorage.setItem('dnd_dice_tray_skin_v1', found.id); } catch (e) {}
+RENDER_DICE_TRAY_IF_OPEN();
+};
 window._dfxClientId = window._dfxClientId || ('dc_' + Math.random().toString(36).slice(2, 10));
 window._diceState = Object.assign({
 sides: 20,
@@ -38,9 +89,11 @@ throwPower: savedThrowPower,
 lightPreset: savedLightPreset,
 soundOn: savedSoundOn,
 syncRolls: savedSyncRolls,
+trayId: savedTrayId,
 postToChat: true,
 gmSecret: false,
 showSkinPicker: false,
+showTrayPicker: false,
 skinFilter: 'all',
 formulaDraft: '',
 inspectSides: 20,
@@ -128,7 +181,7 @@ const s = (typeof window.GET_SESSION === 'function') ? window.GET_SESSION() : nu
 if (s && s.role === 'gm') return uNm || 'Мастер';
 return charNm || uNm || 'Игрок';
 }
-function BROADCAST_ROOM_ROLL(rec, skin, throwPower) {
+function BROADCAST_ROOM_ROLL(rec, skin, throwPower, trayId) {
 if (!IS_IN_SESSION() || rec.isSecret || window._diceState.syncRolls === false) return;
 const rk = GET_ROOM_SYNC_KEY_3D();
 if (!rk) return;
@@ -145,6 +198,7 @@ mode: rec.mode,
 raw: rec.raw,
 label: rec.label || '',
 throwPower: throwPower || 'normal',
+trayId: trayId || (window._diceState && window._diceState.trayId) || 'classic_oak',
 skinId: (skin && skin.id) || 'dc_com_stone',
 skinName: (skin && skin.name) || 'Кость',
 skinRarity: (skin && skin.rarity) || 'common',
@@ -6595,6 +6649,840 @@ group.add(rivet);
 }
 return group;
 }
+const TRAY_STYLE_TEX_CACHE = {};
+function GET_TRAY_SKIN_TEXTURES(THREE, trayId) {
+if (TRAY_STYLE_TEX_CACHE[trayId]) return TRAY_STYLE_TEX_CACHE[trayId];
+const maxAniso = (ENGINE && ENGINE.renderer && ENGINE.renderer.capabilities)
+? Math.min(16, ENGINE.renderer.capabilities.getMaxAnisotropy() || 8) : 8;
+const mkTex = (cv, isColor, repeat = false) => {
+const t = new THREE.CanvasTexture(cv);
+if (isColor) t.encoding = THREE.sRGBEncoding;
+t.generateMipmaps = true;
+t.minFilter = THREE.LinearMipmapLinearFilter;
+t.magFilter = THREE.LinearFilter;
+t.anisotropy = maxAniso;
+if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; }
+return t;
+};
+const drawOct = (ctx2, cx, cy, r, col, lw) => {
+ctx2.strokeStyle = col; ctx2.lineWidth = lw;
+ctx2.beginPath();
+for (let k = 0; k < 8; k++) {
+const a = (Math.PI / 8) + k * (Math.PI / 4);
+const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+if (k === 0) ctx2.moveTo(px, py); else ctx2.lineTo(px, py);
+}
+ctx2.closePath(); ctx2.stroke();
+};
+
+const fCv = document.createElement('canvas'); fCv.width = 768; fCv.height = 768;
+const fc = fCv.getContext('2d');
+const fbCv = document.createElement('canvas'); fbCv.width = 512; fbCv.height = 512;
+const fbc = fbCv.getContext('2d');
+fbc.fillStyle = '#808080'; fbc.fillRect(0, 0, 512, 512);
+const feCv = document.createElement('canvas'); feCv.width = 512; feCv.height = 512;
+const fec = feCv.getContext('2d');
+fec.fillStyle = '#000000'; fec.fillRect(0, 0, 512, 512);
+let hasFloorEm = false;
+
+const wCv = document.createElement('canvas'); wCv.width = 512; wCv.height = 256;
+const wc = wCv.getContext('2d');
+const wbCv = document.createElement('canvas'); wbCv.width = 512; wbCv.height = 256;
+const wbc = wbCv.getContext('2d');
+wbc.fillStyle = '#808080'; wbc.fillRect(0, 0, 512, 256);
+
+let s = 4219;
+for (let i = 0; i < trayId.length; i++) s = (s * 31 + trayId.charCodeAt(i)) % 2147483647;
+const rnd = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+
+if (trayId === 'travel_leather') {
+const g = fc.createRadialGradient(384, 384, 24, 384, 384, 420);
+g.addColorStop(0, '#6b3e22'); g.addColorStop(0.62, '#4a2915'); g.addColorStop(1, '#261309');
+fc.fillStyle = g; fc.fillRect(0, 0, 768, 768);
+for (let i = 0; i < 1800; i++) {
+const x = rnd() * 768, y = rnd() * 768, r = 1.2 + rnd() * 2.8;
+fc.fillStyle = i % 2 === 0 ? 'rgba(215,155,105,0.055)' : 'rgba(14,6,2,0.14)';
+fc.beginPath(); fc.arc(x, y, r, 0, Math.PI * 2); fc.fill();
+fbc.fillStyle = i % 2 === 0 ? 'rgba(170,170,170,0.22)' : 'rgba(72,72,72,0.22)';
+fbc.fillRect(x * (512 / 768), y * (512 / 768), 2.5, 2.5);
+}
+// Carved compass rose
+fc.save(); fc.translate(384, 384);
+fc.strokeStyle = 'rgba(232,188,128,0.28)'; fc.lineWidth = 2.5;
+fc.beginPath(); fc.arc(0, 0, 210, 0, Math.PI * 2); fc.stroke();
+fc.beginPath(); fc.arc(0, 0, 178, 0, Math.PI * 2); fc.stroke();
+for (let k = 0; k < 8; k++) {
+const a = k * Math.PI / 4;
+const len = k % 2 === 0 ? 165 : 108;
+fc.fillStyle = k % 2 === 0 ? 'rgba(225,176,112,0.24)' : 'rgba(185,134,82,0.18)';
+fc.beginPath();
+fc.moveTo(0, 0);
+fc.lineTo(Math.cos(a - 0.14) * 34, Math.sin(a - 0.14) * 34);
+fc.lineTo(Math.cos(a) * len, Math.sin(a) * len);
+fc.lineTo(Math.cos(a + 0.14) * 34, Math.sin(a + 0.14) * 34);
+fc.closePath(); fc.fill(); fc.stroke();
+}
+fc.restore();
+fc.save(); fc.setLineDash([12, 9]);
+drawOct(fc, 384, 384, 332, 'rgba(236,204,158,0.68)', 3.2);
+fc.restore();
+drawOct(fbc, 256, 256, 222, '#f0f0f0', 3.5);
+const wg = wc.createLinearGradient(0, 0, 0, 256);
+wg.addColorStop(0, '#4d2b16'); wg.addColorStop(0.5, '#331b0d'); wg.addColorStop(1, '#1f0f06');
+wc.fillStyle = wg; wc.fillRect(0, 0, 512, 256);
+for (let i = 0; i < 650; i++) {
+wc.fillStyle = i % 2 === 0 ? 'rgba(205,150,105,0.06)' : 'rgba(10,4,1,0.16)';
+wc.fillRect(rnd() * 512, rnd() * 256, 3, 2);
+}
+wc.save(); wc.setLineDash([10, 8]); wc.strokeStyle = 'rgba(235,198,148,0.58)'; wc.lineWidth = 2.4;
+wc.beginPath(); wc.moveTo(0, 42); wc.lineTo(512, 42); wc.moveTo(0, 214); wc.lineTo(512, 214); wc.stroke();
+wc.restore();
+} else if (trayId === 'marble_temple') {
+const g = fc.createRadialGradient(384, 384, 30, 384, 384, 430);
+g.addColorStop(0, '#f4f1ea'); g.addColorStop(0.58, '#dfd9cd'); g.addColorStop(1, '#b8b0a0');
+fc.fillStyle = g; fc.fillRect(0, 0, 768, 768);
+for (let v = 0; v < 26; v++) {
+let px = rnd() * 768, py = rnd() * 768;
+const isGold = v % 5 === 0;
+fc.strokeStyle = isGold ? 'rgba(198,160,78,0.34)' : 'rgba(95,90,82,0.16)';
+fc.lineWidth = isGold ? 1.8 : (1.2 + rnd() * 2.8);
+fc.beginPath(); fc.moveTo(px, py);
+for (let st = 0; st < 7; st++) { px += (rnd() - 0.35) * 140; py += (rnd() - 0.5) * 110; fc.lineTo(px, py); }
+fc.stroke();
+}
+drawOct(fc, 384, 384, 336, '#c9a048', 7);
+drawOct(fc, 384, 384, 316, 'rgba(196,154,68,0.65)', 2.4);
+fc.strokeStyle = 'rgba(198,158,72,0.55)'; fc.lineWidth = 3.2;
+fc.beginPath(); fc.arc(384, 384, 200, 0, Math.PI * 2); fc.stroke();
+fc.lineWidth = 1.8;
+fc.beginPath(); fc.arc(384, 384, 174, 0, Math.PI * 2); fc.stroke();
+for (let k = 0; k < 24; k++) {
+const a = (Math.PI * 2 * k) / 24;
+fc.beginPath();
+fc.moveTo(384 + Math.cos(a) * 174, 384 + Math.sin(a) * 174);
+fc.lineTo(384 + Math.cos(a) * 200, 384 + Math.sin(a) * 200);
+fc.stroke();
+}
+drawOct(fbc, 256, 256, 224, '#444444', 5);
+const wg = wc.createLinearGradient(0, 0, 0, 256);
+wg.addColorStop(0, '#ebe7de'); wg.addColorStop(0.5, '#d5cfc2'); wg.addColorStop(1, '#afa89a');
+wc.fillStyle = wg; wc.fillRect(0, 0, 512, 256);
+for (let v = 0; v < 14; v++) {
+wc.strokeStyle = v % 3 === 0 ? 'rgba(198,160,78,0.28)' : 'rgba(88,82,76,0.18)'; wc.lineWidth = 1.6;
+wc.beginPath(); wc.moveTo(rnd() * 512, 0); wc.bezierCurveTo(rnd() * 512, 85, rnd() * 512, 170, rnd() * 512, 256); wc.stroke();
+}
+} else if (trayId === 'frozen_lake') {
+hasFloorEm = true;
+const g = fc.createRadialGradient(384, 384, 24, 384, 384, 430);
+g.addColorStop(0, '#4cb8de'); g.addColorStop(0.45, '#19648a'); g.addColorStop(0.82, '#0c3352'); g.addColorStop(1, '#061a2e');
+fc.fillStyle = g; fc.fillRect(0, 0, 768, 768);
+const eg = fec.createRadialGradient(256, 256, 12, 256, 256, 240);
+eg.addColorStop(0, 'rgba(56,216,255,0.42)'); eg.addColorStop(0.65, 'rgba(14,116,164,0.16)'); eg.addColorStop(1, 'rgba(0,0,0,0)');
+fec.fillStyle = eg; fec.fillRect(0, 0, 512, 512);
+for (let k = 0; k < 22; k++) {
+let px = 384 + (rnd() - 0.5) * 440, py = 384 + (rnd() - 0.5) * 440;
+const ang = rnd() * Math.PI * 2;
+fc.strokeStyle = 'rgba(226,249,255,0.68)'; fc.lineWidth = 1.4 + rnd() * 1.8;
+fbc.strokeStyle = '#181818'; fbc.lineWidth = 2.6;
+fec.strokeStyle = 'rgba(140,240,255,0.58)'; fec.lineWidth = 1.8;
+fc.beginPath(); fbc.beginPath(); fec.beginPath();
+fc.moveTo(px, py); fbc.moveTo(px * (512 / 768), py * (512 / 768)); fec.moveTo(px * (512 / 768), py * (512 / 768));
+for (let st = 0; st < 5; st++) {
+const len = 36 + rnd() * 68;
+const a2 = ang + (rnd() - 0.5) * 0.72;
+px += Math.cos(a2) * len; py += Math.sin(a2) * len;
+fc.lineTo(px, py); fbc.lineTo(px * (512 / 768), py * (512 / 768)); fec.lineTo(px * (512 / 768), py * (512 / 768));
+}
+fc.stroke(); fbc.stroke(); fec.stroke();
+}
+drawOct(fc, 384, 384, 334, 'rgba(210,248,255,0.72)', 5);
+const wg = wc.createLinearGradient(0, 0, 0, 256);
+wg.addColorStop(0, '#4f6d82'); wg.addColorStop(0.5, '#243a4d'); wg.addColorStop(1, '#12202e');
+wc.fillStyle = wg; wc.fillRect(0, 0, 512, 256);
+for (let i = 0; i < 420; i++) {
+wc.fillStyle = i % 3 === 0 ? 'rgba(220,248,255,0.16)' : 'rgba(8,20,34,0.22)';
+wc.fillRect(rnd() * 512, rnd() * 256, 3 + rnd() * 5, 2);
+}
+} else if (trayId === 'star_chart') {
+hasFloorEm = true;
+const g = fc.createRadialGradient(384, 384, 24, 384, 384, 430);
+g.addColorStop(0, '#1e1b52'); g.addColorStop(0.55, '#0e0c2e'); g.addColorStop(1, '#050412');
+fc.fillStyle = g; fc.fillRect(0, 0, 768, 768);
+for (let n = 0; n < 7; n++) {
+const nx = 180 + rnd() * 408, ny = 180 + rnd() * 408, nr = 90 + rnd() * 130;
+const ng = fc.createRadialGradient(nx, ny, 4, nx, ny, nr);
+ng.addColorStop(0, n % 2 === 0 ? 'rgba(124,58,237,0.22)' : 'rgba(37,99,235,0.22)');
+ng.addColorStop(1, 'rgba(0,0,0,0)');
+fc.fillStyle = ng; fc.beginPath(); fc.arc(nx, ny, nr, 0, Math.PI * 2); fc.fill();
+}
+// Astrolabe circles & zodiac ticks
+[326, 286, 214, 134].forEach((r, idx) => {
+fc.strokeStyle = idx < 2 ? 'rgba(238,200,112,0.68)' : 'rgba(147,197,253,0.34)';
+fc.lineWidth = idx === 0 ? 3.2 : 1.6;
+fc.beginPath(); fc.arc(384, 384, r, 0, Math.PI * 2); fc.stroke();
+fec.strokeStyle = idx < 2 ? 'rgba(245,204,104,0.48)' : 'rgba(120,180,255,0.28)';
+fec.lineWidth = idx === 0 ? 2.4 : 1.2;
+fec.beginPath(); fec.arc(256, 256, r * (512 / 768), 0, Math.PI * 2); fec.stroke();
+});
+for (let k = 0; k < 12; k++) {
+const a = (Math.PI * 2 * k) / 12;
+fc.strokeStyle = 'rgba(242,208,124,0.52)'; fc.lineWidth = 1.6;
+fc.beginPath();
+fc.moveTo(384 + Math.cos(a) * 286, 384 + Math.sin(a) * 286);
+fc.lineTo(384 + Math.cos(a) * 326, 384 + Math.sin(a) * 326);
+fc.stroke();
+}
+const stars = [];
+for (let i = 0; i < 120; i++) {
+const ang = rnd() * Math.PI * 2, rad = Math.sqrt(rnd()) * 320;
+const sx = 384 + Math.cos(ang) * rad, sy = 384 + Math.sin(ang) * rad;
+const sr = 0.9 + rnd() * 2.4;
+const col = i % 5 === 0 ? '#fde68a' : (i % 7 === 0 ? '#93c5fd' : '#ffffff');
+fc.fillStyle = col; fc.beginPath(); fc.arc(sx, sy, sr, 0, Math.PI * 2); fc.fill();
+fec.fillStyle = col; fec.beginPath(); fec.arc(sx * (512 / 768), sy * (512 / 768), sr * 0.9, 0, Math.PI * 2); fec.fill();
+if (i < 16) stars.push([sx, sy]);
+}
+fc.strokeStyle = 'rgba(196,181,253,0.42)'; fc.lineWidth = 1.2;
+for (let i = 0; i < stars.length - 1; i += 2) {
+fc.beginPath(); fc.moveTo(stars[i][0], stars[i][1]); fc.lineTo(stars[i + 1][0], stars[i + 1][1]); fc.stroke();
+}
+const wg = wc.createLinearGradient(0, 0, 0, 256);
+wg.addColorStop(0, '#1e2548'); wg.addColorStop(0.5, '#111630'); wg.addColorStop(1, '#080b1a');
+wc.fillStyle = wg; wc.fillRect(0, 0, 512, 256);
+wc.strokeStyle = 'rgba(235,198,112,0.52)'; wc.lineWidth = 2.4;
+wc.beginPath(); wc.moveTo(0, 34); wc.lineTo(512, 34); wc.moveTo(0, 222); wc.lineTo(512, 222); wc.stroke();
+} else if (trayId === 'dragon_tower') {
+hasFloorEm = true;
+const g = fc.createRadialGradient(384, 340, 24, 384, 384, 430);
+g.addColorStop(0, '#2a1612'); g.addColorStop(0.58, '#1a1110'); g.addColorStop(1, '#0d0909');
+fc.fillStyle = g; fc.fillRect(0, 0, 768, 768);
+for (let i = 0; i < 900; i++) {
+const x = rnd() * 768, y = rnd() * 768, r = 1.5 + rnd() * 4.5;
+fc.fillStyle = i % 2 === 0 ? 'rgba(90,64,54,0.12)' : 'rgba(4,2,2,0.34)';
+fc.fillRect(x, y, r, r);
+fbc.fillStyle = i % 2 === 0 ? 'rgba(185,185,185,0.28)' : 'rgba(50,50,50,0.32)';
+fbc.fillRect(x * (512 / 768), y * (512 / 768), r * 0.7, r * 0.7);
+}
+// Glowing magma fissures radiating from north dragon throat
+for (let k = 0; k < 14; k++) {
+let px = 384 + (rnd() - 0.5) * 260, py = 170 + rnd() * 260;
+const ang = Math.PI * 0.5 + (rnd() - 0.5) * 1.9;
+fc.strokeStyle = '#ea580c'; fc.lineWidth = 5.0; fc.lineCap = 'round';
+fbc.strokeStyle = '#121212'; fbc.lineWidth = 6.0;
+fec.strokeStyle = '#ff540c'; fec.lineWidth = 5.4;
+const pts = [[px, py]];
+for (let st = 0; st < 4; st++) {
+const a2 = ang + (rnd() - 0.5) * 0.85, len = 40 + rnd() * 68;
+px += Math.cos(a2) * len; py += Math.sin(a2) * len;
+pts.push([px, py]);
+}
+const drawPts = (ctx2, sc) => {
+ctx2.beginPath();
+pts.forEach((p, idx) => idx === 0 ? ctx2.moveTo(p[0] * sc, p[1] * sc) : ctx2.lineTo(p[0] * sc, p[1] * sc));
+ctx2.stroke();
+};
+drawPts(fc, 1); drawPts(fbc, 512 / 768); drawPts(fec, 512 / 768);
+fc.strokeStyle = '#fde047'; fc.lineWidth = 1.8; drawPts(fc, 1);
+fec.strokeStyle = '#ffe566'; fec.lineWidth = 2.0; drawPts(fec, 512 / 768);
+}
+drawOct(fc, 384, 384, 334, 'rgba(234,88,12,0.58)', 4.5);
+drawOct(fec, 256, 256, 222, 'rgba(255,96,20,0.55)', 3.5);
+const wg = wc.createLinearGradient(0, 0, 0, 256);
+wg.addColorStop(0, '#362320'); wg.addColorStop(0.5, '#1f1413'); wg.addColorStop(1, '#100a0a');
+wc.fillStyle = wg; wc.fillRect(0, 0, 512, 256);
+for (let i = 0; i < 380; i++) {
+wc.fillStyle = i % 3 === 0 ? 'rgba(130,88,72,0.12)' : 'rgba(6,3,3,0.30)';
+wc.fillRect(rnd() * 512, rnd() * 256, 6 + rnd() * 14, 3 + rnd() * 6);
+}
+} else if (trayId === 'cthulhu_tower') {
+hasFloorEm = true;
+const g = fc.createRadialGradient(384, 350, 24, 384, 384, 430);
+g.addColorStop(0, '#13383b'); g.addColorStop(0.54, '#0c2129'); g.addColorStop(1, '#050d14');
+fc.fillStyle = g; fc.fillRect(0, 0, 768, 768);
+for (let i = 0; i < 820; i++) {
+const x = rnd() * 768, y = rnd() * 768, r = 2 + rnd() * 5;
+fc.fillStyle = i % 2 === 0 ? 'rgba(56,168,158,0.08)' : 'rgba(2,8,14,0.34)';
+fc.fillRect(x, y, r, r);
+fbc.fillStyle = i % 2 === 0 ? 'rgba(176,176,176,0.26)' : 'rgba(46,46,46,0.30)';
+fbc.fillRect(x * (512 / 768), y * (512 / 768), r * 0.7, r * 0.7);
+}
+// Non-Euclidean eldritch stone rings & bioluminescent glyphs
+fc.save(); fc.translate(384, 384); fec.save(); fec.translate(256, 256);
+[318, 252, 168].forEach((r, idx) => {
+fc.strokeStyle = idx === 1 ? 'rgba(168,85,247,0.52)' : 'rgba(45,212,191,0.58)';
+fc.lineWidth = idx === 0 ? 4.2 : 2.2;
+fc.beginPath(); fc.arc(0, 0, r, 0, Math.PI * 2); fc.stroke();
+fec.strokeStyle = idx === 1 ? 'rgba(168,85,247,0.52)' : 'rgba(45,212,191,0.62)';
+fec.lineWidth = idx === 0 ? 3.2 : 1.8;
+fec.beginPath(); fec.arc(0, 0, r * (512 / 768), 0, Math.PI * 2); fec.stroke();
+});
+for (let k = 0; k < 16; k++) {
+const a = (Math.PI * 2 * k) / 16;
+const x0 = Math.cos(a) * 260, y0 = Math.sin(a) * 260;
+const x1 = Math.cos(a + 0.14) * 308, y1 = Math.sin(a + 0.14) * 308;
+fc.strokeStyle = 'rgba(94,234,212,0.52)'; fc.lineWidth = 2.4;
+fc.beginPath(); fc.moveTo(x0, y0); fc.lineTo(x1, y1); fc.stroke();
+fec.strokeStyle = 'rgba(94,234,212,0.58)'; fec.lineWidth = 2.2;
+fec.beginPath(); fec.moveTo(x0 * (512 / 768), y0 * (512 / 768)); fec.lineTo(x1 * (512 / 768), y1 * (512 / 768)); fec.stroke();
+}
+fc.restore(); fec.restore();
+const wg = wc.createLinearGradient(0, 0, 0, 256);
+wg.addColorStop(0, '#1e3c42'); wg.addColorStop(0.5, '#11242b'); wg.addColorStop(1, '#081217');
+wc.fillStyle = wg; wc.fillRect(0, 0, 512, 256);
+for (let i = 0; i < 360; i++) {
+wc.fillStyle = i % 3 === 0 ? 'rgba(72,188,176,0.12)' : 'rgba(4,10,16,0.32)';
+wc.fillRect(rnd() * 512, rnd() * 256, 8 + rnd() * 16, 4 + rnd() * 6);
+}
+}
+const res = {
+floorMap: mkTex(fCv, true, false),
+floorBump: mkTex(fbCv, false, false),
+floorEm: hasFloorEm ? mkTex(feCv, true, false) : null,
+wallMap: mkTex(wCv, true, true),
+wallBump: mkTex(wbCv, false, true)
+};
+TRAY_STYLE_TEX_CACHE[trayId] = res;
+return res;
+}
+
+function BUILD_CUSTOM_TRAY_OR_TOWER(THREE, trayId, trayRadius = 3.55) {
+const cleanId = GET_TRAY_SKIN_BY_ID(trayId).id;
+if (cleanId === 'classic_oak') {
+const grp = BUILD_WOOD_VELVET_TRAY(THREE, trayRadius);
+return { id: cleanId, group: grp, isTower: false, towerTheme: null, hasAnim: false, update: () => {}, dispose: () => {} };
+}
+const group = new THREE.Group();
+const tex = GET_TRAY_SKIN_TEXTURES(THREE, cleanId);
+const ownedGeoms = [];
+const ownedMats = [];
+const trackG = g => { ownedGeoms.push(g); return g; };
+const trackM = m => { ownedMats.push(m); return m; };
+
+const cfgMap = {
+travel_leather: { fRough: 0.84, fMetal: 0.04, fEmInt: 0, wRough: 0.68, wMetal: 0.06, wCoat: 0.16, trimCol: 0xb87344, trimMet: 0.86, trimR: 0.28 },
+marble_temple:  { fRough: 0.18, fMetal: 0.06, fEmInt: 0, wRough: 0.20, wMetal: 0.06, wCoat: 0.85, trimCol: 0xe6c15a, trimMet: 0.94, trimR: 0.16 },
+frozen_lake:    { fRough: 0.08, fMetal: 0.05, fEmInt: 0.55, fCoat: 0.95, wRough: 0.36, wMetal: 0.14, wCoat: 0.45, trimCol: 0xbae6fd, trimMet: 0.35, trimR: 0.14, trimEm: 0x38bdf8, trimEmI: 0.35 },
+star_chart:     { fRough: 0.24, fMetal: 0.12, fEmInt: 0.72, fCoat: 0.78, wRough: 0.24, wMetal: 0.14, wCoat: 0.82, trimCol: 0xe8c468, trimMet: 0.94, trimR: 0.18 },
+dragon_tower:   { fRough: 0.72, fMetal: 0.10, fEmInt: 0.82, wRough: 0.48, wMetal: 0.24, wCoat: 0.24, trimCol: 0x5c3428, trimMet: 0.76, trimR: 0.30, trimEm: 0xff4500, trimEmI: 0.32 },
+cthulhu_tower:  { fRough: 0.54, fMetal: 0.12, fEmInt: 0.84, wRough: 0.44, wMetal: 0.18, wCoat: 0.32, trimCol: 0x265458, trimMet: 0.52, trimR: 0.32, trimEm: 0x14b8a6, trimEmI: 0.38 }
+};
+const cfg = cfgMap[cleanId] || cfgMap.travel_leather;
+
+const floorGeom = trackG(new THREE.CylinderGeometry(trayRadius, trayRadius, 0.18, 8));
+const floorMat = trackM(cfg.fCoat
+? new THREE.MeshPhysicalMaterial({
+map: tex.floorMap, bumpMap: tex.floorBump, bumpScale: 0.032,
+emissive: new THREE.Color(tex.floorEm ? '#ffffff' : '#000000'),
+emissiveMap: tex.floorEm || null, emissiveIntensity: cfg.fEmInt || 0,
+roughness: cfg.fRough, metalness: cfg.fMetal, clearcoat: cfg.fCoat, clearcoatRoughness: 0.12
+})
+: new THREE.MeshStandardMaterial({
+map: tex.floorMap, bumpMap: tex.floorBump, bumpScale: 0.035,
+emissive: new THREE.Color(tex.floorEm ? '#ffffff' : '#000000'),
+emissiveMap: tex.floorEm || null, emissiveIntensity: cfg.fEmInt || 0,
+roughness: cfg.fRough, metalness: cfg.fMetal
+}));
+const floor = new THREE.Mesh(floorGeom, floorMat);
+floor.position.y = -0.09;
+floor.rotation.y = Math.PI / 8;
+floor.receiveShadow = true;
+group.add(floor);
+
+const wallMat = trackM(new THREE.MeshPhysicalMaterial({
+map: tex.wallMap, bumpMap: tex.wallBump, bumpScale: 0.028,
+roughness: cfg.wRough, metalness: cfg.wMetal, clearcoat: cfg.wCoat || 0.2, clearcoatRoughness: 0.20
+}));
+const trimMat = trackM(new THREE.MeshStandardMaterial({
+color: cfg.trimCol, metalness: cfg.trimMet, roughness: cfg.trimR,
+emissive: new THREE.Color(cfg.trimEm || 0x000000), emissiveIntensity: cfg.trimEmI || 0
+}));
+
+const isTower = (cleanId === 'dragon_tower' || cleanId === 'cthulhu_tower');
+const sideLen = 2 * trayRadius * Math.sin(Math.PI / 8) + 0.34;
+const apothem = trayRadius * Math.cos(Math.PI / 8) + 0.17;
+const wallH = 0.66;
+const wallT = 0.40;
+const wallGeom = trackG(new THREE.BoxGeometry(sideLen, wallH, wallT));
+const lipGeom = trackG(new THREE.BoxGeometry(sideLen + 0.06, 0.10, wallT + 0.08));
+const trimGeom = trackG(new THREE.BoxGeometry(sideLen - 0.18, 0.048, 0.048));
+const cornerGeom = trackG(new THREE.CylinderGeometry(0.25, 0.28, wallH + 0.08, 8));
+const rivetGeom = trackG(new THREE.SphereGeometry(0.072, 10, 8));
+
+for (let k = 0; k < 8; k++) {
+// k === 4 is the north wall (sin(PI)=0, cos(PI)=-1 -> z = -apothem)
+if (isTower && k === 4) continue;
+const ang = k * (Math.PI / 4);
+const wall = new THREE.Mesh(wallGeom, wallMat);
+wall.position.set(Math.sin(ang) * apothem, wallH * 0.42, Math.cos(ang) * apothem);
+wall.rotation.y = ang;
+wall.castShadow = true; wall.receiveShadow = true;
+group.add(wall);
+const lip = new THREE.Mesh(lipGeom, wallMat);
+lip.position.set(Math.sin(ang) * apothem, wallH * 0.92, Math.cos(ang) * apothem);
+lip.rotation.y = ang;
+lip.castShadow = true; lip.receiveShadow = true;
+group.add(lip);
+const trim = new THREE.Mesh(trimGeom, trimMat);
+trim.position.set(Math.sin(ang) * (apothem - wallT * 0.48), 0.04, Math.cos(ang) * (apothem - wallT * 0.48));
+trim.rotation.y = ang;
+group.add(trim);
+const cAng = ang + Math.PI / 8;
+const cDist = trayRadius + 0.18;
+const corner = new THREE.Mesh(cornerGeom, trimMat);
+corner.position.set(Math.sin(cAng) * cDist, wallH * 0.44, Math.cos(cAng) * cDist);
+corner.castShadow = true; corner.receiveShadow = true;
+group.add(corner);
+const rivet = new THREE.Mesh(rivetGeom, trimMat);
+rivet.position.set(Math.sin(cAng) * cDist, wallH * 0.98, Math.cos(cAng) * cDist);
+group.add(rivet);
+}
+
+let hasAnim = false;
+let animUpdate = () => {};
+
+if (cleanId === 'marble_temple') {
+const colShaftG = trackG(new THREE.CylinderGeometry(0.14, 0.16, 0.62, 12));
+const colCapG = trackG(new THREE.BoxGeometry(0.36, 0.09, 0.36));
+const colBaseG = trackG(new THREE.CylinderGeometry(0.20, 0.22, 0.10, 12));
+for (let k = 0; k < 8; k++) {
+const cAng = k * (Math.PI / 4) + Math.PI / 8;
+const cDist = trayRadius + 0.18;
+const cx = Math.sin(cAng) * cDist, cz = Math.cos(cAng) * cDist;
+const shaft = new THREE.Mesh(colShaftG, wallMat);
+shaft.position.set(cx, wallH + 0.34, cz); shaft.castShadow = true;
+const base = new THREE.Mesh(colBaseG, trimMat);
+base.position.set(cx, wallH + 0.06, cz);
+const cap = new THREE.Mesh(colCapG, trimMat);
+cap.position.set(cx, wallH + 0.68, cz); cap.rotation.y = cAng;
+group.add(shaft, base, cap);
+}
+} else if (cleanId === 'frozen_lake') {
+hasAnim = true;
+const crysMat = trackM(new THREE.MeshPhysicalMaterial({
+color: 0xa5f3fc, emissive: 0x0ea5e9, emissiveIntensity: 0.48,
+roughness: 0.08, metalness: 0.06, clearcoat: 1.0, transparent: true, opacity: 0.88, flatShading: true
+}));
+const shardG = trackG(new THREE.ConeGeometry(0.18, 0.92, 5));
+for (let k = 0; k < 8; k++) {
+const cAng = k * (Math.PI / 4) + Math.PI / 8;
+const cDist = trayRadius + 0.16;
+const cx = Math.sin(cAng) * cDist, cz = Math.cos(cAng) * cDist;
+for (let sIdx = 0; sIdx < 3; sIdx++) {
+const sh = new THREE.Mesh(shardG, crysMat);
+const sc = sIdx === 0 ? 1.05 : (0.58 + sIdx * 0.14);
+const offA = cAng + (sIdx - 1) * 0.45;
+sh.position.set(cx + Math.cos(offA) * 0.12, wallH + 0.28 * sc, cz + Math.sin(offA) * 0.12);
+sh.scale.set(sc * 0.82, sc, sc * 0.82);
+sh.rotation.set((sIdx - 1) * 0.22, offA, (sIdx % 2 === 0 ? 1 : -1) * 0.24);
+sh.castShadow = true;
+group.add(sh);
+}
+}
+animUpdate = (dt, elapsed) => {
+crysMat.emissiveIntensity = 0.44 + Math.sin(elapsed * 2.1) * 0.14;
+};
+} else if (cleanId === 'star_chart') {
+hasAnim = true;
+const ringG = trackG(new THREE.TorusGeometry(trayRadius + 0.52, 0.042, 10, 72));
+const astroRing = new THREE.Mesh(ringG, trimMat);
+astroRing.rotation.x = Math.PI / 2;
+astroRing.position.y = wallH * 0.56;
+group.add(astroRing);
+const starTex = GET_EPIC_STAR_SPRITE(THREE);
+const spMatGold = trackM(new THREE.SpriteMaterial({ map: starTex, color: 0xfde68a, transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false }));
+const spMatBlue = trackM(new THREE.SpriteMaterial({ map: starTex, color: 0x93c5fd, transparent: true, opacity: 0.84, blending: THREE.AdditiveBlending, depthWrite: false }));
+const stars = [];
+for (let k = 0; k < 12; k++) {
+const a = (Math.PI * 2 * k) / 12;
+const sp = new THREE.Sprite(k % 2 === 0 ? spMatGold : spMatBlue);
+const sc = 0.34 + (k % 3) * 0.10;
+sp.scale.set(sc, sc, 1);
+sp.position.set(Math.cos(a) * (trayRadius + 0.48), wallH + 0.32 + (k % 3) * 0.24, Math.sin(a) * (trayRadius + 0.48));
+group.add(sp);
+stars.push({ sp, baseY: sp.position.y, baseS: sc, ph: k * 0.85, ang: a });
+}
+animUpdate = (dt, elapsed) => {
+astroRing.rotation.z += dt * 0.22;
+for (let i = 0; i < stars.length; i++) {
+const st = stars[i];
+const a = st.ang + elapsed * 0.16;
+st.sp.position.set(Math.cos(a) * (trayRadius + 0.48), st.baseY + Math.sin(elapsed * 2.2 + st.ph) * 0.10, Math.sin(a) * (trayRadius + 0.48));
+const sc = st.baseS * (0.76 + 0.32 * Math.sin(elapsed * 3.4 + st.ph));
+st.sp.scale.set(sc, sc, 1);
+}
+};
+} else if (cleanId === 'dragon_tower') {
+hasAnim = true;
+const towerGrp = new THREE.Group();
+towerGrp.position.set(0, 0, -3.22);
+group.add(towerGrp);
+
+const obsMat = trackM(new THREE.MeshPhysicalMaterial({
+map: tex.wallMap, bumpMap: tex.wallBump, bumpScale: 0.04,
+color: 0x261c1c, roughness: 0.36, metalness: 0.32, clearcoat: 0.36, flatShading: true
+}));
+const hornMat = trackM(new THREE.MeshStandardMaterial({
+color: 0x3b221a, emissive: 0x7c1d08, emissiveIntensity: 0.28, roughness: 0.28, metalness: 0.48
+}));
+const lavaMat = trackM(new THREE.MeshStandardMaterial({
+color: 0xff6a14, emissive: 0xff3c00, emissiveIntensity: 1.65, roughness: 0.16
+}));
+const eyeMat = trackM(new THREE.MeshBasicMaterial({ color: 0xffea61 }));
+const toothMat = trackM(new THREE.MeshStandardMaterial({ color: 0xe7dcc6, roughness: 0.34, metalness: 0.15 }));
+
+// Main tapered obsidian keep body (open top funnel & mouth exit at front!)
+const bodyG = trackG(new THREE.CylinderGeometry(0.96, 1.24, 3.05, 8));
+const bodyMesh = new THREE.Mesh(bodyG, obsMat);
+bodyMesh.position.set(0, 1.52, -0.18);
+bodyMesh.castShadow = true; bodyMesh.receiveShadow = true;
+towerGrp.add(bodyMesh);
+
+// Glowing top funnel rim (where dice drop in!)
+const crownG = trackG(new THREE.TorusGeometry(0.94, 0.14, 8, 8));
+const crownMesh = new THREE.Mesh(crownG, obsMat);
+crownMesh.rotation.x = Math.PI / 2;
+crownMesh.position.set(0, 3.06, -0.18);
+towerGrp.add(crownMesh);
+const funnelGlowG = trackG(new THREE.CircleGeometry(0.84, 8));
+const funnelGlow = new THREE.Mesh(funnelGlowG, lavaMat);
+funnelGlow.rotation.x = -Math.PI / 2;
+funnelGlow.position.set(0, 2.94, -0.18);
+towerGrp.add(funnelGlow);
+
+// 8 castle battlements around the top crown
+const merlonG = trackG(new THREE.BoxGeometry(0.32, 0.34, 0.26));
+for (let m = 0; m < 8; m++) {
+const a = (Math.PI * 2 * m) / 8 + Math.PI / 8;
+const ml = new THREE.Mesh(merlonG, obsMat);
+ml.position.set(Math.cos(a) * 0.96, 3.24, -0.18 + Math.sin(a) * 0.96);
+ml.rotation.y = -a;
+ml.castShadow = true;
+towerGrp.add(ml);
+}
+
+// Twin side buttress wings framing the dragon mouth
+const wingG = trackG(new THREE.BoxGeometry(0.46, 1.85, 1.25));
+for (const side of [-1, 1]) {
+const bw = new THREE.Mesh(wingG, obsMat);
+bw.position.set(side * 1.18, 0.88, 0.14);
+bw.rotation.y = side * 0.26;
+bw.castShadow = true; bw.receiveShadow = true;
+towerGrp.add(bw);
+// Glowing magma rune slit on each buttress
+const slitG = trackG(new THREE.BoxGeometry(0.10, 1.12, 0.08));
+const slit = new THREE.Mesh(slitG, lavaMat);
+slit.position.set(side * 1.16, 1.05, 0.78);
+slit.rotation.y = side * 0.26;
+towerGrp.add(slit);
+}
+
+// Sculpted 3D Dragon Head archway facing +Z (dice shoot right out of its fiery maw!)
+const headGrp = new THREE.Group();
+headGrp.position.set(0, 1.18, 0.62);
+towerGrp.add(headGrp);
+
+// Upper cranium & brow
+const craniumG = trackG(new THREE.BoxGeometry(1.52, 0.66, 0.96));
+const cranium = new THREE.Mesh(craniumG, obsMat);
+cranium.position.set(0, 0.56, 0.05);
+cranium.castShadow = true;
+headGrp.add(cranium);
+
+// Sculpted dragon snout bridge
+const snoutG = trackG(new THREE.BoxGeometry(1.16, 0.38, 0.82));
+const snout = new THREE.Mesh(snoutG, obsMat);
+snout.position.set(0, 0.36, 0.68);
+snout.rotation.x = 0.08;
+snout.castShadow = true;
+headGrp.add(snout);
+
+// Nostril vents (glowing embers)
+const nosG = trackG(new THREE.SphereGeometry(0.08, 8, 6));
+for (const side of [-1, 1]) {
+const nos = new THREE.Mesh(nosG, lavaMat);
+nos.position.set(side * 0.32, 0.44, 1.06);
+headGrp.add(nos);
+}
+
+// Glowing molten amber dragon eyes + fierce brow ridges
+const browG = trackG(new THREE.BoxGeometry(0.46, 0.16, 0.48));
+const eyeG = trackG(new THREE.SphereGeometry(0.13, 10, 8));
+for (const side of [-1, 1]) {
+const brow = new THREE.Mesh(browG, hornMat);
+brow.position.set(side * 0.56, 0.72, 0.44);
+brow.rotation.set(0.14, side * 0.22, -side * 0.28);
+headGrp.add(brow);
+const eye = new THREE.Mesh(eyeG, eyeMat);
+eye.position.set(side * 0.56, 0.56, 0.48);
+eye.scale.set(1.2, 0.72, 0.8);
+headGrp.add(eye);
+}
+
+// Swept-back curved 3D dragon horns (4 horns: 2 grand main + 2 lower cheek horns)
+for (const side of [-1, 1]) {
+const mainCurve = new THREE.CatmullRomCurve3([
+new THREE.Vector3(side * 0.58, 0.80, -0.05),
+new THREE.Vector3(side * 1.06, 1.24, -0.35),
+new THREE.Vector3(side * 1.38, 1.82, -0.62),
+new THREE.Vector3(side * 1.18, 2.26, -0.78)
+]);
+const mhG = trackG(new THREE.TubeGeometry(mainCurve, 18, 0.14, 7, false));
+const pos = mhG.attributes.position, uv = mhG.attributes.uv;
+for (let i = 0; i < pos.count; i++) {
+const u = uv.getX(i), cp = mainCurve.getPoint(Math.min(1, Math.max(0, u)));
+const tp = Math.max(0.08, 1.0 - u * 0.90);
+pos.setXYZ(i, cp.x + (pos.getX(i) - cp.x) * tp, cp.y + (pos.getY(i) - cp.y) * tp, cp.z + (pos.getZ(i) - cp.z) * tp);
+}
+mhG.computeVertexNormals();
+const mh = new THREE.Mesh(mhG, hornMat);
+mh.castShadow = true;
+headGrp.add(mh);
+
+const cheekG = trackG(new THREE.ConeGeometry(0.11, 0.58, 6));
+const ch = new THREE.Mesh(cheekG, hornMat);
+ch.position.set(side * 0.88, 0.22, 0.16);
+ch.rotation.set(-0.45, 0, -side * 1.15);
+headGrp.add(ch);
+}
+
+// Upper fangs framing the mouth opening
+const fangG = trackG(new THREE.ConeGeometry(0.072, 0.28, 5));
+for (const fx of [-0.46, -0.22, 0.22, 0.46]) {
+const fg = new THREE.Mesh(fangG, toothMat);
+fg.position.set(fx, 0.12, 0.96);
+fg.rotation.x = Math.PI;
+headGrp.add(fg);
+}
+
+// Lower jaw ramp (angled downward into the tray!)
+const jawPivot = new THREE.Group();
+jawPivot.position.set(0, -0.82, 0.12);
+headGrp.add(jawPivot);
+const jawG = trackG(new THREE.BoxGeometry(1.32, 0.20, 0.95));
+const jawMesh = new THREE.Mesh(jawG, obsMat);
+jawMesh.position.set(0, -0.16, 0.52);
+jawMesh.rotation.x = 0.22;
+jawMesh.receiveShadow = true;
+jawPivot.add(jawMesh);
+for (const fx of [-0.48, 0.48]) {
+const lf = new THREE.Mesh(fangG, toothMat);
+lf.position.set(fx, -0.02, 0.88);
+jawPivot.add(lf);
+}
+
+// Glowing molten throat interior + flickering fire light
+const throatG = trackG(new THREE.PlaneGeometry(1.18, 0.96));
+const throatMesh = new THREE.Mesh(throatG, lavaMat);
+throatMesh.position.set(0, -0.34, 0.18);
+headGrp.add(throatMesh);
+
+const mawLight = new THREE.PointLight(0xff5a12, 1.35, 6.5);
+mawLight.position.set(0, 0.92, -2.18);
+group.add(mawLight);
+
+animUpdate = (dt, elapsed, burstK = 0) => {
+const pulse = 0.85 + Math.sin(elapsed * 4.2) * 0.18 + Math.sin(elapsed * 9.3) * 0.08 + burstK * 1.25;
+lavaMat.emissiveIntensity = 1.45 * pulse;
+mawLight.intensity = 1.25 * pulse;
+jawPivot.rotation.x = Math.sin(elapsed * 2.2) * 0.03 + burstK * 0.16;
+};
+} else if (cleanId === 'cthulhu_tower') {
+hasAnim = true;
+const towerGrp = new THREE.Group();
+towerGrp.position.set(0, 0, -3.22);
+group.add(towerGrp);
+
+const stoneMat = trackM(new THREE.MeshPhysicalMaterial({
+map: tex.wallMap, bumpMap: tex.wallBump, bumpScale: 0.045,
+color: 0x1a383e, roughness: 0.42, metalness: 0.18, clearcoat: 0.30, flatShading: true
+}));
+const tentacleMat = trackM(new THREE.MeshPhysicalMaterial({
+color: 0x164e52, emissive: 0x0d3d42, emissiveIntensity: 0.34,
+roughness: 0.26, metalness: 0.12, clearcoat: 0.62
+}));
+const suckerMat = trackM(new THREE.MeshStandardMaterial({
+color: 0x5eead4, emissive: 0x14b8a6, emissiveIntensity: 0.82, roughness: 0.22
+}));
+const eyeOrbMat = trackM(new THREE.MeshStandardMaterial({
+color: 0xfef08a, emissive: 0x2dd4bf, emissiveIntensity: 1.55, roughness: 0.08
+}));
+const pupilMat = trackM(new THREE.MeshBasicMaterial({ color: 0x090414 }));
+const portalMat = trackM(new THREE.ShaderMaterial({
+vertexShader: EPIC_FIELD_VERT,
+fragmentShader: `
+precision mediump float;
+varying vec2 vUv;
+uniform float uTime;
+uniform float uBurst;
+void main() {
+vec2 p = vUv * 2.0 - 1.0;
+float r = length(p);
+if (r > 1.0) discard;
+float ang = atan(p.y, p.x);
+float sw = ang + 3.8 / (r + 0.24) - uTime * (2.2 + uBurst * 2.5);
+float arms = pow(max(0.0001, 0.5 + 0.5 * sin(sw * 3.0)), 2.0);
+float dr = (r - 0.78) * 9.0;
+float rim = exp(-(dr * dr));
+vec3 col = mix(vec3(0.45, 0.12, 0.95), vec3(0.14, 0.94, 0.84), arms * 0.75 + rim * 0.6) * (1.0 + uBurst * 0.9);
+float a = smoothstep(1.0, 0.15, r) * (0.62 + 0.38 * arms + rim * 0.5);
+gl_FragColor = vec4(col, clamp(a, 0.0, 0.96));
+}
+`,
+customProgramCacheKey: () => 'dfx_cthulhu_portal',
+uniforms: { uTime: { value: 0 }, uBurst: { value: 0 } },
+transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending
+}));
+
+// Non-Euclidean stepped R'lyeh monolith spire
+const spireG = trackG(new THREE.CylinderGeometry(0.86, 1.32, 3.15, 6));
+const spire = new THREE.Mesh(spireG, stoneMat);
+spire.position.set(0, 1.56, -0.18);
+spire.castShadow = true; spire.receiveShadow = true;
+towerGrp.add(spire);
+
+// Tilted cyclopean crown blocks around the top drop funnel
+const crownBlkG = trackG(new THREE.BoxGeometry(0.44, 0.52, 0.30));
+for (let c = 0; c < 6; c++) {
+const a = (Math.PI * 2 * c) / 6;
+const cb = new THREE.Mesh(crownBlkG, stoneMat);
+cb.position.set(Math.cos(a) * 0.88, 3.16, -0.18 + Math.sin(a) * 0.88);
+cb.rotation.set((c % 2 === 0 ? 0.18 : -0.12), -a, 0.14);
+cb.castShadow = true;
+towerGrp.add(cb);
+}
+const topPortalG = trackG(new THREE.CircleGeometry(0.82, 24));
+const topPortal = new THREE.Mesh(topPortalG, portalMat);
+topPortal.rotation.x = -Math.PI / 2;
+topPortal.position.set(0, 3.04, -0.18);
+towerGrp.add(topPortal);
+
+// Archway portal at base facing +Z
+const archRingG = trackG(new THREE.TorusGeometry(0.76, 0.16, 8, 16, Math.PI));
+const archMesh = new THREE.Mesh(archRingG, stoneMat);
+archMesh.position.set(0, 0.24, 0.62);
+towerGrp.add(archMesh);
+const mouthPortalG = trackG(new THREE.CircleGeometry(0.74, 24));
+const mouthPortal = new THREE.Mesh(mouthPortalG, portalMat);
+mouthPortal.position.set(0, 0.58, 0.56);
+towerGrp.add(mouthPortal);
+
+// Pulsing Eldritch Eye above the portal!
+const eyeGrp = new THREE.Group();
+eyeGrp.position.set(0, 1.88, 0.82);
+const eyeLidG = trackG(new THREE.TorusGeometry(0.36, 0.085, 8, 18));
+const eyeLid = new THREE.Mesh(eyeLidG, tentacleMat);
+eyeLid.scale.set(1.28, 0.72, 0.8);
+const eyeBall = new THREE.Mesh(trackG(new THREE.SphereGeometry(0.28, 14, 12)), eyeOrbMat);
+eyeBall.scale.set(1.15, 0.70, 0.65);
+const pupil = new THREE.Mesh(trackG(new THREE.BoxGeometry(0.075, 0.34, 0.18)), pupilMat);
+pupil.position.z = 0.16;
+eyeGrp.add(eyeLid, eyeBall, pupil);
+towerGrp.add(eyeGrp);
+
+// 6 sculpted animated 3D tentacles wrapping the spire & reaching over the tray!
+const tentaclePivots = [];
+const tentSpecs = [
+{ x: -1.18, y: 0.42, z: 0.46, rotY: 0.55, sc: 1.05, ph: 0.0 },
+{ x:  1.18, y: 0.42, z: 0.46, rotY: -0.55, sc: 1.05, ph: 1.4 },
+{ x: -1.32, y: 1.48, z: 0.10, rotY: 0.92, sc: 0.92, ph: 2.6 },
+{ x:  1.32, y: 1.48, z: 0.10, rotY: -0.92, sc: 0.92, ph: 3.9 },
+{ x: -0.95, y: 2.48, z: -0.10, rotY: 0.72, sc: 0.78, ph: 4.8 },
+{ x:  0.95, y: 2.48, z: -0.10, rotY: -0.72, sc: 0.78, ph: 5.7 }
+];
+const tentCurve = new THREE.CatmullRomCurve3([
+new THREE.Vector3(0, 0, 0),
+new THREE.Vector3(0.26, 0.42, 0.48),
+new THREE.Vector3(0.56, 0.88, 0.72),
+new THREE.Vector3(0.32, 1.38, 0.98),
+new THREE.Vector3(0.08, 1.56, 1.24)
+]);
+const tentG = trackG(new THREE.TubeGeometry(tentCurve, 26, 0.165, 8, false));
+const tPos = tentG.attributes.position, tUv = tentG.attributes.uv;
+for (let i = 0; i < tPos.count; i++) {
+const u = tUv.getX(i), cp = tentCurve.getPoint(Math.min(1, Math.max(0, u)));
+const tp = Math.max(0.10, 1.0 - Math.pow(u, 1.15) * 0.88);
+tPos.setXYZ(i, cp.x + (tPos.getX(i) - cp.x) * tp, cp.y + (tPos.getY(i) - cp.y) * tp, cp.z + (tPos.getZ(i) - cp.z) * tp);
+}
+tentG.computeVertexNormals();
+const suckG = trackG(new THREE.SphereGeometry(0.048, 6, 6));
+
+tentSpecs.forEach((ts, idx) => {
+const piv = new THREE.Group();
+piv.position.set(ts.x, ts.y, ts.z);
+const side = ts.x < 0 ? -1 : 1;
+const mesh = new THREE.Mesh(tentG, tentacleMat);
+mesh.scale.set(side * ts.sc, ts.sc, ts.sc);
+mesh.castShadow = true;
+piv.add(mesh);
+// Bioluminescent suckers along the inner side
+for (let k = 1; k <= 4; k++) {
+const pt = tentCurve.getPoint(k * 0.20);
+const sk = new THREE.Mesh(suckG, suckerMat);
+sk.position.set(side * pt.x * ts.sc * 0.94, pt.y * ts.sc, pt.z * ts.sc + 0.06);
+sk.scale.setScalar(ts.sc * (1.1 - k * 0.16));
+piv.add(sk);
+}
+piv.rotation.y = ts.rotY;
+towerGrp.add(piv);
+tentaclePivots.push({ piv, baseRotY: ts.rotY, ph: ts.ph, side });
+});
+
+const abyssLight = new THREE.PointLight(0x2dd4bf, 1.35, 7.2);
+abyssLight.position.set(0, 1.25, -2.10);
+group.add(abyssLight);
+
+animUpdate = (dt, elapsed, burstK = 0) => {
+portalMat.uniforms.uTime.value = elapsed;
+portalMat.uniforms.uBurst.value = burstK;
+const spdMul = 1.0 + burstK * 1.4;
+for (let i = 0; i < tentaclePivots.length; i++) {
+const tp = tentaclePivots[i];
+tp.piv.rotation.z = Math.sin(elapsed * 1.85 * spdMul + tp.ph) * (0.11 + burstK * 0.12);
+tp.piv.rotation.x = Math.cos(elapsed * 1.45 * spdMul + tp.ph) * (0.09 + burstK * 0.10);
+}
+eyeOrbMat.emissiveIntensity = 1.35 + Math.sin(elapsed * 3.1) * 0.35 + burstK * 1.2;
+pupil.position.x = Math.sin(elapsed * 0.95) * 0.055;
+abyssLight.intensity = 1.25 + Math.sin(elapsed * 2.8) * 0.25 + burstK * 1.4;
+};
+}
+
+const dispose = () => {
+ownedGeoms.forEach(g => { try { g.dispose(); } catch (e) {} });
+ownedMats.forEach(m => { try { m.dispose(); } catch (e) {} });
+};
+return {
+id: cleanId, group, isTower,
+towerTheme: cleanId === 'dragon_tower' ? 'dragon' : (cleanId === 'cthulhu_tower' ? 'cthulhu' : null),
+hasAnim, update: animUpdate, dispose
+};
+}
+
+function ENSURE_ENGINE_TRAY(eng, trayId) {
+const cleanId = GET_TRAY_SKIN_BY_ID(trayId).id;
+if (eng.activeTrayObj && eng.activeTrayObj.id === cleanId) return eng.activeTrayObj;
+if (!eng.trayCache) eng.trayCache = new Map();
+if (eng.activeTrayObj && eng.activeTrayObj.group.parent === eng.trayRoot) {
+eng.trayRoot.remove(eng.activeTrayObj.group);
+}
+let obj = eng.trayCache.get(cleanId);
+if (!obj) {
+obj = BUILD_CUSTOM_TRAY_OR_TOWER(eng.THREE, cleanId, 3.55);
+if (eng.trayCache.size >= 4) {
+const oldK = eng.trayCache.keys().next().value;
+if (oldK && oldK !== cleanId) {
+const oldO = eng.trayCache.get(oldK);
+if (oldO) oldO.dispose();
+eng.trayCache.delete(oldK);
+}
+}
+eng.trayCache.set(cleanId, obj);
+}
+eng.trayRoot.add(obj.group);
+eng.activeTrayObj = obj;
+eng.renderer.shadowMap.needsUpdate = true;
+return obj;
+}
+
 function GET_OR_CREATE_ENGINE(THREE) {
 if (ENGINE) return ENGINE;
 let renderer;
@@ -6625,7 +7513,7 @@ keyLight.shadow.mapSize.width = shRes;
 keyLight.shadow.mapSize.height = shRes;
 keyLight.shadow.camera.near = 2;
 keyLight.shadow.camera.far = 24;
-const scDim = 5.2;
+const scDim = 6.2;
 keyLight.shadow.camera.left = -scDim; keyLight.shadow.camera.right = scDim;
 keyLight.shadow.camera.top = scDim; keyLight.shadow.camera.bottom = -scDim;
 keyLight.shadow.bias = -0.0012;
@@ -6636,8 +7524,8 @@ scene.add(rimLight);
 const elemPointLight = new THREE.PointLight(0xd2b278, 0.35, 9);
 elemPointLight.position.set(0, 2.3, 0.4);
 scene.add(elemPointLight);
-const trayGroup = BUILD_WOOD_VELVET_TRAY(THREE, 3.55);
-scene.add(trayGroup);
+const trayRoot = new THREE.Group();
+scene.add(trayRoot);
 const diceGroup = new THREE.Group();
 scene.add(diceGroup);
 const decalGroup = new THREE.Group();
@@ -6704,7 +7592,7 @@ const decalGeom = new THREE.PlaneGeometry(2.65, 2.65);
 ENGINE = {
 THREE, renderer, scene, envMap, camera, elemPointLight,
 keyLight, hemiLight: hemi, rimLight,
-trayGroup, diceGroup, decalGroup, liveFxGroup, decalGeom,
+trayRoot, activeTrayObj: null, trayCache: new Map(), diceGroup, decalGroup, liveFxGroup, decalGeom,
 pointsMesh, pGeom, pPos, pCol, maxPts,
 mistMesh, mGeom, mPos, mCol, maxMist,
 rafId: 0
@@ -7032,14 +7920,18 @@ tex.encoding = THREE.sRGBEncoding;
 DECAL_TEX_CACHE[key] = tex;
 return tex;
 }
-function SIMULATE_DICE_PHYSICS(THREE, diceSpecs, dieScale, matWeight = 'heavy', throwPower = 'normal') {
+function SIMULATE_DICE_PHYSICS(THREE, diceSpecs, dieScale, matWeight = 'heavy', throwPower = 'normal', trayMeta = null) {
 const dt = 1 / 120;
+const isTower = !!(trayMeta && trayMeta.isTower);
 const pwCfg = throwPower === 'strong'
 ? { maxSteps: 390, minSteps: 250, vMul: 2.65, spinMul: 2.25, rollDrag: 0.986, wallBAdd: 0.34, floorBAdd: 0.14, floorKeep: 0.88, hAdd: 1.15, throwDist: 1.95 }
 : (throwPower === 'light'
 ? { maxSteps: 110, minSteps: 65,  vMul: 0.55, spinMul: 0.75, rollDrag: 0.925, wallBAdd: -0.10, floorBAdd: -0.04, floorKeep: 0.72, hAdd: -0.45, throwDist: 0.92 }
 : { maxSteps: 230, minSteps: 140, vMul: 1.55, spinMul: 1.35, rollDrag: 0.968, wallBAdd: 0.18, floorBAdd: 0.05, floorKeep: 0.82, hAdd: 0.35, throwDist: 1.78 });
-const maxSteps = pwCfg.maxSteps;
+const n = diceSpecs.length;
+const towerExtraSteps = isTower ? (92 + Math.min(4, n - 1) * 11) : 0;
+const maxSteps = pwCfg.maxSteps + towerExtraSteps;
+const minStepsEff = pwCfg.minSteps + towerExtraSteps;
 const gravity = matWeight === 'heavy' ? -49.0 : (matWeight === 'light' ? -40.5 : -45.0);
 const floorBounce = Math.max(0.14, (matWeight === 'heavy' ? 0.24 : (matWeight === 'light' ? 0.32 : 0.28)) + pwCfg.floorBAdd);
 const wallBounce = Math.max(0.28, (matWeight === 'heavy' ? 0.46 : 0.50) + pwCfg.wallBAdd);
@@ -7049,11 +7941,38 @@ for (let k = 0; k < 8; k++) {
 const ang = k * (Math.PI / 4);
 walls.push({ nx: -Math.sin(ang), nz: -Math.cos(ang) });
 }
-const n = diceSpecs.length;
 const throwSide = Math.random() < 0.5 ? -1 : 1;
+const events = [];
 const bodies = diceSpecs.map((sp, i) => {
 const rad = dieScale * 0.90;
 const spread = (i - (n - 1) / 2) * (dieScale * 1.58);
+if (isTower) {
+const dropDelay = i * 0.085;
+const tEnter = dropDelay + 0.21;
+const tExit = tEnter + 0.34;
+const sx = (i - (n - 1) / 2) * 0.26 + (Math.random() - 0.5) * 0.14;
+if (i < 3) {
+events.push({ t: tEnter + 0.06, type: 'tower_clack', x: 0, z: -3.2, power: 0.65, dieIdx: i });
+events.push({ t: tEnter + 0.17, type: 'tower_clack', x: 0, z: -3.1, power: 0.80, dieIdx: i });
+events.push({ t: tEnter + 0.27, type: 'tower_clack', x: 0, z: -2.9, power: 0.92, dieIdx: i });
+}
+events.push({ t: tExit, type: 'tower_exit', x: sx, z: -2.18, power: 1.0, dieIdx: i });
+const launchMul = throwPower === 'strong' ? 1.38 : (throwPower === 'light' ? 0.72 : 1.05);
+return {
+x: sx, y: 5.15, z: -3.38,
+vx: (sx * 3.2 + (Math.random() - 0.5) * 2.2) * launchMul,
+vy: -(1.1 + Math.random() * 0.8),
+vz: (5.4 + Math.random() * 2.2) * launchMul,
+wx: (16 + Math.random() * 10) * pwCfg.spinMul,
+wy: ((Math.random() - 0.5) * 14) * pwCfg.spinMul,
+wz: ((Math.random() - 0.5) * 14) * pwCfg.spinMul,
+q: new THREE.Quaternion(),
+rad, restY: sp.restY,
+isTowerBody: true, dropDelay, tEnter, tExit, sx, exited: false,
+frames: [],
+lastFloorTime: -1, lastWallTime: -1
+};
+}
 let x = throwSide * (pwCfg.throwDist + Math.random() * 0.22) + spread * 0.42;
 let z = pwCfg.throwDist * 0.75 + Math.random() * 0.24 + spread * 0.22;
 const lenXZ = Math.hypot(x, z);
@@ -7072,19 +7991,47 @@ wy: ((Math.random() - 0.5) * 14) * pwCfg.spinMul,
 wz: ((Math.random() - 0.5) * 18 - 7) * pwCfg.spinMul,
 q: new THREE.Quaternion(),
 rad, restY: sp.restY,
+isTowerBody: false, exited: true,
 frames: [],
 lastFloorTime: -1, lastWallTime: -1
 };
 });
-const events = [];
 const tmpAxis = new THREE.Vector3();
 const tmpDq = new THREE.Quaternion();
 let finalStep = maxSteps - 1;
 for (let step = 0; step < maxSteps; step++) {
 const tSec = step * dt;
-let allCalm = step > pwCfg.minSteps;
+let allCalm = step > minStepsEff;
 for (let i = 0; i < n; i++) {
 const b = bodies[i];
+if (b.isTowerBody && tSec < b.tExit) {
+allCalm = false;
+if (tSec < b.dropDelay) {
+b.x = b.sx; b.y = 5.25; b.z = -3.38; b._hidden = true;
+} else if (tSec < b.tEnter) {
+const uD = (tSec - b.dropDelay) / Math.max(0.01, b.tEnter - b.dropDelay);
+b.x = b.sx * (1 - uD * 0.4);
+b.y = 5.15 - uD * uD * 2.25;
+b.z = -3.38;
+b._hidden = false;
+} else {
+b.x = b.sx * 0.5; b.y = 1.4; b.z = -3.15; b._hidden = true;
+}
+const wMagT = Math.hypot(b.wx, b.wy, b.wz);
+if (wMagT > 0.02) {
+tmpAxis.set(b.wx / wMagT, b.wy / wMagT, b.wz / wMagT);
+tmpDq.setFromAxisAngle(tmpAxis, wMagT * dt);
+b.q.premultiply(tmpDq).normalize();
+}
+continue;
+}
+if (b.isTowerBody && !b.exited) {
+b.exited = true;
+b._hidden = false;
+b.x = b.sx;
+b.y = Math.max(b.restY + 0.34, 0.78);
+b.z = -2.14;
+}
 b.vy += gravity * dt;
 b.x += b.vx * dt;
 b.y += b.vy * dt;
@@ -7111,6 +8058,10 @@ b.wy *= 0.91;
 }
 } else {
 b.vx *= 0.996; b.vz *= 0.996;
+}
+if (isTower && b.z < -2.14) {
+b.z = -2.14;
+if (b.vz < 0) b.vz = -b.vz * wallBounce;
 }
 for (let w = 0; w < 8; w++) {
 const wl = walls[w];
@@ -7142,7 +8093,9 @@ b.q.premultiply(tmpDq).normalize();
 }
 }
 for (let i = 0; i < n; i++) {
+if (!bodies[i].exited) continue;
 for (let j = i + 1; j < n; j++) {
+if (!bodies[j].exited) continue;
 const a = bodies[i], b = bodies[j];
 const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
 const dist = Math.hypot(dx, dy, dz) || 0.001;
@@ -7168,7 +8121,8 @@ events.push({ t: tSec, type: 'clack', x: (a.x + b.x) * 0.5, z: (a.z + b.z) * 0.5
 }
 for (let i = 0; i < n; i++) {
 const b = bodies[i];
-b.frames.push({ x: b.x, y: b.y, z: b.z, q: b.q.clone() });
+b.frames.push({ x: b.x, y: b.y, z: b.z, q: b.q.clone(), hidden: !!b._hidden });
+if (!b.exited) { allCalm = false; continue; }
 const spd = Math.hypot(b.vx, b.vy, b.vz) + Math.hypot(b.wx, b.wy, b.wz) * 0.14;
 if (spd > 0.22 || b.y > b.restY + 0.02) allCalm = false;
 }
@@ -7179,7 +8133,7 @@ const tracks = bodies.map((b, i) => {
 const qEndInv = b.frames[finalStep].q.clone().invert();
 const qOffset = qEndInv.multiply(diceSpecs[i].qTarget);
 const baked = b.frames.slice(0, finalStep + 1).map(fr => ({
-x: fr.x, y: fr.y, z: fr.z,
+x: fr.x, y: fr.y, z: fr.z, hidden: fr.hidden,
 q: fr.q.clone().multiply(qOffset).normalize()
 }));
 const last = baked[baked.length - 1];
@@ -7398,6 +8352,37 @@ color: #f3ead8; font-size: 0.80rem; font-weight: 700;
 padding: 6px 12px; border-radius: 10px;
 box-shadow: 0 8px 24px rgba(0,0,0,0.65);
 }
+.dfx7-tray-grid {
+display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+gap: 8px; max-height: 255px; overflow-y: auto; padding: 7px;
+background: var(--ui-panel2, #161412); border: 1px solid var(--ui-border, #3e372f); border-radius: 9px;
+}
+.dfx7-tray-tile {
+position: relative; background: var(--ui-panel, #221f1c); border: 1px solid var(--ui-border, #3e372f);
+border-radius: 9px; padding: 7px; text-align: left; cursor: pointer;
+display: flex; flex-direction: column; gap: 5px;
+transition: border-color 0.14s ease, transform 0.14s ease;
+}
+.dfx7-tray-tile:hover { border-color: var(--ui-accent, #d2b278); transform: translateY(-1px); }
+.dfx7-tray-tile.is-eq { border: 1.5px solid #4d7c58; background: rgba(77,124,88,0.16); }
+.dfx7-tray-thumb {
+position: relative; height: 54px; border-radius: 7px; overflow: hidden;
+display: flex; align-items: center; justify-content: center;
+font-size: 1.65rem; border: 1px solid rgba(255,255,255,0.12);
+box-shadow: inset 0 0 18px rgba(0,0,0,0.55);
+}
+.dfx7-tray-type {
+position: absolute; top: 4px; left: 5px;
+font-size: 0.60rem; font-weight: 800; padding: 1px 5px; border-radius: 5px;
+background: rgba(10,8,14,0.82); color: #f5e6c8; border: 1px solid rgba(255,255,255,0.16);
+}
+.dfx7-tray-eye {
+position: absolute; top: 4px; right: 4px; z-index: 3;
+padding: 2px 6px !important; font-size: 0.66rem !important;
+background: rgba(14,12,18,0.88) !important; border: 1px solid rgba(210,178,120,0.45) !important;
+color: #f3ead8 !important; border-radius: 6px !important;
+}
+.dfx7-tray-eye:hover { border-color: #fff !important; color: #fff !important; }
 `;
 document.head.appendChild(st);
 }
@@ -7646,12 +8631,265 @@ _inspect3dCleanup = null;
 }
 }
 function RESUME_INSPECT_3D_IF_OPEN() {
+const tm = document.getElementById('dice-tray-inspect-modal');
+if (tm && tm.classList.contains('active') && window._dfxInspectTrayId) {
+const thost = document.getElementById('dfx7-tray-3d-host');
+if (thost) MOUNT_TRAY_3D_INSPECT_STAGE(thost, window._dfxInspectTrayId);
+return;
+}
 const m = document.getElementById('dice-inspect-modal');
 if (m && m.classList.contains('active') && window._dfxInspectSkin && (window._diceState.inspectViewMode || '3d') === '3d') {
 const host = document.getElementById('dfx6-inspect-3d-host');
 if (host) MOUNT_INSPECT_3D_STAGE(host, window._dfxInspectSkin, window._diceState.inspectSides || 20);
 }
 }
+let _trayInspectState = { rotY: 0.35, rotX: 0.56, velX: 0, velY: 0, zoom: 11.4 };
+function CLOSE_TRAY_INSPECT_MODAL() {
+STOP_INSPECT_3D_STAGE();
+const m = document.getElementById('dice-tray-inspect-modal');
+if (m) m.classList.remove('active');
+}
+window.CLOSE_TRAY_INSPECT_MODAL = CLOSE_TRAY_INSPECT_MODAL;
+window.DICE_TRAY_INSPECT_ZOOM = function(delta) {
+_trayInspectState.zoom = Math.max(6.8, Math.min(18.5, (_trayInspectState.zoom || 11.4) + delta));
+};
+window.DICE_TRAY_INSPECT_RESET = function() {
+const isT = GET_TRAY_SKIN_BY_ID(window._dfxInspectTrayId).type === 'tower';
+_trayInspectState.rotY = isT ? 0.36 : 0.25;
+_trayInspectState.rotX = isT ? 0.44 : 0.62;
+_trayInspectState.velX = 0;
+_trayInspectState.velY = 0;
+_trayInspectState.zoom = isT ? 12.6 : 10.6;
+};
+async function MOUNT_TRAY_3D_INSPECT_STAGE(host, trayId) {
+STOP_INSPECT_3D_STAGE();
+if (!host || !host.isConnected) return;
+host.innerHTML = `<div style="display:flex; height:100%; align-items:center; justify-content:center; color:#bfb8ac; font-size:0.84rem;">🏟️ Загрузка 3D-арены...</div>`;
+const THREE = await ENSURE_THREE_LOADED();
+if (!THREE || !host.isConnected) return;
+if (document.getElementById('dice-fx-overlay')) return;
+const eng = GET_OR_CREATE_ENGINE(THREE);
+if (!eng) {
+host.innerHTML = `<div style="display:flex; height:100%; align-items:center; justify-content:center; color:#f87171; font-size:0.82rem;">WebGL недоступен</div>`;
+return;
+}
+cancelAnimationFrame(eng.rafId);
+
+if (!eng.trayInspectScene) {
+const tScene = new THREE.Scene();
+tScene.environment = eng.envMap;
+const tCam = new THREE.PerspectiveCamera(36, 16 / 9, 0.1, 60);
+const tHemi = new THREE.HemisphereLight(0xfff5e0, 0x161224, 0.68);
+const tKey = new THREE.DirectionalLight(0xffefd2, 1.38);
+tKey.position.set(-5.0, 9.2, 6.2);
+const tRim = new THREE.DirectionalLight(0x93c5fd, 0.64);
+tRim.position.set(5.4, 5.0, -5.2);
+tScene.add(tHemi, tKey, tRim);
+const tPivot = new THREE.Group();
+tScene.add(tPivot);
+eng.trayInspectScene = tScene;
+eng.trayInspectCamera = tCam;
+eng.trayInspectPivot = tPivot;
+}
+const tPivot = eng.trayInspectPivot;
+while (tPivot.children.length) tPivot.remove(tPivot.children[0]);
+
+const previewTray = BUILD_CUSTOM_TRAY_OR_TOWER(THREE, trayId, 3.55);
+previewTray.group.position.set(0, previewTray.isTower ? -0.65 : -0.15, previewTray.isTower ? 0.55 : 0);
+tPivot.add(previewTray.group);
+
+const defZoom = previewTray.isTower ? 12.6 : 10.6;
+if (_trayInspectState._lastId !== trayId) {
+_trayInspectState._lastId = trayId;
+_trayInspectState.rotY = previewTray.isTower ? 0.36 : 0.25;
+_trayInspectState.rotX = previewTray.isTower ? 0.44 : 0.62;
+_trayInspectState.velX = 0; _trayInspectState.velY = 0;
+_trayInspectState.zoom = defZoom;
+}
+
+host.innerHTML = '';
+host.appendChild(eng.renderer.domElement);
+const stageEl = document.getElementById('dfx7-tray-stage');
+let lastW = 0, lastH = 0;
+const syncSize = () => {
+const w = host.clientWidth || 540;
+const h = host.clientHeight || 320;
+lastW = w; lastH = h;
+eng.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+eng.renderer.setSize(w, h, false);
+eng.trayInspectCamera.aspect = w / Math.max(1, h);
+eng.trayInspectCamera.updateProjectionMatrix();
+};
+syncSize();
+
+let dragging = false, lastX = 0, lastY = 0, pinchDist = 0;
+const onDown = (e) => {
+if (e.target && e.target.closest && e.target.closest('.dfx-insp-pill-grp')) return;
+if (e.touches && e.touches.length === 2) {
+pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+dragging = false; return;
+}
+dragging = true;
+const pt = e.touches ? e.touches[0] : e;
+lastX = pt.clientX; lastY = pt.clientY;
+_trayInspectState.velX = 0; _trayInspectState.velY = 0;
+if (stageEl) stageEl.classList.add('is-dragging');
+};
+const onMove = (e) => {
+if (e.touches && e.touches.length === 2 && pinchDist > 0) {
+const nd = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+window.DICE_TRAY_INSPECT_ZOOM((pinchDist - nd) * 0.025);
+pinchDist = nd; return;
+}
+if (!dragging) return;
+const pt = e.touches ? e.touches[0] : e;
+const dx = pt.clientX - lastX, dy = pt.clientY - lastY;
+lastX = pt.clientX; lastY = pt.clientY;
+_trayInspectState.rotY += dx * 0.011;
+_trayInspectState.rotX = Math.max(0.14, Math.min(1.36, _trayInspectState.rotX + dy * 0.010));
+_trayInspectState.velY = dx * 0.007;
+_trayInspectState.velX = dy * 0.006;
+};
+const onUp = () => {
+dragging = false; pinchDist = 0;
+if (stageEl) stageEl.classList.remove('is-dragging');
+};
+const onWheel = (e) => {
+e.preventDefault();
+window.DICE_TRAY_INSPECT_ZOOM((e.deltaY > 0 ? 1 : -1) * 0.72);
+};
+const onDblClick = (e) => {
+if (e.target && e.target.closest && e.target.closest('.dfx-insp-pill-grp')) return;
+window.DICE_TRAY_INSPECT_RESET();
+};
+
+host.addEventListener('mousedown', onDown);
+window.addEventListener('mousemove', onMove);
+window.addEventListener('mouseup', onUp);
+host.addEventListener('touchstart', onDown, { passive: true });
+window.addEventListener('touchmove', onMove, { passive: true });
+window.addEventListener('touchend', onUp);
+host.addEventListener('wheel', onWheel, { passive: false });
+host.addEventListener('dblclick', onDblClick);
+window.addEventListener('resize', syncSize);
+
+let alive = true, lastT = 0, elapsed = 0, rafLocal = 0;
+const cleanup = () => {
+alive = false;
+cancelAnimationFrame(rafLocal);
+host.removeEventListener('mousedown', onDown);
+window.removeEventListener('mousemove', onMove);
+window.removeEventListener('mouseup', onUp);
+host.removeEventListener('touchstart', onDown);
+window.removeEventListener('touchmove', onMove);
+window.removeEventListener('touchend', onUp);
+host.removeEventListener('wheel', onWheel);
+host.removeEventListener('dblclick', onDblClick);
+window.removeEventListener('resize', syncSize);
+while (tPivot.children.length) tPivot.remove(tPivot.children[0]);
+previewTray.dispose();
+if (eng.renderer.domElement.parentElement === host) host.removeChild(eng.renderer.domElement);
+};
+_inspect3dCleanup = cleanup;
+
+const tick = (now) => {
+const mEl = document.getElementById('dice-tray-inspect-modal');
+if (!alive || !host.isConnected || !mEl || !mEl.classList.contains('active')) {
+cleanup();
+if (_inspect3dCleanup === cleanup) _inspect3dCleanup = null;
+return;
+}
+rafLocal = requestAnimationFrame(tick);
+if (document.hidden || document.getElementById('dice-fx-overlay')) { lastT = 0; return; }
+if (eng.renderer.domElement.parentElement !== host) return;
+if (host.clientWidth > 0 && (host.clientWidth !== lastW || host.clientHeight !== lastH)) syncSize();
+if (!lastT) { lastT = now; return; }
+const dt = Math.min(0.033, Math.max(0.001, (now - lastT) * 0.001));
+lastT = now;
+elapsed += dt;
+
+const autoOn = window._diceState.inspectAutoSpin !== false;
+const isMoving = dragging || autoOn || Math.abs(_trayInspectState.velX) > 0.0004 || Math.abs(_trayInspectState.velY) > 0.0004;
+if (!previewTray.hasAnim && !isMoving && elapsed > 0.25) return;
+if (!dragging) {
+if (autoOn) _trayInspectState.rotY += dt * 0.34;
+_trayInspectState.rotY += _trayInspectState.velY;
+_trayInspectState.rotX = Math.max(0.14, Math.min(1.36, _trayInspectState.rotX + _trayInspectState.velX));
+_trayInspectState.velX *= 0.90;
+_trayInspectState.velY *= 0.90;
+}
+tPivot.rotation.y = _trayInspectState.rotY;
+const dist = _trayInspectState.zoom || defZoom;
+const elev = _trayInspectState.rotX;
+eng.trayInspectCamera.position.set(0, Math.sin(elev) * dist, Math.cos(elev) * dist);
+eng.trayInspectCamera.lookAt(0, previewTray.isTower ? 0.45 : -0.1, 0);
+if (previewTray.hasAnim) previewTray.update(dt, elapsed, 0);
+eng.renderer.render(eng.trayInspectScene, eng.trayInspectCamera);
+};
+rafLocal = requestAnimationFrame(tick);
+}
+
+window.OPEN_TRAY_INSPECT_MODAL = function(trayId) {
+ENSURE_DICE_FX_CSS();
+STOP_INSPECT_3D_STAGE();
+const tSkin = GET_TRAY_SKIN_BY_ID(trayId);
+window._dfxInspectTrayId = tSkin.id;
+const rarLabels = { common: 'Обычный', uncommon: 'Необычный', rare: 'Редкий', epic: 'Эпический', legendary: 'Легендарный', mythic: 'Мифический' };
+const rarCols = { common: '#9ca3af', uncommon: '#4ade80', rare: '#38bdf8', epic: '#c084fc', legendary: '#fbbf24', mythic: '#ff4d8d' };
+const rCol = rarCols[tSkin.rarity] || '#d2b278';
+const isEq = (window._diceState.trayId || 'classic_oak') === tSkin.id;
+const autoSpin = window._diceState.inspectAutoSpin !== false;
+
+let m = document.getElementById('dice-tray-inspect-modal');
+if (!m) {
+m = document.createElement('div');
+m.className = 'modal'; m.id = 'dice-tray-inspect-modal'; m.style.zIndex = '96650';
+m.innerHTML = `<div class="modal-content" id="dice-tray-inspect-content" style="max-width:600px; width:96%; padding:16px 18px;"></div>`;
+m.addEventListener('click', e => { if (e.target === m) CLOSE_TRAY_INSPECT_MODAL(); });
+document.body.appendChild(m);
+}
+m.classList.add('active');
+const cont = document.getElementById('dice-tray-inspect-content');
+if (!cont) return;
+cont.innerHTML = `
+<div style="display:flex; justify-content:space-between; align-items:center; gap:8px; border-bottom:1px solid var(--ui-border,#3e372f); padding-bottom:9px; margin-bottom:11px;">
+<div style="text-align:left;">
+<div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap;">
+<b style="font-size:1.12rem; color:${tSkin.accent};">${tSkin.icon} ${ESC(tSkin.name)}</b>
+<span style="display:inline-flex; align-items:center; gap:4px; font-size:0.71rem; font-weight:700; padding:2px 8px; border-radius:7px; background:var(--ui-panel,#221f1c); border:1px solid var(--ui-border,#3e372f); color:var(--ui-text,#ddd);">
+<span style="width:7px; height:7px; border-radius:50%; background:${rCol}; display:inline-block;"></span>${tSkin.type === 'tower' ? '🏰 3D-Башня' : '🏟️ Лоток'} • ${rarLabels[tSkin.rarity] || 'Обычный'}
+</span>
+</div>
+<div style="font-size:0.77rem; color:var(--ui-muted,#aaa); margin-top:2px;">${ESC(tSkin.desc)}</div>
+</div>
+<button class="btn-small" onclick="CLOSE_TRAY_INSPECT_MODAL()">✕</button>
+</div>
+<div class="dfx6-inspect-stage is-3d" id="dfx7-tray-stage" style="height:330px;">
+<div class="dfx-insp-bar-top">
+<div class="dfx-insp-pill-grp">
+<span style="font-size:0.71rem; font-weight:700; color:#e6c88c; padding:2px 7px;">${tSkin.type === 'tower' ? '🏰 Осмотр 3D-башни' : '🏟️ Осмотр 3D-лотка'}</span>
+</div>
+<div class="dfx-insp-pill-grp">
+<button class="dfx-insp-btn ${autoSpin ? 'is-active' : ''}" onclick="window._diceState.inspectAutoSpin=!(window._diceState.inspectAutoSpin!==false); this.classList.toggle('is-active', window._diceState.inspectAutoSpin);">🔄 Авто</button>
+<button class="dfx-insp-btn" title="Приблизить" onclick="DICE_TRAY_INSPECT_ZOOM(-1.2)">+</button>
+<button class="dfx-insp-btn" title="Отдалить" onclick="DICE_TRAY_INSPECT_ZOOM(1.2)">−</button>
+<button class="dfx-insp-btn" title="Сбросить ракурс" onclick="DICE_TRAY_INSPECT_RESET()">↺</button>
+</div>
+</div>
+<div class="dfx6-inspect-3d-host" id="dfx7-tray-3d-host"></div>
+<div class="dfx-insp-hint">🖱️ Вращайте лоток / башню на 360° • Колёсико — зум • 2× клик — сброс</div>
+</div>
+<div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+<button class="btn-save" style="flex:1; min-width:190px; padding:10px 16px; font-size:0.94rem;" onclick="DICE_ROLL_VISUAL({ sides: 20, count: 1, mod: 0, trayOverride: '${tSkin.id}', isPreview: true, postToChat: false })">
+🎲 Тест 3D-броска (${tSkin.type === 'tower' ? 'спуск в башню' : 'в этом лотке'})
+</button>
+${isEq
+? `<button class="btn-small" disabled style="opacity:0.78;">✅ Выбрано</button>`
+: `<button class="btn-small btn-save" onclick="DICE_SET_TRAY_SKIN('${tSkin.id}'); OPEN_TRAY_INSPECT_MODAL('${tSkin.id}');">✨ Выбрать</button>`}
+</div>
+`;
+MOUNT_TRAY_3D_INSPECT_STAGE(document.getElementById('dfx7-tray-3d-host'), tSkin.id);
+};
 function CLOSE_DICE_INSPECT_MODAL() {
 STOP_INSPECT_3D_STAGE();
 const m = document.getElementById('dice-inspect-modal');
@@ -8301,7 +9539,22 @@ SFX_VOICE(ctx, bus, t0, 'triangle', 175 * rnd(), 58, 0.068, 0.19 * a, { atk: 0.0
 }
 };
 
-if (kind === 'wall') {
+if (kind === 'tower_clack') {
+SFX_VOICE(ctx, bus, now, 'triangle', 190 * rnd(), 78, 0.068, 0.22 * k, { atk: 0.001, wet: 0.48 });
+SFX_NOISE_HIT(ctx, bus, now, 0.036, 'bandpass', 720 * rnd(), 340, 3.0, 0.48 * k, { atk: 0.001, wet: 0.45 });
+playMaterialTransient(now + 0.003, 0.55, true);
+
+} else if (kind === 'tower_exit_dragon') {
+SFX_VOICE(ctx, bus, now, 'sine', 112, 34, 0.34, 0.26 * k, { atk: 0.005, wet: 0.52 });
+SFX_NOISE_HIT(ctx, bus, now, 0.42, 'bandpass', 420, 1450, 1.4, 0.46 * k, { atk: 0.02, wet: 0.50 });
+SFX_NOISE_HIT(ctx, bus, now, 0.26, 'highpass', 2400, 920, 1.2, 0.22 * k, { atk: 0.01, delay: 0.03, wet: 0.35 });
+
+} else if (kind === 'tower_exit_cthulhu') {
+SFX_VOICE(ctx, bus, now, 'sine', 160, 42, 0.44, 0.26 * k, { atk: 0.01, wet: 0.72 });
+SFX_VOICE(ctx, bus, now, 'triangle', 310, 148, 0.36, 0.095 * k, { atk: 0.015, lp: 720, wet: 0.80 });
+SFX_NOISE_HIT(ctx, bus, now, 0.46, 'bandpass', 1600, 320, 3.2, 0.32 * k, { atk: 0.02, wet: 0.74 });
+
+} else if (kind === 'wall') {
 SFX_VOICE(ctx, bus, now, 'triangle', 225 * rnd(), 82, 0.072, 0.24 * k, { atk: 0.001 });
 SFX_NOISE_HIT(ctx, bus, now, 0.038, 'bandpass', 640 * rnd(), 290, 3.2, 0.56 * k, { atk: 0.001 });
 SFX_NOISE_HIT(ctx, bus, now, 0.018, 'bandpass', 1550 * rnd(), 820, 2.6, 0.28 * k, { atk: 0.001 });
@@ -8528,12 +9781,13 @@ sides, count, mod, mode, raw, kept, total, isNat20, isNat1,
 skinName: skin.name || 'Кость', label: isRemote ? (remoteRoller + (label ? ' • ' + label : '')) : label, isGm, isSecret,
 time: `${pad(nowD.getHours())}:${pad(nowD.getMinutes())}:${pad(nowD.getSeconds())}`
 };
+const activeTraySkin = GET_TRAY_SKIN_BY_ID(opts.trayOverride || window._diceState.trayId);
 const throwPowerEff = opts.throwPower || window._diceState.throwPower || 'normal';
 if (!opts.isPreview && !isRemote) {
 window._diceState.history.unshift(rec);
 if (window._diceState.history.length > 25) window._diceState.history.length = 25;
 if (opts.postToChat && !isSecret) POST_ROLL_TO_CHAT(rec);
-if (!isSecret) BROADCAST_ROOM_ROLL(rec, skin, throwPowerEff);
+if (!isSecret) BROADCAST_ROOM_ROLL(rec, skin, throwPowerEff, activeTraySkin.id);
 if (typeof window.PP_ON_DICE_ROLL === 'function') {
 try { window.PP_ON_DICE_ROLL({ sides, raw, kept, total, isNat20, isNat1 }); } catch (e) {}
 }
@@ -8601,7 +9855,7 @@ ${critLine}
 Итог: <span style="color:${resCol};">${total}</span>${secretTag}
 </div>
 <div style="font-size:0.79rem; color:var(--ui-muted,#bbb); margin-top:3px;">
-${isRemote ? `<b style="color:#fff;">${isGm ? '👑 ' : ''}${ESC(remoteRoller)}</b> • ` : ''}${count}d${sides}${modTxt}${mode === 'adv' ? ' • Преим.' : (mode === 'dis' ? ' • Помеха' : '')}${rawTxt} • <b style="color:${accent};">${ESC(skin.name)}</b>
+${isRemote ? `<b style="color:#fff;">${isGm ? '👑 ' : ''}${ESC(remoteRoller)}</b> • ` : ''}${count}d${sides}${modTxt}${mode === 'adv' ? ' • Преим.' : (mode === 'dis' ? ' • Помеха' : '')}${rawTxt} • <b style="color:${accent};">${ESC(skin.name)}</b>${activeTraySkin.id !== 'classic_oak' ? ` • <span style="color:${activeTraySkin.accent};">${activeTraySkin.icon} ${ESC(activeTraySkin.name)}</span>` : ''}
 </div>
 </div>
 </div>
@@ -8622,6 +9876,7 @@ showResultBanner();
 return;
 }
 cancelAnimationFrame(eng.rafId);
+const trayObj = ENSURE_ENGINE_TRAY(eng, activeTraySkin.id);
 box.appendChild(eng.renderer.domElement);
 let baseFov = 37;
 const updateViewport = () => {
@@ -8695,7 +9950,7 @@ qTarget.premultiply(qYaw);
 return { mesh, qTarget, restY: targetFace.restYUnit * dieScale, dimmed: sp.dimmed, tier3d };
 });
 const throwPower = opts.throwPower || window._diceState.throwPower || 'normal';
-const sim = SIMULATE_DICE_PHYSICS(THREE, diceRuntime, dieScale, prof.matWeight || (prof.sfxMat === 'wood' ? 'light' : (prof.sfxMat === 'crystal' ? 'medium' : 'heavy')), throwPower);
+const sim = SIMULATE_DICE_PHYSICS(THREE, diceRuntime, dieScale, prof.matWeight || (prof.sfxMat === 'wood' ? 'light' : (prof.sfxMat === 'crystal' ? 'medium' : 'heavy')), throwPower, { isTower: trayObj.isTower, towerTheme: trayObj.towerTheme });
 const evFired = new Array(sim.events.length).fill(false);
 const activeShockwaves = [];
 const spawnEpicShockwave = (x, z, colHex, scaleMul = 1.0) => {
@@ -8983,12 +10238,14 @@ nextT: 0.12 + p * 0.10, life: 0
 }
 }
 }
-const camBase = new THREE.Vector3(0, 10.3, 6.7);
-const camLook = new THREE.Vector3(0, -0.35, 0.78);
+const camBase = trayObj.isTower ? new THREE.Vector3(0, 10.9, 8.6) : new THREE.Vector3(0, 10.3, 6.7);
+const camLook = trayObj.isTower ? new THREE.Vector3(0, 0.35, -0.20) : new THREE.Vector3(0, -0.35, 0.78);
+let towerBurstK = 0;
 diceRuntime.forEach((d, idx) => {
 const f0 = sim.tracks[idx].frames[0];
 d.mesh.position.set(f0.x, f0.y, f0.z);
 d.mesh.quaternion.copy(f0.q);
+d.mesh.visible = !f0.hidden;
 });
 const warmNodes = [];
 const warmMats = [];
@@ -9101,7 +10358,7 @@ while (eng.diceGroup.children.length) eng.diceGroup.remove(eng.diceGroup.childre
 if (eng.renderer.domElement.parentElement === box) box.removeChild(eng.renderer.domElement);
 };
 const hasAnimatedRollFx = !!(
-rarRank >= 4 || isNat20 || isNat1 || prof.takeoffLift > 0 ||
+trayObj.hasAnim || rarRank >= 4 || isNat20 || isNat1 || prof.takeoffLift > 0 ||
 (prof.mistType && prof.mistType !== 'none') ||
 (prof.live3dFx && prof.live3dFx !== 'none')
 );
@@ -9141,6 +10398,38 @@ spawn3DSparks(ev.x, ev.z, false, true);
 } else if (ev.type === 'clack') {
 PLAY_DICE_SFX('clack', prof, rar, ev.power);
 spawn3DSparks(ev.x, ev.z, false, false);
+} else if (ev.type === 'tower_clack') {
+PLAY_DICE_SFX('tower_clack', prof, rar, ev.power);
+towerBurstK = Math.max(towerBurstK, 0.42);
+shake = Math.max(shake, 0.032);
+} else if (ev.type === 'tower_exit') {
+PLAY_DICE_SFX(trayObj.towerTheme === 'cthulhu' ? 'tower_exit_cthulhu' : 'tower_exit_dragon', prof, rar, 1.0);
+towerBurstK = 1.0;
+shake = Math.max(shake, 0.095);
+const burstColHex = trayObj.towerTheme === 'cthulhu' ? '#2dd4bf' : '#ff6a14';
+const burstCol2Hex = trayObj.towerTheme === 'cthulhu' ? '#c084fc' : '#fde047';
+const [br1, bg1, bb1] = HEX_TO_RGB(burstColHex);
+const [br2, bg2, bb2] = HEX_TO_RGB(burstCol2Hex);
+for (let k = 0; k < 18; k++) {
+const pi = (pCursor++) % eng.maxPts;
+const isC2 = k % 3 === 0;
+pData[pi] = {
+active: true, mode: 'spark', dieIdx: ev.dieIdx || 0,
+x: ev.x + (Math.random() - 0.5) * 0.45, y: 0.65 + Math.random() * 0.45, z: -2.18,
+vx: (Math.random() - 0.5) * 0.09, vy: 0.02 + Math.random() * 0.06, vz: 0.06 + Math.random() * 0.11,
+r: (isC2 ? br2 : br1) / 255, g: (isC2 ? bg2 : bg1) / 255, b: (isC2 ? bb2 : bb1) / 255,
+life: 0.85 + Math.random() * 0.35
+};
+}
+for (let m = 0; m < 8; m++) {
+const mi = (mCursor++) % eng.maxMist;
+mData[mi] = {
+active: true,
+x: ev.x + (Math.random() - 0.5) * 0.5, y: 0.58 + Math.random() * 0.35, z: -2.15,
+vx: (Math.random() - 0.5) * 0.03, vy: 0.014 + Math.random() * 0.016, vz: 0.035 + Math.random() * 0.045,
+r: br1 / 255, g: bg1 / 255, b: bb1 / 255, life: 1.0
+};
+}
 }
 }
 }
@@ -9181,6 +10470,7 @@ curX = curX + (0.0 - curX) * glideK;
 curZ = curZ + (0.14 - curZ) * glideK;
 curY = curY + prof.takeoffLift * dieScale * liftK + arcY + bob;
 }
+d.mesh.visible = !(a.hidden && b.hidden);
 d.mesh.position.set(curX, curY, curZ);
 d.mesh.quaternion.copy(a.q).slerp(b.q, frac);
 if (liftK > 0.002) {
@@ -9667,10 +10957,13 @@ if (Math.abs(eng.camera.fov - (baseFov + critCamFovOff)) > 0.03) {
 eng.camera.fov = baseFov + critCamFovOff;
 eng.camera.updateProjectionMatrix();
 }
-const focusPull = (isNat20 || isNat1) ? (0.36 * Math.min(1, btFocus * 0.75 + zoomK * 0.5)) : 0;
+towerBurstK = Math.max(0, towerBurstK - frameDt * 1.45);
+if (trayObj.hasAnim) trayObj.update(frameDt, rawSec, towerBurstK);
+const towerSettlePull = trayObj.isTower ? (zoomK * 0.42) : 0;
+const focusPull = Math.max(towerSettlePull, (isNat20 || isNat1) ? (0.36 * Math.min(1, btFocus * 0.75 + zoomK * 0.5)) : 0);
 _camLookCur.set(
 camLook.x + (hx - camLook.x) * focusPull,
-camLook.y + (Math.min(0.65, hy * 0.35) - camLook.y) * focusPull,
+camLook.y + (Math.min(0.55, hy * 0.25) - camLook.y) * focusPull,
 camLook.z + (hz - camLook.z) * focusPull
 );
 eng.camera.position.set(
@@ -9916,6 +11209,40 @@ return `
 </div>
 </div>`;
 }
+function BUILD_INLINE_TRAY_PICKER_HTML() {
+const st = window._diceState;
+if (!st.showTrayPicker) return '';
+const curId = (st.trayId || 'classic_oak');
+const rarCols = { common: '#9ca3af', uncommon: '#4ade80', rare: '#38bdf8', epic: '#c084fc', legendary: '#fbbf24', mythic: '#ff4d8d' };
+const rarLbls = { common: 'Обычный', uncommon: 'Необычный', rare: 'Редкий', epic: 'Эпик', legendary: 'Легенда', mythic: 'Мифик' };
+return `
+<div style="margin-bottom:12px; text-align:left;">
+<div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:6px;">
+<b style="font-size:0.82rem; color:var(--ui-accent,#e6c88c);">🏟️ Скины лотка и 3D-башни (${TRAY_SKINS_CATALOG.length}) — первая коллекция:</b>
+<small style="font-size:0.70rem; color:var(--ui-muted,#aaa);">Клик — выбрать • 👁️ — осмотр на 360°</small>
+</div>
+<div class="dfx7-tray-grid">
+${TRAY_SKINS_CATALOG.map(t => {
+const isEq = t.id === curId;
+const rc = rarCols[t.rarity] || '#9ca3af';
+return `
+<div class="dfx7-tray-tile ${isEq ? 'is-eq' : ''}" onclick="DICE_SET_TRAY_SKIN('${t.id}')" title="${ESC(t.desc)}">
+<div class="dfx7-tray-thumb" style="background:${t.bgGrad};">
+<span class="dfx7-tray-type">${t.type === 'tower' ? '🏰 Башня' : '🏟️ Лоток'}</span>
+<button class="btn-small dfx7-tray-eye" title="3D-осмотр на 360°" onclick="event.stopPropagation(); OPEN_TRAY_INSPECT_MODAL('${t.id}');">👁️</button>
+<span>${t.icon}</span>
+</div>
+<div style="font-size:0.75rem; font-weight:800; color:${t.accent}; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ESC(t.name)}</div>
+<div style="display:flex; align-items:center; justify-content:space-between; gap:4px; font-size:0.64rem; color:var(--ui-muted,#aaa);">
+<span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:6px; height:6px; border-radius:50%; background:${rc}; display:inline-block;"></span>${rarLbls[t.rarity] || ''}</span>
+<span style="color:${isEq ? '#86efac' : '#c8c2b8'}; font-weight:700;">${isEq ? '✅ Активен' : 'Выбрать'}</span>
+</div>
+</div>`;
+}).join('')}
+</div>
+</div>`;
+}
+
 window.RENDER_DICE_TRAY = RENDER_DICE_TRAY;
 function RENDER_DICE_TRAY() {
 const cont = document.getElementById('dice-tray-content');
@@ -9923,6 +11250,7 @@ if (!cont) return;
 const st = window._diceState;
 const skin = GET_EQUIPPED_SKIN();
 const prof = RESOLVE_SKIN_PROFILE(skin);
+const activeTray = GET_TRAY_SKIN_BY_ID(st.trayId);
 const glow = skin.glow || '#d2b278';
 const isGm = IS_GM_ROLE();
 const inSess = IS_IN_SESSION();
@@ -9953,11 +11281,25 @@ ${window.DICE_RENDER_SHOWCASE_HTML(skin, 62, { static: true })}
 </div>
 </div>
 <div style="display:flex; gap:5px; flex-wrap:wrap;">
-<button class="btn-small ${st.showSkinPicker ? 'btn-save' : ''}" onclick="window._diceState.showSkinPicker=!window._diceState.showSkinPicker; RENDER_DICE_TRAY();">🎨 ${st.showSkinPicker ? 'Скрыть скины' : 'Сменить скин'}</button>
+<button class="btn-small ${st.showSkinPicker ? 'btn-save' : ''}" onclick="window._diceState.showSkinPicker=!window._diceState.showSkinPicker; if(window._diceState.showSkinPicker) window._diceState.showTrayPicker=false; RENDER_DICE_TRAY();">🎨 ${st.showSkinPicker ? 'Скрыть скины' : 'Сменить скин'}</button>
 ${!inSess ? `<button class="btn-small" title="Открыть полную витрину в Профиле" onclick="document.getElementById('dice-tray-modal').classList.remove('active'); if(typeof SET_HUB_MAIN_TAB==='function') SET_HUB_MAIN_TAB('profile'); if(typeof PP_SET_SUBTAB==='function') PP_SET_SUBTAB('customize'); if(typeof PP_SET_CUST_CAT==='function') PP_SET_CUST_CAT('dice');">📚 Все →</button>` : ''}
 </div>
 </div>
 ${BUILD_INLINE_SKIN_PICKER_HTML()}
+<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:var(--ui-panel2,#161412); border:1px solid var(--ui-border,#3e372f); border-radius:10px; padding:7px 11px; margin-bottom:10px; text-align:left;">
+<div style="display:flex; align-items:center; gap:10px; cursor:pointer; min-width:0; flex:1;" title="Открыть 360° 3D-осмотр лотка/башни" onclick="OPEN_TRAY_INSPECT_MODAL('${activeTray.id}')">
+<div style="width:42px; height:42px; border-radius:8px; flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:1.35rem; background:${activeTray.bgGrad}; border:1px solid ${activeTray.accent};">${activeTray.icon}</div>
+<div style="min-width:0;">
+<div style="font-size:0.70rem; color:var(--ui-muted,#aaa);">${activeTray.type === 'tower' ? '🏰 Активная 3D-башня бросков:' : '🏟️ Активный 3D-лоток:'}</div>
+<b style="color:${activeTray.accent}; font-size:0.90rem;">${ESC(activeTray.name)}</b>
+</div>
+</div>
+<div style="display:flex; gap:5px; flex-wrap:wrap;">
+<button class="btn-small" title="Покрутить лоток или башню в 3D" onclick="OPEN_TRAY_INSPECT_MODAL('${activeTray.id}')">👁️ 3D</button>
+<button class="btn-small ${st.showTrayPicker ? 'btn-save' : ''}" onclick="window._diceState.showTrayPicker=!window._diceState.showTrayPicker; if(window._diceState.showTrayPicker) window._diceState.showSkinPicker=false; RENDER_DICE_TRAY();">🏟️ ${st.showTrayPicker ? 'Скрыть лотки' : 'Лоток / Башня'}</button>
+</div>
+</div>
+${BUILD_INLINE_TRAY_PICKER_HTML()}
 <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:center; margin-bottom:10px;">
 ${diceTypes.map(s => `<button class="btn-small ${st.sides === s ? 'btn-save' : ''}" style="min-width:54px; padding:7px 8px; font-weight:800;" onclick="window._diceState.sides=${s}; if(${s}!==20) window._diceState.mode='normal'; if(${s}===100) window._diceState.count=1; RENDER_DICE_TRAY();">d${s}</button>`).join('')}
 </div>
