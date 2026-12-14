@@ -1,4 +1,4 @@
-// dice_fx_3d.js v20.1 — Zero-Lag Optimization (No Idle RAF/Canvas Leaks, Strict On-Demand WebGL, Clean Arena Teardown!)
+// dice_fx_3d.js v20.2 — HD Crispness Fix (2x HiDPI DPR, 2000px Diffuse + 1360px PBR Maps, 16x Anisotropy, Zero d8 Stretch!)
 (function INIT_DICE_FX_3D() {
 if (window.__DICE_FX_3D_LOADED) return;
 window.__DICE_FX_3D_LOADED = true;
@@ -4962,7 +4962,7 @@ GEOM_CACHE[sidesKey] = geom;
 return geom;
 }
 const ATLAS_CACHE = new Map();
-const ATLAS_CACHE_MAX = 30;
+const ATLAS_CACHE_MAX = 16;
 function GET_DIE_ATLAS_MATERIALS(THREE, skin, sidesKey, labelMode = 'normal') {
 const cacheKey = `${skin.id || 'def'}_${sidesKey}_${labelMode}`;
 if (ATLAS_CACHE.has(cacheKey)) {
@@ -4974,24 +4974,26 @@ return hit;
 const def = POLY_DEFS[sidesKey] || POLY_DEFS[20];
 const prof = RESOLVE_SKIN_PROFILE(skin);
 const { w: W, h: H } = def.atlasGrid;
-const mapScale = W > 1280 ? 0.80 : 1.0;
+const mapScale = Math.min(1.25, 2048 / Math.max(W, H));
 const MW = Math.round(W * mapScale);
 const MH = Math.round(H * mapScale);
-const auxScale = 0.375;
-const AW = Math.max(384, Math.round(W * auxScale));
-const AH = Math.max(384, Math.round(H * auxScale));
+const auxScale = Math.min(0.85, 1360 / Math.max(W, H));
+const AW = Math.round(W * auxScale);
+const AH = Math.round(H * auxScale);
+const mapSx = MW / W, mapSy = MH / H;
+const auxSx = AW / W, auxSy = AH / H;
 const needEmMap = (prof.emissiveInt || 0) > 0.001;
 const cMap = document.createElement('canvas'); cMap.width = MW; cMap.height = MH;
-const cm = cMap.getContext('2d'); if (mapScale !== 1.0) cm.scale(mapScale, mapScale);
+const cm = cMap.getContext('2d'); cm.scale(mapSx, mapSy);
 const cBump = document.createElement('canvas'); cBump.width = AW; cBump.height = AH;
-const cb = cBump.getContext('2d'); cb.scale(auxScale, auxScale);
+const cb = cBump.getContext('2d'); cb.scale(auxSx, auxSy);
 const cRough = document.createElement('canvas'); cRough.width = AW; cRough.height = AH;
-const cr = cRough.getContext('2d'); cr.scale(auxScale, auxScale);
+const cr = cRough.getContext('2d'); cr.scale(auxSx, auxSy);
 const cMetal = document.createElement('canvas'); cMetal.width = AW; cMetal.height = AH;
-const cmt = cMetal.getContext('2d'); cmt.scale(auxScale, auxScale);
+const cmt = cMetal.getContext('2d'); cmt.scale(auxSx, auxSy);
 const cEm = document.createElement('canvas');
 cEm.width = needEmMap ? AW : 8; cEm.height = needEmMap ? AH : 8;
-const ce = cEm.getContext('2d'); if (needEmMap) ce.scale(auxScale, auxScale);
+const ce = cEm.getContext('2d'); if (needEmMap) ce.scale(auxSx, auxSy);
 const byteFill = (val01) => {
 const b = Math.round(Math.max(0, Math.min(1, val01)) * 255);
 return `rgb(${b},${b},${b})`;
@@ -6355,22 +6357,26 @@ if (prof.emissiveInt > 0.22 && !isDarkInk) { ce.fillStyle = prof.inkHex; ce.fill
 cm.restore(); cb.restore(); cr.restore(); cmt.restore(); ce.restore();
 });
 const maxAniso = (ENGINE && ENGINE.renderer && ENGINE.renderer.capabilities)
-? Math.min(8, ENGINE.renderer.capabilities.getMaxAnisotropy() || 4)
-: 4;
+? Math.min(16, ENGINE.renderer.capabilities.getMaxAnisotropy() || 8)
+: 8;
 const mapTex = new THREE.CanvasTexture(cMap);
 mapTex.encoding = THREE.sRGBEncoding;
 mapTex.generateMipmaps = true; mapTex.minFilter = THREE.LinearMipmapLinearFilter; mapTex.magFilter = THREE.LinearFilter;
 mapTex.anisotropy = maxAniso;
 const bumpTex = new THREE.CanvasTexture(cBump);
-bumpTex.generateMipmaps = true; bumpTex.minFilter = THREE.LinearMipmapLinearFilter; bumpTex.anisotropy = Math.min(4, maxAniso);
+bumpTex.generateMipmaps = true; bumpTex.minFilter = THREE.LinearMipmapLinearFilter; bumpTex.magFilter = THREE.LinearFilter;
+bumpTex.anisotropy = maxAniso;
 const roughTex = new THREE.CanvasTexture(cRough);
-roughTex.generateMipmaps = true; roughTex.minFilter = THREE.LinearMipmapLinearFilter; roughTex.anisotropy = Math.min(4, maxAniso);
+roughTex.generateMipmaps = true; roughTex.minFilter = THREE.LinearMipmapLinearFilter; roughTex.magFilter = THREE.LinearFilter;
+roughTex.anisotropy = maxAniso;
 const metalTex = new THREE.CanvasTexture(cMetal);
-metalTex.generateMipmaps = true; metalTex.minFilter = THREE.LinearMipmapLinearFilter; metalTex.anisotropy = Math.min(4, maxAniso);
+metalTex.generateMipmaps = true; metalTex.minFilter = THREE.LinearMipmapLinearFilter; metalTex.magFilter = THREE.LinearFilter;
+metalTex.anisotropy = maxAniso;
 const emTex = needEmMap ? new THREE.CanvasTexture(cEm) : GET_BLACK_TEX(THREE);
 if (needEmMap) {
 emTex.encoding = THREE.sRGBEncoding;
-emTex.generateMipmaps = true; emTex.minFilter = THREE.LinearMipmapLinearFilter;
+emTex.generateMipmaps = true; emTex.minFilter = THREE.LinearMipmapLinearFilter; emTex.magFilter = THREE.LinearFilter;
+emTex.anisotropy = maxAniso;
 }
 const isGlass = typeof prof.glassDepth === 'number' && prof.glassDepth < 0.99;
 const faceMat = new THREE.MeshPhysicalMaterial({
@@ -6597,7 +6603,7 @@ renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreferen
 } catch (e) {
 return null;
 }
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.autoUpdate = false;
 renderer.shadowMap.needsUpdate = true;
@@ -6614,8 +6620,9 @@ scene.add(hemi);
 const keyLight = new THREE.DirectionalLight(0xffecc8, 1.18);
 keyLight.position.set(-4.6, 8.8, 4.8);
 keyLight.castShadow = true;
-keyLight.shadow.mapSize.width = 1024;
-keyLight.shadow.mapSize.height = 1024;
+const shRes = (renderer.capabilities && renderer.capabilities.maxTextureSize >= 4096) ? 1536 : 1024;
+keyLight.shadow.mapSize.width = shRes;
+keyLight.shadow.mapSize.height = shRes;
 keyLight.shadow.camera.near = 2;
 keyLight.shadow.camera.far = 24;
 const scDim = 5.2;
@@ -7416,7 +7423,7 @@ const col1 = prof.particleCol || skin.glow || '#d2b278';
 const col2 = prof.secondCol || '#ffffff';
 const prismPal = ['#ff6b9d', '#fde047', '#34d399', '#38bdf8', '#c084fc'];
 let W = 0, H = 0;
-const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
 const sync = () => {
 const nw = bgCanvas.clientWidth || 520, nh = bgCanvas.clientHeight || 268;
 if (nw !== W || nh !== H) {
@@ -7782,9 +7789,12 @@ host.innerHTML = '';
 host.appendChild(eng.renderer.domElement);
 
 const stageEl = document.getElementById('dfx6-inspect-stage');
+let lastHostW = 0, lastHostH = 0;
 const syncSize = () => {
 const w = host.clientWidth || 520;
 const h = host.clientHeight || 318;
+lastHostW = w; lastHostH = h;
+eng.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 eng.renderer.setSize(w, h, false);
 eng.inspectCamera.aspect = w / Math.max(1, h);
 eng.inspectCamera.updateProjectionMatrix();
@@ -7884,6 +7894,7 @@ return;
 rafLocal = requestAnimationFrame(tick);
 if (document.hidden || document.getElementById('dice-fx-overlay')) { lastT = 0; return; }
 if (eng.renderer.domElement.parentElement !== host) return;
+if (host.clientWidth > 0 && (host.clientWidth !== lastHostW || host.clientHeight !== lastHostH)) syncSize();
 if (!lastT) { lastT = now; return; }
 const dt = Math.min(0.033, Math.max(0.001, (now - lastT) * 0.001));
 lastT = now;
@@ -8616,6 +8627,7 @@ let baseFov = 37;
 const updateViewport = () => {
 const vw = window.innerWidth || 1280;
 const vh = window.innerHeight || 720;
+eng.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 eng.renderer.setSize(vw, vh, false);
 const asp = vw / Math.max(1, vh);
 eng.camera.aspect = asp;
