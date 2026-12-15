@@ -1388,56 +1388,105 @@
                 box-shadow: inset 0 0 12px rgba(254,240,138,0.38), 0 0 18px rgba(239,68,68,0.82);
             }
 
-            /* === СТИЛИ ЧАТА ПОЛЬЗОВАТЕЛЕЙ (РОВНАЯ ВЁРСТКА + АРТ-ТЕКСТУРЫ .WEBP) === */
+            /* === СТИЛИ ЧАТА ПОЛЬЗОВАТЕЛЕЙ (КОМПАКТНАЯ 2-СТРОЧНАЯ ВЁРСТКА + ZERO-LAG VFX) === */
             #hub-chat-messages .hub-chat-msg.pp-ch-row {
                 position: relative;
                 overflow: hidden;
                 flex-shrink: 0 !important;
-                min-height: 62px;
+                contain: layout style paint;
                 box-sizing: border-box !important;
                 border-radius: 10px !important;
-                padding: 12px 13px !important;
+                padding: 9px 11px !important;
                 display: flex !important;
-                align-items: flex-start !important;
-                gap: 13px !important;
+                flex-direction: column !important;
+                align-items: stretch !important;
+                gap: 7px !important;
                 text-align: left !important;
+            }
+            /* За пределами видимой области чата все CSS-анимации и переливы на паузе (0% нагрузки GPU) */
+            #hub-chat-messages .hub-chat-msg.pp-ch-row:not(.pp-ch-inview),
+            #hub-chat-messages .hub-chat-msg.pp-ch-row:not(.pp-ch-inview) *,
+            #hub-chat-messages .hub-chat-msg.pp-ch-row:not(.pp-ch-inview) *::after {
+                animation-play-state: paused !important;
+            }
+            /* В компактном чате мягкий градиент вместо тяжёлого GPU filter:blur(8px) */
+            #hub-chat-messages .pp-fr-backglow {
+                filter: none !important;
+                inset: -18%; width: 136%; height: 136%;
             }
             #hub-chat-messages .hub-chat-msg.pp-ch-row > .pp-fx-canvas {
                 border-radius: 10px;
                 z-index: 1;
             }
-            #hub-chat-messages .hub-chat-msg.pp-ch-row > .pp-av-stage {
-                margin-top: 2px;
+            .pp-ch-head {
+                position: relative; z-index: 3;
+                display: flex; align-items: center; gap: 10px;
+                min-width: 0;
+            }
+            .pp-ch-head > .pp-av-stage,
+            .pp-ch-head > .hub-avatar-sm {
+                margin: 2px 2px 2px 3px;
                 flex-shrink: 0;
-                z-index: 3;
             }
-            .pp-ch-msg-body {
-                position: relative; z-index: 2;
+            .pp-ch-meta {
                 flex: 1; min-width: 0;
-                display: flex; flex-direction: column; gap: 4px;
+                display: flex; flex-direction: column; gap: 3px;
             }
-            .pp-ch-msg-top {
-                display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-                line-height: 1.25;
+            .pp-ch-name-row {
+                display: flex; align-items: center; justify-content: space-between;
+                gap: 6px; min-width: 0; line-height: 1.2;
+            }
+            .pp-ch-name {
+                font-size: 0.84rem; font-weight: 700; cursor: pointer;
+                white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+                text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+                min-width: 0;
+            }
+            .pp-ch-msg-right {
+                display: inline-flex; align-items: center; gap: 4px;
+                flex-shrink: 0; white-space: nowrap;
+            }
+            .pp-ch-title-row {
+                display: flex; align-items: center; gap: 4px; min-width: 0;
+            }
+            .pp-ch-title-row .pp-title-pill {
+                font-size: 0.65rem !important;
+                padding: 1px 7px !important;
+                max-width: 100%;
+                overflow: hidden;
+                text-overflow: ellipsis;
             }
             .pp-ch-msg-text {
                 position: relative; z-index: 2;
+                width: 100%; box-sizing: border-box;
                 color: var(--ui-text, #ece6dc);
-                font-size: 0.86rem; line-height: 1.42;
+                font-size: 0.85rem; line-height: 1.4;
                 word-break: break-word;
                 white-space: pre-wrap;
                 text-shadow: 0 1px 3px rgba(0,0,0,0.85);
+            }
+            .pp-ch-art .pp-ch-msg-text:not(.has-roll-card) {
+                background: rgba(10, 9, 14, 0.48);
+                border: 1px solid rgba(255, 255, 255, 0.08);
+                border-radius: 7px;
+                padding: 5px 8px;
+            }
+            .pp-ch-msg-text.has-roll-card {
+                background: transparent !important;
+                border: none !important;
+                padding: 0 !important;
+                white-space: normal !important;
             }
             .pp-ch-art {
                 background-size: cover !important;
                 background-position: center right !important;
                 background-repeat: no-repeat !important;
-                border: 1.5px solid var(--pp-ch-border, rgba(210,178,120,0.45)) !important;
-                box-shadow: 0 4px 14px rgba(0,0,0,0.5) !important;
+                border: 1px solid color-mix(in srgb, var(--pp-ch-border, #d2b278) 65%, rgba(255,255,255,0.12)) !important;
+                box-shadow: 0 3px 10px rgba(0,0,0,0.42) !important;
             }
             .pp-ch-mythic-art {
-                border-width: 1.8px !important;
-                box-shadow: 0 4px 18px rgba(0,0,0,0.65), 0 0 14px var(--pp-ch-glow, rgba(255,77,141,0.28)) !important;
+                border-width: 1.25px !important;
+                box-shadow: 0 3px 12px rgba(0,0,0,0.52), inset 0 0 18px rgba(0,0,0,0.35) !important;
             }
             .pp-ch-amber   { border: 1px solid rgba(217,119,6,0.55) !important; border-left: 3px solid #f59e0b !important; background: linear-gradient(90deg, rgba(180,83,9,0.18), #211c16 65%) !important; }
             .pp-ch-forest  { border: 1px solid rgba(34,197,94,0.45) !important; border-left: 3px solid #22c55e !important; background: linear-gradient(90deg, rgba(21,128,61,0.18), #151e18 65%) !important; }
@@ -2359,7 +2408,7 @@
         });
     }
 
-    function APPLY_AVATAR_FRAME(avEl, pp, withOrnament = true) {
+    function APPLY_AVATAR_FRAME(avEl, pp, withOrnament = true, lazyCanvas = false) {
         if (!avEl || !pp) return;
         const frObj = COSMETIC_MAP[pp.equipped.frame] || COSMETIC_MAP.fr_default;
         Array.from(avEl.classList).forEach(cl => { if (cl.startsWith('pp-fr-')) avEl.classList.remove(cl); });
@@ -2380,7 +2429,7 @@
             }
             stage.querySelectorAll(':scope > .pp-fr-svg, :scope > .pp-fr-img, :scope > .pp-fr-canvas, :scope > .pp-fr-sheen, :scope > .pp-fr-backglow').forEach(s => { if (s._ppCleanup) s._ppCleanup(); s.remove(); });
             stage.insertAdjacentHTML('beforeend', BUILD_FRAME_ART_OVERLAY_HTML(frObj, pp));
-            if (frObj.rarity === 'mythic') {
+            if (frObj.rarity === 'mythic' && !lazyCanvas) {
                 const mg = RESOLVE_MYTHIC_GLOW(frObj, pp);
                 MOUNT_MYTHIC_FRAME_CANVAS(stage, frObj.auraFx || 'm_constell', mg.color, mg.isPrism, mg.isCustom);
             }
@@ -4504,8 +4553,60 @@
         }
     }
 
-    // Ровное, аккуратное отображение кастомизации и рамок в чате пользователей!
+    // Наблюдатель видимости строго внутри окна чата:
+    // Canvas FX (фон + мифическая рамка) создаётся ТОЛЬКО для ~4-5 сообщений, реально видимых в кадре,
+    // а при прокрутке за кадр холсты мгновенно уничтожаются -> 0 лагов и 100% HD-качество!
+    let chatRowVisObs = null;
+    let chatRowVisRoot = null;
+
+    function UNMOUNT_CHAT_ROW_FX(msgEl) {
+        if (!msgEl) return;
+        msgEl.classList.remove('pp-ch-inview');
+        msgEl.querySelectorAll('.pp-fx-canvas, .pp-fr-canvas').forEach(c => {
+            if (c._ppCleanup) c._ppCleanup();
+            c.remove();
+        });
+    }
+
+    function MOUNT_CHAT_ROW_FX(msgEl) {
+        if (!msgEl || !msgEl.isConnected) return;
+        msgEl.classList.add('pp-ch-inview');
+        const fxType = msgEl.getAttribute('data-pp-ch-fx');
+        const fxRar = msgEl.getAttribute('data-pp-ch-rar');
+        if (fxType && !msgEl.querySelector(':scope > .pp-fx-canvas')) {
+            MOUNT_BANNER_CANVAS_FX(msgEl, fxType, fxRar || 'epic', 0.42);
+        }
+        const mImg = msgEl.querySelector('.pp-fr-img[data-pp-mfx]');
+        if (mImg && mImg.parentElement && !mImg.parentElement.querySelector(':scope > .pp-fr-canvas')) {
+            MOUNT_MYTHIC_FRAME_CANVAS(
+                mImg.parentElement,
+                mImg.getAttribute('data-pp-mfx'),
+                mImg.getAttribute('data-pp-mcol'),
+                mImg.getAttribute('data-pp-mprism') === '1',
+                mImg.getAttribute('data-pp-mcustom') === '1'
+            );
+        }
+    }
+
+    function ENSURE_CHAT_VIS_OBSERVER() {
+        const chatBox = document.getElementById('hub-chat-messages');
+        if (!chatBox || typeof IntersectionObserver !== 'function') return null;
+        if (chatRowVisObs && chatRowVisRoot === chatBox) return chatRowVisObs;
+        if (chatRowVisObs) { try { chatRowVisObs.disconnect(); } catch (e) {} }
+        chatRowVisRoot = chatBox;
+        chatRowVisObs = new IntersectionObserver(entries => {
+            for (let i = 0; i < entries.length; i++) {
+                const ent = entries[i];
+                if (ent.isIntersecting) MOUNT_CHAT_ROW_FX(ent.target);
+                else UNMOUNT_CHAT_ROW_FX(ent.target);
+            }
+        }, { root: chatBox, rootMargin: '70px 0px' });
+        return chatRowVisObs;
+    }
+
+    // Компактная 2-строчная вёрстка сообщений в чате пользователей (без перекосов и без лагов)!
     function DECORATE_CHAT_AND_FEED() {
+        const visObs = ENSURE_CHAT_VIS_OBSERVER();
         document.querySelectorAll('#hub-chat-messages .hub-chat-msg').forEach(msgEl => {
             const av = msgEl.querySelector('.hub-avatar-sm');
             const m = (av?.getAttribute('onclick') || '').match(/'([^']+)'/);
@@ -4519,7 +4620,7 @@
             const msgSig = `${chStyle.id}|${pp.equipped.frame || ''}|${pp.equipped.mythicGlow || 'auto'}|${lvInfo.level}|${ttObj.id}`;
             if (msgEl.getAttribute('data-pp-ch-built') === '1' && msgEl.getAttribute('data-pp-decor-sig') === msgSig) return;
 
-            // Пересобираем разметку сообщения 1 раз в ровную flex-структуру, чтобы аватар с рамкой не наезжал на текст
+            // Пересобираем разметку сообщения 1 раз: сверху [Аватар + Ник + Время/✕ + Титул], снизу на 100% ширины текст или карточка броска
             if (!msgEl.getAttribute('data-pp-ch-built')) {
                 msgEl.setAttribute('data-pp-ch-built', '1');
                 const origName = (msgEl.querySelector('b')?.textContent || lk).trim();
@@ -4531,18 +4632,18 @@
                 }
                 const timeTxt = timeEl ? timeEl.textContent.trim() : '';
 
-                // Извлекаем чистый текст сообщения без старого заголовка, времени и кнопки удаления
+                // Если dice_fx.js уже успел превратить текст в .dfx-chat-card — бережно переносим саму карточку!
+                const existingRollCard = msgEl.querySelector('.dfx-chat-card');
                 const textNodeEl = msgEl.querySelector('.hub-chat-text');
-                let bodyText = textNodeEl ? textNodeEl.textContent.trim() : '';
-                if (!bodyText) {
+                let bodyText = (!existingRollCard && textNodeEl) ? textNodeEl.textContent.trim() : '';
+                if (!existingRollCard && !bodyText) {
                     const clone = msgEl.cloneNode(true);
                     clone.querySelectorAll('.hub-avatar-sm, b, span[style*="float:right"], small, button, [data-pp-chat-lv]').forEach(el => el.remove());
                     bodyText = clone.textContent.replace(/^\s*[:—–-]\s*/, '').trim();
                 }
 
-                // Размер аватара компактный (38px), чтобы объёмная рамка смотрелась аккуратно и не обрезалась
-                av.style.width = '38px';
-                av.style.height = '38px';
+                av.style.width = '34px';
+                av.style.height = '34px';
                 av.style.marginRight = '0';
                 av.style.float = 'none';
                 av.style.flexShrink = '0';
@@ -4552,30 +4653,39 @@
 
                 msgEl.innerHTML = '';
                 msgEl.classList.add('pp-ch-row');
-                msgEl.appendChild(av);
 
-                const bodyDiv = document.createElement('div');
-                bodyDiv.className = 'pp-ch-msg-body';
-                bodyDiv.innerHTML = `
-                    <div class="pp-ch-msg-top">
-                        <b style="color:${nameCol}; font-size:0.84rem; cursor:pointer; text-shadow:0 1px 4px rgba(0,0,0,0.9);" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">${badgePrefix}${ESC(origName)}</b>
-                        <span data-pp-chat-lv="1">${BUILD_DESIGNER_TITLE_HTML(ttObj, lvInfo.level, true)}</span>
-                        <span class="pp-ch-msg-right" style="margin-left:auto; display:inline-flex; align-items:center; gap:4px;">
-                            ${timeTxt ? `<span style="font-size:0.7rem; color:#c8c2b8; opacity:0.86; text-shadow:0 1px 3px #000;">${ESC(timeTxt)}</span>` : ''}
+                const headDiv = document.createElement('div');
+                headDiv.className = 'pp-ch-head';
+                headDiv.appendChild(av);
+
+                const metaDiv = document.createElement('div');
+                metaDiv.className = 'pp-ch-meta';
+                metaDiv.innerHTML = `
+                    <div class="pp-ch-name-row">
+                        <b class="pp-ch-name" style="color:${nameCol};" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">${badgePrefix}${ESC(origName)}</b>
+                        <span class="pp-ch-msg-right">
+                            ${timeTxt ? `<span style="font-size:0.69rem; color:#c8c2b8; opacity:0.86; text-shadow:0 1px 3px #000;">${ESC(timeTxt)}</span>` : ''}
                         </span>
                     </div>
-                    <div class="pp-ch-msg-text">${ESC(bodyText)}</div>
+                    <div class="pp-ch-title-row" data-pp-chat-lv="1">${BUILD_DESIGNER_TITLE_HTML(ttObj, lvInfo.level, true)}</div>
                 `;
                 if (delBtnOrig) {
-                    const rightSlot = bodyDiv.querySelector('.pp-ch-msg-right');
+                    const rightSlot = metaDiv.querySelector('.pp-ch-msg-right');
                     if (rightSlot) rightSlot.appendChild(delBtnOrig);
                 }
-                msgEl.appendChild(bodyDiv);
+                headDiv.appendChild(metaDiv);
+                msgEl.appendChild(headDiv);
+
+                const textDiv = document.createElement('div');
+                textDiv.className = 'pp-ch-msg-text' + (existingRollCard ? ' has-roll-card' : '');
+                if (existingRollCard) textDiv.appendChild(existingRollCard);
+                else textDiv.textContent = bodyText;
+                msgEl.appendChild(textDiv);
             }
 
-            // Применяем стиль чата (арт-текстуру .webp или CSS-стиль) + Canvas FX
+            // Применяем стиль чата (арт-текстуру .webp или CSS-стиль) — а Canvas FX смонтирует IntersectionObserver ТОЛЬКО в видимом окне!
             msgEl.setAttribute('data-pp-decor-sig', msgSig);
-            Array.from(msgEl.classList).forEach(cl => { if (cl.startsWith('pp-ch-') && cl !== 'pp-ch-row' && cl !== 'pp-ch-art' && cl !== 'pp-ch-mythic-art') msgEl.classList.remove(cl); });
+            Array.from(msgEl.classList).forEach(cl => { if (cl.startsWith('pp-ch-') && cl !== 'pp-ch-row' && cl !== 'pp-ch-art' && cl !== 'pp-ch-mythic-art' && cl !== 'pp-ch-inview') msgEl.classList.remove(cl); });
             msgEl.classList.remove('pp-ch-art', 'pp-ch-mythic-art');
             msgEl.querySelectorAll(':scope > .pp-fx-canvas').forEach(c => { if (c._ppCleanup) c._ppCleanup(); c.remove(); });
 
@@ -4584,18 +4694,33 @@
                 if (chStyle.rarity === 'mythic') msgEl.classList.add('pp-ch-mythic-art');
                 msgEl.style.setProperty('--pp-ch-border', rmCh.color);
                 msgEl.style.setProperty('--pp-ch-glow', rmCh.glow);
-                msgEl.style.background = `linear-gradient(90deg, rgba(10,9,13,0.82) 0%, rgba(10,9,13,0.52) 55%, rgba(10,9,13,0.16) 100%), url("${chStyle.img}") center right / cover no-repeat`;
-                if (chStyle.fx) MOUNT_BANNER_CANVAS_FX(msgEl, chStyle.fx, chStyle.rarity, 0.45);
+                msgEl.style.background = `linear-gradient(90deg, rgba(10,9,13,0.84) 0%, rgba(10,9,13,0.56) 55%, rgba(10,9,13,0.22) 100%), url("${chStyle.img}") center right / cover no-repeat`;
+                if (chStyle.fx) {
+                    msgEl.setAttribute('data-pp-ch-fx', chStyle.fx);
+                    msgEl.setAttribute('data-pp-ch-rar', chStyle.rarity || 'epic');
+                } else {
+                    msgEl.removeAttribute('data-pp-ch-fx');
+                    msgEl.removeAttribute('data-pp-ch-rar');
+                }
             } else {
                 msgEl.style.background = '';
                 msgEl.style.removeProperty('--pp-ch-border');
                 msgEl.style.removeProperty('--pp-ch-glow');
+                msgEl.removeAttribute('data-pp-ch-fx');
+                msgEl.removeAttribute('data-pp-ch-rar');
                 if (chStyle.cls && chStyle.cls !== 'pp-ch-default') msgEl.classList.add(chStyle.cls);
             }
 
-            // Включаем полноценные рамки аватаров (включая арт-рамки и мифические эффекты!)
+            // Полноценная рамка аватара (арт + блик + ленивый мифический canvas строго для видимых строк)
             const curAv = msgEl.querySelector('.hub-avatar-sm');
-            if (curAv) APPLY_AVATAR_FRAME(curAv, pp, true);
+            if (curAv) APPLY_AVATAR_FRAME(curAv, pp, true, !!visObs);
+
+            if (visObs) {
+                visObs.observe(msgEl);
+                if (msgEl.classList.contains('pp-ch-inview')) MOUNT_CHAT_ROW_FX(msgEl);
+            } else {
+                MOUNT_CHAT_ROW_FX(msgEl);
+            }
         });
 
         document.querySelectorAll('#hub-feed-stream .hub-feed-card').forEach(card => {

@@ -33,6 +33,7 @@
     window._hubEditingProfile = false;
     window._hubProfilesCache = {};
     window._hubGlobalChat = [];
+    window._hubChatVisibleLimit = 25;
     window._hubFeedPosts = [];
     window._hubFeedFilter = 'all';
     window._hubFeedDraftImgs = [];      // Прикреплённые картинки к новому посту (до 4 шт.)
@@ -410,9 +411,22 @@
                 box-sizing: border-box;
                 background: var(--ui-chat-msg, #24211d);
                 border: 1px solid var(--ui-border, #3e372f);
-                border-radius: 9px; padding: 10px 11px;
-                display: flex; gap: 10px; align-items: flex-start; text-align: left;
+                border-radius: 9px; padding: 9px 11px;
+                display: flex; flex-direction: column; gap: 6px; text-align: left;
             }
+            .hub-chat-load-more {
+                flex-shrink: 0;
+                width: 100%;
+                padding: 6px 10px !important;
+                font-size: 0.78rem !important;
+                background: var(--ui-panel, #221f1c) !important;
+                color: var(--ui-accent, #d2b278) !important;
+                border: 1px dashed var(--ui-border-strong, #695c4c) !important;
+                border-radius: 8px !important;
+                cursor: pointer;
+                box-shadow: none !important;
+            }
+            .hub-chat-load-more:hover { border-color: var(--ui-accent, #d2b278) !important; }
             .hub-chat-msg.is-mine { border-left: 3px solid var(--ui-accent, #d2b278); }
             .hub-avatar-sm {
                 width: 34px; height: 34px; border-radius: 50%; object-fit: cover;
@@ -1497,6 +1511,14 @@
         inp.focus();
     };
 
+    window.HUB_LOAD_MORE_CHAT = function() {
+        const box = document.getElementById('hub-chat-messages');
+        const prevDistFromBottom = box ? (box.scrollHeight - box.scrollTop) : 0;
+        window._hubChatVisibleLimit = Math.min(120, (window._hubChatVisibleLimit || 25) + 25);
+        RENDER_GLOBAL_CHAT_ONLY(false);
+        if (box) box.scrollTop = Math.max(0, box.scrollHeight - prevDistFromBottom);
+    };
+
     function BUILD_CHAT_MSG_HTML(m, myKey, isAdm) {
         const lk = SAFE_KEY(m.login), prof = GET_PROFILE(lk), mine = lk === myKey, canDel = isAdm || mine;
         const av = prof.avatar
@@ -1504,20 +1526,20 @@
             : `<div class="hub-avatar-sm" title="Профиль @${ESC(lk)}" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">👤</div>`;
         return `
             <div class="hub-chat-msg ${mine ? 'is-mine' : ''}" data-hub-msg-id="${ESC(m.id)}">
-                ${av}
-                <div style="flex:1; min-width:0;">
-                    <div style="display:flex; justify-content:space-between; align-items:center; gap:5px; flex-wrap:wrap; margin-bottom:2px;">
-                        <div>
+                <div style="display:flex; align-items:center; gap:9px; min-width:0;">
+                    ${av}
+                    <div style="flex:1; min-width:0; display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                        <div style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
                             <b style="color:var(--ui-accent,#d2b278); font-size:0.85rem; cursor:pointer;" onclick="OPEN_PUBLIC_USER_PROFILE('${ESC_JS(lk)}')">${ESC(prof.displayName || m.displayName)}</b>
                             <small style="color:var(--ui-muted,#888); font-size:0.72rem !important; cursor:pointer; margin-left:4px;" title="Обратиться" onclick="HUB_MENTION_USER('${ESC_JS(lk)}')">@${ESC(lk)}</small>
                         </div>
-                        <div style="display:flex; align-items:center; gap:4px;">
-                            <small class="hub-chat-time" style="color:var(--ui-muted,#888); font-size:0.7rem !important;">${ESC(m.date || '')}</small>
+                        <div style="display:inline-flex; align-items:center; gap:4px; flex-shrink:0;">
+                            <small class="hub-chat-time" style="color:var(--ui-muted,#888); font-size:0.7rem !important; white-space:nowrap;">${ESC(m.date || '')}</small>
                             ${canDel ? `<button data-custom-bg="1" class="btn-small hub-chat-del" onclick="HUB_DELETE_CHAT_MSG('${ESC_JS(m.id)}')" style="padding:1px 4px; font-size:0.68rem; background:transparent; color:var(--ui-muted,#888); border:none; box-shadow:none;">✕</button>` : ''}
                         </div>
                     </div>
-                    <div class="hub-chat-text" style="font-size:0.88rem; color:var(--ui-text,#e5e0d7); word-break:break-word; white-space:pre-wrap; line-height:1.38;">${ESC(m.text)}</div>
                 </div>
+                <div class="hub-chat-text" style="font-size:0.86rem; color:var(--ui-text,#e5e0d7); word-break:break-word; white-space:pre-wrap; line-height:1.4;">${ESC(m.text)}</div>
             </div>`;
     }
 
@@ -1525,9 +1547,9 @@
         const box = document.getElementById('hub-chat-messages'); if (!box) return;
         const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 80;
         const myKey = CUR_LOGIN_KEY(), isAdm = (typeof window.IS_ADMIN === 'function') && window.IS_ADMIN();
-        const msgs = window._hubGlobalChat || [];
+        const allMsgs = window._hubGlobalChat || [];
 
-        if (!msgs.length) {
+        if (!allMsgs.length) {
             const emptyState = hubChatCloudLoaded ? 'empty' : 'loading';
             if (box.getAttribute('data-hub-empty') !== emptyState) {
                 box.setAttribute('data-hub-empty', emptyState);
@@ -1539,31 +1561,48 @@
         }
         box.removeAttribute('data-hub-empty');
 
-        // Инкрементальное обновление: если старые сообщения и профили не менялись, добавляем в конец только новые,
-        // не пересоздавая весь DOM и не сбрасывая 60fps-эффекты чата/рамок
+        // Рендерим последние N сообщений (по умолчанию 25), чтобы не грузить в DOM сразу 120 тяжёлых карточек
+        const limit = Math.max(20, window._hubChatVisibleLimit || 25);
+        const hiddenCnt = Math.max(0, allMsgs.length - limit);
+        const msgs = hiddenCnt > 0 ? allMsgs.slice(-limit) : allMsgs;
+
         const curProfRev = String(hubProfilesRev);
         const profChanged = box.getAttribute('data-hub-prof-rev') !== curProfRev;
         const existingNodes = box.querySelectorAll(':scope > .hub-chat-msg[data-hub-msg-id]');
         if (!profChanged && existingNodes.length > 0 && existingNodes.length <= msgs.length) {
-            let samePrefix = true;
-            for (let i = 0; i < existingNodes.length; i++) {
-                if (existingNodes[i].getAttribute('data-hub-msg-id') !== String(msgs[i].id)) {
-                    samePrefix = false;
-                    break;
+            const firstOldId = existingNodes[0].getAttribute('data-hub-msg-id');
+            const firstIdxInMsgs = msgs.findIndex(m => String(m.id) === firstOldId);
+            if (firstIdxInMsgs === 0) {
+                let samePrefix = true;
+                for (let i = 0; i < existingNodes.length; i++) {
+                    if (existingNodes[i].getAttribute('data-hub-msg-id') !== String(msgs[i].id)) {
+                        samePrefix = false;
+                        break;
+                    }
                 }
-            }
-            if (samePrefix) {
-                if (existingNodes.length < msgs.length) {
-                    const extraHtml = msgs.slice(existingNodes.length).map(m => BUILD_CHAT_MSG_HTML(m, myKey, isAdm)).join('');
-                    box.insertAdjacentHTML('beforeend', extraHtml);
+                if (samePrefix) {
+                    if (existingNodes.length < msgs.length) {
+                        const extraHtml = msgs.slice(existingNodes.length).map(m => BUILD_CHAT_MSG_HTML(m, myKey, isAdm)).join('');
+                        box.insertAdjacentHTML('beforeend', extraHtml);
+                    }
+                    const lmBtn = box.querySelector(':scope > .hub-chat-load-more');
+                    if (hiddenCnt > 0) {
+                        if (lmBtn) lmBtn.textContent = `⬆️ Показать ранние сообщения (ещё ${hiddenCnt})`;
+                        else box.insertAdjacentHTML('afterbegin', `<button data-custom-bg="1" class="hub-chat-load-more" onclick="HUB_LOAD_MORE_CHAT()">⬆️ Показать ранние сообщения (ещё ${hiddenCnt})</button>`);
+                    } else if (lmBtn) {
+                        lmBtn.remove();
+                    }
+                    if (forceBottom || nearBottom) box.scrollTop = box.scrollHeight;
+                    return;
                 }
-                if (forceBottom || nearBottom) box.scrollTop = box.scrollHeight;
-                return;
             }
         }
 
         box.setAttribute('data-hub-prof-rev', curProfRev);
-        box.innerHTML = msgs.map(m => BUILD_CHAT_MSG_HTML(m, myKey, isAdm)).join('');
+        const loadMoreHtml = hiddenCnt > 0
+            ? `<button data-custom-bg="1" class="hub-chat-load-more" onclick="HUB_LOAD_MORE_CHAT()">⬆️ Показать ранние сообщения (ещё ${hiddenCnt})</button>`
+            : '';
+        box.innerHTML = loadMoreHtml + msgs.map(m => BUILD_CHAT_MSG_HTML(m, myKey, isAdm)).join('');
         if (forceBottom || nearBottom) box.scrollTop = box.scrollHeight;
     }
 

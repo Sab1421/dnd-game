@@ -83,46 +83,56 @@
         color: #e6c88c; font: 700 1rem/1.4 Georgia, serif; letter-spacing: 0.4px;
       }
       .dfx-chat-card {
-        display: inline-flex; align-items: center; gap: 9px;
-        margin: 4px 0 2px; padding: 6px 10px 6px 7px;
-        border-radius: 10px; max-width: 100%; box-sizing: border-box;
-        background: linear-gradient(105deg, rgba(22,19,26,0.94) 0%, rgba(15,13,18,0.90) 100%);
-        border: 1px solid var(--dfx-rc-col, #695c4c);
+        display: flex; align-items: center; gap: 9px;
+        width: 100%; max-width: 100%; box-sizing: border-box;
+        margin: 2px 0 0; padding: 6px 9px 6px 7px;
+        border-radius: 8px;
+        background: rgba(12, 11, 16, 0.78);
+        border: 1px solid rgba(255, 255, 255, 0.11);
         border-left: 3px solid var(--dfx-rc-col, #d2b278);
-        box-shadow: 0 4px 14px rgba(0,0,0,0.45);
-        vertical-align: middle; text-align: left;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.36);
+        text-align: left;
       }
       .dfx-chat-card.is-crit20 {
-        background: linear-gradient(105deg, rgba(66,42,8,0.92) 0%, rgba(28,18,6,0.94) 100%);
-        border-color: #fde047; box-shadow: 0 0 18px rgba(250,204,21,0.28), 0 4px 14px rgba(0,0,0,0.55);
+        background: linear-gradient(105deg, rgba(66,42,8,0.88) 0%, rgba(24,16,6,0.90) 100%);
+        border-color: rgba(253,224,71,0.55); border-left-color: #fde047;
+        box-shadow: 0 0 14px rgba(250,204,21,0.22), 0 2px 10px rgba(0,0,0,0.48);
       }
       .dfx-chat-card.is-crit1 {
-        background: linear-gradient(105deg, rgba(66,14,16,0.92) 0%, rgba(26,9,11,0.94) 100%);
-        border-color: #f87171; box-shadow: 0 0 16px rgba(248,113,113,0.25), 0 4px 14px rgba(0,0,0,0.55);
+        background: linear-gradient(105deg, rgba(66,14,16,0.88) 0%, rgba(24,9,11,0.90) 100%);
+        border-color: rgba(248,113,113,0.55); border-left-color: #f87171;
+        box-shadow: 0 0 14px rgba(248,113,113,0.20), 0 2px 10px rgba(0,0,0,0.48);
       }
       .dfx-chat-icon {
-        width: 36px; height: 36px; flex-shrink: 0; border-radius: 8px;
-        background: rgba(10,9,14,0.85); border: 1px solid var(--dfx-rc-col, #52483c);
+        width: 32px; height: 32px; flex-shrink: 0; border-radius: 7px;
+        background: rgba(8,7,12,0.82); border: 1px solid rgba(255,255,255,0.14);
         display: flex; align-items: center; justify-content: center; padding: 3px; box-sizing: border-box;
         cursor: pointer; transition: transform 0.16s ease, border-color 0.16s ease;
       }
-      .dfx-chat-icon:hover { transform: scale(1.1); border-color: #fff; }
+      .dfx-chat-icon:hover { transform: scale(1.08); border-color: var(--dfx-rc-col, #fff); }
       .dfx-chat-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
       .dfx-chat-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; line-height: 1.25; }
-      .dfx-chat-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 0.78rem; color: #e5e0d7; }
-      .dfx-chat-formula { font-weight: 800; color: #fff; }
+      .dfx-chat-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 0.8rem; color: #e5e0d7; }
+      .dfx-chat-formula { font-weight: 800; color: #fff; white-space: nowrap; }
       .dfx-chat-chip {
         display: inline-block; padding: 0 5px; border-radius: 5px; font-size: 0.71rem; font-weight: 700;
         background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); color: #e5e0d7;
       }
       .dfx-chat-chip.is-drop { opacity: 0.45; text-decoration: line-through; }
-      .dfx-chat-sub { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.69rem; color: #aaa296; }
-      .dfx-chat-skin { cursor: pointer; font-weight: 700; color: var(--dfx-rc-col, #d2b278); }
+      .dfx-chat-sub {
+        display: flex; align-items: center; gap: 5px; flex-wrap: nowrap;
+        min-width: 0; overflow: hidden; font-size: 0.72rem; color: #aaa296;
+      }
+      .dfx-chat-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+      .dfx-chat-skin {
+        cursor: pointer; font-weight: 700; color: var(--dfx-rc-col, #d2b278);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+      }
       .dfx-chat-skin:hover { text-decoration: underline; }
       .dfx-chat-total {
-        min-width: 34px; padding: 4px 8px; border-radius: 8px; text-align: center;
-        font-size: 1.12rem; font-weight: 900; line-height: 1.1; flex-shrink: 0;
-        background: rgba(0,0,0,0.45); border: 1px solid var(--dfx-rc-col, #695c4c);
+        min-width: 32px; padding: 3px 8px; border-radius: 7px; text-align: center;
+        font-size: 1.05rem; font-weight: 900; line-height: 1.15; flex-shrink: 0;
+        background: rgba(0,0,0,0.52); border: 1px solid rgba(255,255,255,0.16);
         color: var(--dfx-rc-col, #fde68a); text-shadow: 0 1px 4px rgba(0,0,0,0.9);
       }
       .dfx-chat-card.is-crit20 .dfx-chat-total { color: #fde047; border-color: #fde047; background: rgba(180,83,9,0.34); }
@@ -425,8 +435,8 @@
       `</div>` +
       `<div class="dfx-chat-body">` +
         `<div class="dfx-chat-top">${gmBadge}${lblHtml}<span class="dfx-chat-formula">🎲 ${ESC(formula)}</span>${modeHtml}${chipsHtml}</div>` +
-        `<div class="dfx-chat-sub"><span style="width:6px; height:6px; border-radius:50%; background:${rCol}; display:inline-block;"></span>` +
-          `<span class="dfx-chat-skin" title="Открыть 3D-осмотр скина" onclick="event.stopPropagation(); DICE_INSPECT_BY_REF('${ESC_JS(inspectRef)}')">${ESC(skinName)}</span>${critBadge}` +
+        `<div class="dfx-chat-sub"><span class="dfx-chat-dot" style="background:${rCol};"></span>` +
+          `<span class="dfx-chat-skin" title="Открыть 3D-осмотр скина: ${ESC(skinName)}" onclick="event.stopPropagation(); DICE_INSPECT_BY_REF('${ESC_JS(inspectRef)}')">${ESC(skinName)}</span>${critBadge}` +
         `</div>` +
       `</div>` +
       `<div class="dfx-chat-total">${ESC(total)}</div>` +
@@ -434,12 +444,14 @@
   }
 
   function UPGRADE_ROLL_NODE(el) {
-    if (!el || el.nodeType !== 1 || _checkedNodes.has(el)) return;
-    const txtNodeTarget = el.querySelector ? (el.querySelector('.pp-ch-msg-text') || el) : el;
-    if (_checkedNodes.has(txtNodeTarget)) { _checkedNodes.add(el); return; }
-    _checkedNodes.add(el);
+    if (!el || el.nodeType !== 1) return;
+    const txtNodeTarget = el.querySelector ? (el.querySelector('.pp-ch-msg-text') || el.querySelector('.hub-chat-text') || el) : el;
+    if (_checkedNodes.has(txtNodeTarget)) return;
     _checkedNodes.add(txtNodeTarget);
-    if (txtNodeTarget.querySelector && txtNodeTarget.querySelector('.dfx-chat-card')) return;
+    if (txtNodeTarget.querySelector && txtNodeTarget.querySelector('.dfx-chat-card')) {
+      if (txtNodeTarget.classList) txtNodeTarget.classList.add('has-roll-card');
+      return;
+    }
     const txt = txtNodeTarget.textContent || '';
     if (txt.indexOf('🎲') === -1 || txt.indexOf('=') === -1) return;
     const m = txt.match(ROLL_MSG_RE);
@@ -447,6 +459,7 @@
     ENSURE_THUMB_CSS();
     const cardHtml = BUILD_CHAT_ROLL_CARD_HTML(m);
     const fullMatch = m[0];
+    if (txtNodeTarget.classList) txtNodeTarget.classList.add('has-roll-card');
     const walker = document.createTreeWalker(txtNodeTarget, NodeFilter.SHOW_TEXT);
     let targetNode = null;
     while (walker.nextNode()) {
@@ -459,17 +472,18 @@
       const nv = targetNode.nodeValue;
       const idx = nv.indexOf(fullMatch);
       if (idx >= 0) {
-        const before = nv.slice(0, idx);
-        const after = nv.slice(idx + fullMatch.length);
-        const wrap = document.createElement('span');
-        wrap.innerHTML = (before ? ESC(before) : '') + cardHtml + (after ? ESC(after) : '');
+        const before = nv.slice(0, idx).trim();
+        const after = nv.slice(idx + fullMatch.length).trim();
+        const wrap = document.createElement('div');
+        wrap.style.width = '100%';
+        wrap.innerHTML = (before ? `<div style="font-size:0.76rem; color:#c8c2b8; margin-bottom:3px;">${ESC(before)}</div>` : '') + cardHtml + (after ? `<div style="font-size:0.78rem; margin-top:3px;">${ESC(after)}</div>` : '');
         targetNode.parentNode.replaceChild(wrap, targetNode);
         return;
       }
     }
     const idxAll = txt.indexOf(fullMatch);
     const prefix = idxAll > 0 ? txt.slice(0, idxAll).trim() : '';
-    txtNodeTarget.innerHTML = (prefix ? `<div style="font-size:0.75rem; color:#c8c2b8; margin-bottom:2px;">${ESC(prefix)}</div>` : '') + cardHtml;
+    txtNodeTarget.innerHTML = (prefix ? `<div style="font-size:0.75rem; color:#c8c2b8; margin-bottom:3px;">${ESC(prefix)}</div>` : '') + cardHtml;
   }
 
   const _chatObserved = new WeakSet();
